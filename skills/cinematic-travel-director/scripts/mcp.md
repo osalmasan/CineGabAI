@@ -1,10 +1,10 @@
 # Compact timeline reads
 
-Inspect the installed run_script schema, sandbox and getters first. Require a confirmed stationary project and timeline. Read resolve_snapshot.py and capture.js before running. Use the actual registered tool name. This functions.exec example expects an existing private absolute scratch directory and the installed scripts path.
+Inspect the installed run_script schema, sandbox and getters first. Require a confirmed stationary project and timeline. Read resolve_snapshot.py and capture.js before running. Use the actual registered tool name. This functions.exec example expects an existing private absolute scratch directory and a shell in the repository root.
 
 ```js
-const scripts = (await tools.exec_command({cmd:'cd ~/.codex/skills/cinematic-travel-director/scripts && pwd -P'})).output.trim()
-const source = await tools.exec_command({cmd:'cat ~/.codex/skills/cinematic-travel-director/scripts/capture.js'})
+const scripts = (await tools.exec_command({cmd:'cd skills/cinematic-travel-director/scripts && pwd -P'})).output.trim()
+const source = await tools.exec_command({cmd:'cat skills/cinematic-travel-director/scripts/capture.js'})
 if (source.exit_code) throw Error('Missing adapter')
 const capture = eval(source.output)
 const reading = await capture(tools, tools.mcp__davinci_resolve__run_script,

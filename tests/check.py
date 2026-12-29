@@ -12,7 +12,11 @@ if 'skills' in sys.argv:
         assert doc.startswith(f'---\nname: {n}\ndescription: Use when ') and 'free' in doc.lower()
         assert n in (root/names[0]/'SKILL.md').read_text()
         if 'installed' in sys.argv:
-            assert (Path.home()/'.codex/skills'/n).samefile(root/n)
+            locations = [Path.home()/folder/'skills'/n for folder in ('.agents', '.codex')]
+            matches = [p for p in locations if p.exists() or p.is_symlink()]
+            assert matches, f'Missing skill {n}. Check {locations}'
+            for link in matches:
+                assert link.exists() and link.samefile(root/n), f'Check skill link {link} -> {link.resolve()}'
     print(len(names), 'skill contracts passed')
 with tempfile.TemporaryDirectory() as d:
     cut=Path(d)/'edit.csv'
