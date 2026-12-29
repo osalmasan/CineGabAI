@@ -1,0 +1,40 @@
+// Original look for normalized display-referred Rec.709 / gamma 2.4.
+DEFINE_UI_PARAMS(strength, Look Mix, DCTLUI_SLIDER_FLOAT, 1.0, 0.0, 1.0, 0.01)
+
+__DEVICE__ float bounded(float x) {
+    return _fminf(1.0f, _fmaxf(0.0f, x));
+}
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    float r=p_R, g=p_G, b=p_B;
+    float high=_fmaxf(r,_fmaxf(g,b));
+    float low=_fminf(r,_fminf(g,b));
+    if (strength <= 0.0f || high > 1.0f || low < 0.0f) return make_float3(r,g,b);
+    float y=0.2126f*r+0.7152f*g+0.0722f*b;
+    float q=1.0f-y;
+    float t=bounded(y+@contrast*q*y*(2.0f*y-1.0f)+@toe*q*q*q-@shoulder*y*y*y);
+    float chroma=high-low;
+    float active=bounded(chroma*5.0f);
+    float warm=active*bounded((r-g)*14.0f)*bounded((g-b)*14.0f);
+    float sea=bounded((_fminf(b,g)-r)*5.0f);
+    float leaf=bounded((g-_fmaxf(r,b))*5.0f);
+    float sky=bounded((b-_fmaxf(r,g))*5.0f);
+    float tint=active*4.0f*y*q*(@warm*y-@cool*q);
+    float dr=(r-y)*@sat+0.60f*tint-@water*sea*0.32f;
+    float dg=(g-y)*@sat+@water*sea*0.56f+@green*leaf*0.45f;
+    float db=(b-y)*@sat-0.54f*tint+@sky*sky*0.60f-@green*leaf*0.35f;
+    float offset=0.2126f*dr+0.7152f*dg+0.0722f*db;
+    dr-=offset; dg-=offset; db-=offset;
+    float up=_fmaxf(0.000001f,_fmaxf(dr,_fmaxf(dg,db)));
+    float down=_fmaxf(0.000001f,-_fminf(dr,_fminf(dg,db)));
+    // Ease chroma toward a 98% boundary. Preserve the direction of the color difference.
+    float reach=_fmaxf(up/_fmaxf(0.000001f,1.0f-t),down/_fmaxf(0.000001f,t));
+    float k=1.0f;
+    if (reach>0.80f) {
+        float excess=reach-0.80f;
+        k=(0.80f+0.18f*excess/(0.18f+excess))/reach;
+    }
+    float mixAmount=strength*(1.0f-0.85f*warm);
+    return make_float3(bounded(r+mixAmount*(t+k*dr-r)),bounded(g+mixAmount*(t+k*dg-g)),bounded(b+mixAmount*(t+k*db-b)));
+}

@@ -1,0 +1,233 @@
+"""CineGabAI • Cinematic travel editing and project review in Codex."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+PHASES = {
+    'brief': ('cinematic-travel-director', 'Confirm source, scope, constraints and protected moments.'),
+    'discover': ('footage-intelligence travel-creative-director', 'Inspect scoped evidence. Compare three openings and payoffs.'),
+    'shape': ('cinematic-story-editor visual-continuity-director', 'Choose and explain the story, source ranges, geography and continuity risks.'),
+    'spot': ('music-supervisor cinematic-composer rhythm-editor', 'Map licensed music or an original score, phrase anchors, voice windows and protected frames.'),
+    'edit': ('resolve-timeline-editor cinematic-effects-director', 'Build an isolated version. Compare clean and motivated changes. Verify cuts and timing.'),
+    'finish': ('cinematic-look-director resolve-colorist travel-motion-designer cinematic-sound-designer', 'Check palette, matching, need for titles and sound on the locked picture. Make a proof.'),
+    'review': ('cinematic-critic', 'Review without rationale. Cite timecodes, defects and evidence. Revise, pass or stop.'),
+    'deliver': ('delivery-supervisor', 'Inspect actual outputs, report recovery path, remaining limitations and restore the user view.'),
+}
+ORDER = list(PHASES)
+TERMINAL = {'done', 'blocked'}
+
+def validate(frames, rows):
+    end = 0
+    for rec, src, count, zoom in rows:
+        if (any(type(i) is not int for i in (rec, src, count)) or
+                rec < end or src < 0 or count <= 0 or max(rec, src)+count > frames
+                or not 1 <= zoom <= 1.5):
+            raise ValueError('Invalid or overlapping insert')
+        end = rec + count
+
+def save(path, data):
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+        json.dump(data, f, indent=2)
+    os.replace(f.name, path)
+
+class Run:
+    def __init__(self, home, name):
+        if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}', name):
+            raise ValueError('Use a short project slug')
+        self.home = Path(home)
+        self.dir = self.home / name
+        self.state = self.dir / 'journal.json'
+        self.profile = self.home / 'preferences.json'
+
+    def start(self, brief, scope):
+        if not brief.strip() or scope not in ('plan','edit'):
+            raise ValueError('Missing brief or scope')
+        self.dir.mkdir(mode=0o700, parents=True)
+        save(self.state, dict(brief=brief, scope=scope, phase='brief', revision=0, log=[]))
+
+    def taste(self):
+        return json.loads(self.profile.read_text()) if self.profile.exists() else []
+
+    def prefer(self, text):
+        choices = self.taste()
+        if not text.strip():
+            raise ValueError('Empty preference')
+        if text not in choices:
+            save(self.profile, choices+[text])
+
+    def offer_path(self, pair):
+        if not re.fullmatch('[a-z0-9-]{1,48}',pair):
+            raise ValueError('Invalid pair')
+        return self.dir/f'pair-{pair}.json'
+
+    def offer(self, pair, feature, a, b):
+        if not re.fullmatch('[a-z][a-z-]{0,31}',feature) or not a.strip() or not b.strip() or (
+                a.lower().strip()==b.lower().strip() or max(len(a),len(b))>80):
+            raise ValueError('Specify one contrast with two short distinct labels')
+        with self.offer_path(pair).open('x') as f:
+            json.dump([feature,a,b],f)
+
+    def pick(self, pair, choice):
+        topic,a,b = json.loads(self.offer_path(pair).read_text())
+        alternatives = {'A':(a,b), 'B':(b,a), 'tie':('','')}
+        self.vote(topic,*alternatives[choice])
+
+    def vote(self, topic, winner, loser):
+        """One user choice per project and dimension. Empty pair retracts it."""
+        if not self.state.is_file() or not re.fullmatch('[a-z][a-z-]{0,31}',topic):
+            raise ValueError('Expected existing project and short feature name')
+        pair = [v.strip().lower() for v in (winner,loser)]
+        if any(pair) and (not all(pair) or pair[0]==pair[1] or max(map(len,pair))>80):
+            raise ValueError('Expected two different short alternatives')
+        path = self.home/'choices.json'
+        with (self.home/'.choices.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            data = json.loads(path.read_text()) if path.exists() else {}
+            choices = data.setdefault(self.dir.name,{})
+            if any(pair):
+                choices[topic] = pair
+            else:
+                choices.pop(topic,None)
+            save(path,data)
+
+    def learned(self):
+        from collections import Counter
+        path = self.home/'choices.json'
+        if not path.exists():
+            return []
+        scores = Counter()
+        for project in json.loads(path.read_text()).values():
+            for topic, pair in project.items():
+                key = (topic,*sorted(pair))
+                scores[key] += 1 if pair[0]==key[1] else -1
+        return [dict(feature=t, favor=a if n>0 else b, over=b if n>0 else a, margin=abs(n))
+                for (t,a,b),n in sorted(scores.items(), key=lambda z:-abs(z[1]))
+                if abs(n)>=2][:6]
+
+    def scan(self, paths):
+        from av_critic import inspect, compact
+        packet = self.next()
+        if packet['phase']!='review' or not paths:
+            raise ValueError('Scan all proofs at review')
+        reports = [inspect(p) for p in paths]
+        if len({r['file'] for r in reports}) != len(paths):
+            raise ValueError('Duplicate proof')
+        save(self.dir/f"av-{packet['revision']}.json", reports)
+        return [compact(r) for r in reports]
+
+    def verify_scan(self, revision):
+        import hashlib
+        path = self.dir/f'av-{revision}.json'
+        if not path.is_file():
+            raise ValueError('Scan this revision before passing review')
+        reports = json.loads(path.read_text())
+        if not reports:
+            raise ValueError('No reviewed proofs')
+        for proof in reports:
+            with open(proof['file'],'rb') as f:
+                if hashlib.file_digest(f,'sha256').hexdigest()!=proof['sha256']:
+                    raise ValueError('Proof changed after scan')
+        return path.name
+
+    def next(self):
+        s = json.loads(self.state.read_text())
+        s.pop('branding', None)  # Ignore retired placement settings in older journals.
+        log = s.pop('log')
+        if log and len(log[-1]['evidence'].encode()) > 800:
+            log[-1]['evidence'] = (log[-1]['evidence'].encode()[:700].decode(errors='ignore')
+                                   + ' … read complete evidence in journal before proceeding')
+        roles, goal = PHASES.get(s['phase'], ('','Stop and report.'))
+        return dict(s, skills=roles.split(), goal=goal, taste=[] if s['phase']=='review' else self.taste(),
+                    learned=[] if s['phase']=='review' else self.learned(),
+                    last=log[-1:] if s['phase']!='review' else [],
+                    checkpoint=len(log), journal=str(self.state))
+
+    def step(self, phase, note, decision='', checkpoint=None):
+        with (self.dir/'.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            s = json.loads(self.state.read_text())
+            if (s['phase']!=phase or phase in TERMINAL or not note.strip() or
+                    checkpoint is not None and checkpoint!=len(s['log'])):
+                raise ValueError('Stale phase, terminal state or empty evidence')
+            if phase=='review':
+                if decision not in ('pass','revise','stop'):
+                    raise ValueError('Explicit review decision required')
+                target = 'blocked'
+                if decision=='pass':
+                    note += ' [' + self.verify_scan(s['revision']) + ']'
+                    target='deliver'
+                elif decision=='revise' and s['revision']<2:
+                    s['revision']+=1
+                    target='edit'
+            elif decision:
+                raise ValueError('Only review accepts a decision')
+            elif phase=='deliver' or (phase=='spot' and s['scope']=='plan'):
+                target='done'
+            else:
+                target=ORDER[ORDER.index(phase)+1]
+            s['log'].append(dict(phase=phase, evidence=note, decision=decision))
+            s['phase']=target
+            save(self.state,s)
+
+def main():
+    os.umask(0o077)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('project')
+    sub=parser.add_subparsers(dest='action',required=True)
+    start=sub.add_parser('start')
+    start.add_argument('brief')
+    start.add_argument('--edit',action='store_true')
+    sub.add_parser('next')
+    sub.add_parser('run')
+    sub.add_parser('prefer').add_argument('preference')
+    sub.add_parser('scan').add_argument('proofs',nargs='+')
+    offer=sub.add_parser('offer')
+    for field in ('pair','feature','a','b'):
+        offer.add_argument(field)
+    pick=sub.add_parser('pick')
+    pick.add_argument('pair')
+    pick.add_argument('choice',choices=['A','B','tie'])
+    vote=sub.add_parser('choice')
+    vote.add_argument('feature')
+    vote.add_argument('selected')
+    vote.add_argument('rejected')
+    sub.add_parser('forget').add_argument('feature')
+    step=sub.add_parser('record')
+    step.add_argument('checkpoint',type=int)
+    step.add_argument('phase',choices=PHASES)
+    step.add_argument('note')
+    step.add_argument('decision',nargs='?',default='')
+    args=parser.parse_args()
+    run=Run(Path.home()/'Movies'/'TravelAgent',args.project)
+    if args.action=='start':
+        run.start(args.brief,'edit' if args.edit else 'plan')
+    if args.action=='prefer':
+        run.prefer(args.preference)
+    if args.action=='scan':
+        print(json.dumps(run.scan(args.proofs)))
+        return 0
+    if args.action=='offer':
+        run.offer(args.pair,args.feature,args.a,args.b)
+    if args.action=='pick':
+        run.pick(args.pair,args.choice)
+    if args.action=='choice':
+        run.vote(args.feature,args.selected,args.rejected)
+    if args.action=='forget':
+        run.vote(args.feature,'','')
+    if args.action=='record':
+        run.step(args.phase,args.note,args.decision,args.checkpoint)
+    packet=run.next()
+    if args.action=='run' and packet['phase'] not in TERMINAL:
+        prompt=(ROOT/'agent.md').read_text()+'\nProject slug '+args.project+'\n'+json.dumps(packet)
+        return subprocess.call(['codex',prompt],cwd=ROOT)
+    print(json.dumps(packet,ensure_ascii=False))
+
+if __name__=='__main__':
+    sys.exit(main())

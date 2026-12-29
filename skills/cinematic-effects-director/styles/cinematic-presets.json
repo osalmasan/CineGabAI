@@ -1,0 +1,12 @@
+{
+  "emotional": {"intent":"remember a person","try":"carry a laugh into a quiet wide","protect":"face and breath","alternative":"hold the uncut reaction"},
+  "luxury": {"intent":"make space feel inviting","try":"ease forward as a door opens","protect":"straight lines and whites","alternative":"static composition with moving curtains"},
+  "tropical": {"intent":"cross from heat into water","try":"match sparkling water to reflected sunlight","protect":"natural skin and wave texture","alternative":"let surf arrive before the horizon"},
+  "adventure": {"intent":"build effort into release","try":"compress approach then hold landing","protect":"feet and true impact","alternative":"cut mid-stride into a wide"},
+  "documentary": {"intent":"preserve the actual encounter","try":"hold through the hesitation","protect":"chronology and sync speech","alternative":"use a truthful cutaway under continuous sound"},
+  "vintage": {"intent":"recall a tactile memory","try":"fine grain and restrained warmth on a memory insert","protect":"shadow detail and time accuracy","alternative":"repeat an earlier framing"},
+  "dreamy": {"intent":"blur the passage of time","try":"dissolve across matching silhouettes","protect":"readable eyes and edges","alternative":"linger on a reflection"},
+  "urban": {"intent":"find patterns in movement","try":"join train windows on recurring verticals","protect":"legible signs and direction","alternative":"cut parallel gestures to location sound"},
+  "epic": {"intent":"reveal scale","try":"start on a human detail then widen into stillness","protect":"horizon and atmospheric depth","alternative":"delay the vista until the wind drops"},
+  "festival": {"intent":"share collective energy","try":"accent one crowd gesture then hold the response","protect":"faces, sync and comfortable brightness","alternative":"drop to audience sound without flashes"}
+}

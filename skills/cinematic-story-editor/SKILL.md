@@ -1,0 +1,14 @@
+---
+name: cinematic-story-editor
+description: Use when assembling a travel selects sequence, shaping a narrative from B-roll or repairing a repetitive rough cut.
+---
+
+# Build small scenes
+
+Use the chosen treatment and ledger. Write a question the opening asks and an image that answers it. Organize actions into setup, effort, change and aftermath. Mark the strongest moment first and work outward. Pair scale with tactile detail and action with genuine reaction. Keep geography clear. Disclose montage when connections are associative.
+
+Deliver cut order, source ID, source length, [in,out) frames, rate, relative record range, remaining handles, purpose, sound overlap and fallback. Hand the same-rate picture rows to resolve-timeline-editor as CSV. Keep sound edits separate. Remove any shot whose absence changes neither meaning nor rhythm. Try the last shot first if the opening feels predictable.
+
+Example at 24 fps — A [0,48) introduces the threshold, B [24,120) holds the view, C [0,96) ends with laughter. Record ranges [0,48), [48,144), [144,240). A has 24 outgoing frames, B has 24 on both sides, C has none. Check the door reveal and laugh decay before accepting.
+
+Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads. State what remains unverified.

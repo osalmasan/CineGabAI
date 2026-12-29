@@ -1,0 +1,12 @@
+{
+ "tropical":{"name":"Tropical Paradise","cue":"Open shadows around the shore, lean blue water toward turquoise. Keep people warmer than the sea.","watch":"Cyan clothing and reflected light on skin","values":[0.13,0.009,0.022,1.10,0.025,0.025,0.105,0.035,0.025]},
+ "teal-orange":{"name":"Teal & Orange","cue":"Set warm practicals against cooler shadows. Leave orange faces believable.","watch":"Brick, sunburn and teal blacks","values":[0.26,0.013,0.035,1.06,0.10,0.14,0.052,-0.05,0.03]},
+ "golden":{"name":"Golden Summer","cue":"Carry honey through sunlit detail, keep cooler shade as relief.","watch":"Yellow whites and lost detail in sand","values":[0.07,0.023,0.055,1.04,0.18,-0.065,-0.035,-0.035,-0.035]},
+ "luxury":{"name":"Luxury Editorial","cue":"Shape architectural whites with crisp midtones and subtly restrained chroma.","watch":"White linen, metallic highlights and straight neutral walls","values":[0.24,0.006,0.024,0.885,0.028,0.018,0.015,-0.04,-0.01]},
+ "film":{"name":"Film Emulation","cue":"Use a raised toe, restrained color and a soft shoulder. Consider fine grain after grading.","watch":"Milky blacks or flat faces. This is an original curve, not a stock profile.","values":[0.34,0.047,0.082,0.94,0.09,0.06,0.025,-0.035,-0.025]},
+ "moody":{"name":"Moody Cinematic","cue":"Deepen the valley below a bright ridge. Restrain green and cool the shadow detail.","watch":"Foliage separation and dark clothing","values":[0.39,0.005,0.095,0.78,-0.025,0.115,0.025,-0.09,0.018]},
+ "mediterranean":{"name":"Mediterranean","cue":"Hold warm masonry against richer cobalt skies. Preserve white stucco.","watch":"Blue channel clipping, banding and purple water","values":[0.16,0.017,0.025,1.02,0.072,0.028,-0.066,-0.045,0.13]},
+ "pastel":{"name":"Dreamy Pastel","cue":"Lift dark texture, soften contrast and let pale colors breathe.","watch":"Missing midtone separation and washed skin","values":[-0.095,0.068,0.042,0.79,0.052,-0.022,0.038,0.0,0.02]},
+ "night":{"name":"Urban Night","cue":"Separate cool shadows from warm practicals, leaving bright signs legible.","watch":"Noisy blacks, intense blue signage and neon edges","values":[0.45,0.008,0.062,1.115,0.055,0.18,-0.018,-0.035,0.095]},
+ "natural":{"name":"Natural Documentary","cue":"Retain scene color and quiet transitions. Use clean if more truthful.","watch":"Any change that alters the apparent light","values":[0.035,0.002,0.007,0.99,0.0,0.0,0.0,0.0,0.0]}
+}

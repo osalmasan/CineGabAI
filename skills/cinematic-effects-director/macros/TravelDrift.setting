@@ -1,0 +1,24 @@
+{
+    Tools = ordered() {
+        TravelDrift = MacroOperator {
+            Inputs = ordered() {
+                MainInput1 = InstanceInput { SourceOp = "Drift", Source = "Input" },
+                Input1 = InstanceInput { SourceOp = "Drift", Source = "Size", Name = "Size", Default = 1 },
+                Input2 = InstanceInput { SourceOp = "Drift", Source = "Center", Name = "Center" },
+                Input3 = InstanceInput { SourceOp = "Drift", Source = "Pivot", Name = "Pivot" },
+                Input4 = InstanceInput { SourceOp = "Drift", Source = "Angle", Name = "Angle", Default = 0 },
+            },
+            Outputs = {
+                MainOutput1 = InstanceOutput { SourceOp = "Drift", Source = "Output" },
+            },
+            Tools = ordered() {
+                Drift = Transform {
+                    Inputs = {
+                        Size = Input { Value = 1 },
+                        Angle = Input { Value = 0 },
+                    },
+                },
+            },
+        },
+    },
+}

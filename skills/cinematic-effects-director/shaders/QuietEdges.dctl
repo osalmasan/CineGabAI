@@ -1,0 +1,11 @@
+// Linear RGB. Neutral on load. Coordinate normalization follows the frame edges.
+DEFINE_UI_PARAMS(amount, Edge Strength, DCTLUI_SLIDER_FLOAT, 0.0, 0.0, 0.20, 0.005)
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    float x = p_Width > 1 ? (2.0f * p_X / (p_Width - 1)) - 1.0f : 0.0f;
+    float y = p_Height > 1 ? (2.0f * p_Y / (p_Height - 1)) - 1.0f : 0.0f;
+    float r2 = 0.5f * (x*x + y*y);
+    float gain = 1.0f - amount * r2 * r2;
+    return make_float3(p_R * gain, p_G * gain, p_B * gain);
+}
