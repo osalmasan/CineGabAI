@@ -1,0 +1,366 @@
+"""Local setup and plan-only onboarding. No model calls."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+from travel_agent import PHASES, ROOT, Run
+
+VERSION = '1.0.0'
+SERVER = 'davinci_resolve'
+SKILLS = ROOT/'skills'
+SCRIPTS = SKILLS/'cinematic-travel-director/scripts'
+CLIENTS = ('codex', 'claude', 'claude-code', 'cursor', 'vscode', 'manual', 'local')
+LABELS = ('Codex', 'Claude Desktop', 'Claude Code', 'Cursor', 'VS Code', 'Other AI / manual', 'Local only')
+LOOKS = {
+    'Closer': 'Open on the laugh. Stay on hands and faces before showing where we are.',
+    'Heat': 'Cut from the slap of a rope to the rush of spray. Save the wide shot for the beat.',
+    'Afterlight': 'Start on the empty pier. Let the laugh arrive before the people do.',
+}
+SAMPLE = """Fictional shot notes, no footage required
+A  00:00–00:05  A rope hits the deck. A passenger laughs off camera.
+B  00:05–00:11  Two friends lean over the bow as spray hits the lens.
+C  00:11–00:19  The last boat leaves a wide, empty pier at dusk."""
+
+
+def ask(question, default=''):
+    return input(question + (f' [{default}]' if default else '') + ' ').strip() or default
+
+
+def yes(question):
+    return ask(question + ' [y/N]').lower() in ('yes', 'y')
+
+
+def select(labels, default):
+    for i, label in enumerate(labels, 1):
+        print(f'  {i}  {label}')
+    while True:
+        choice = ask('Choose', str(default))
+        if choice in map(str, range(1, len(labels)+1)):
+            return int(choice)-1
+        print('Enter one of the numbers above.')
+
+
+def skill_paths():
+    names = {name for roles, _ in PHASES.values() for name in roles.split()}
+    if len(names) != 16:
+        raise ValueError('Expected all 16 roles in travel_agent.py')
+    for name in sorted(names):
+        path = SKILLS/name
+        if not (path/'SKILL.md').read_text().startswith(f'---\nname: {name}\ndescription: Use when '):
+            raise ValueError(f'Check {path}/SKILL.md')
+        yield path
+
+
+def missing_links(skills):
+    missing = []
+    for path in skills:
+        candidates = [Path.home()/base/'skills'/path.name for base in ('.agents', '.codex')]
+        existing = [p for p in candidates if p.is_symlink() or p.exists()]
+        for p in existing:
+            if not p.exists() or not p.samefile(path):
+                raise ValueError(f'Conflicting skill at {p}. Inspect it before retrying. No links replaced.')
+        if not existing:
+            missing.append((candidates[0], path))
+    return missing
+
+
+def link_skills(skills):
+    links = missing_links(skills)
+    for dest, source in links:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.symlink_to(source, target_is_directory=True)
+    print(f'{len(links)} links created. Restart Codex and open {ROOT}.')
+
+
+def mcp_path():
+    if os.getenv('CINEGABAI_MCP'):
+        return Path(os.environ['CINEGABAI_MCP']).expanduser().absolute()
+    for app in ('DaVinci Resolve Studio', 'DaVinci Resolve'):
+        for folder in (Path('/Applications'), Path('/Applications/DaVinci Resolve')):
+            path = folder/(app + '.app')/'Contents/Applications/ResolveMCP'
+            if path.is_file():
+                return path
+
+
+def config_path(client):
+    if client == 'codex':
+        return Path(os.environ.get('CODEX_HOME', Path.home()/'.codex'))/'config.toml'
+    if client == 'claude':
+        return Path.home()/'Library/Application Support/Claude/claude_desktop_config.json'
+    if client == 'cursor':
+        return Path.home()/'.cursor/mcp.json'
+
+
+def backup(path):
+    if path.is_symlink():
+        raise ValueError(f'Refusing to edit a symlink. Configure {path} manually.')
+    if path.exists():
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name+'.', suffix='.bak', delete=False) as f:
+            f.write(path.read_bytes())
+            print('Private backup', f.name)
+
+
+def read_settings(path):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError(f'Duplicate keys in {path}. Merge manually.')
+        return obj
+    data = json.loads(path.read_bytes(), object_pairs_hook=unique) if path.exists() else {}
+    if not isinstance(data, dict) or not isinstance(data.get('mcpServers', {}), dict):
+        raise ValueError(f'Expected a JSON object with mcpServers in {path}')
+    return data
+
+
+def merge_server(path, executable):
+    data = read_settings(path)
+    servers = data.setdefault('mcpServers', {})
+    if SERVER in servers:
+        if servers[SERVER] != dict(command=executable, args=[]):
+            raise ValueError(f'Existing {SERVER} in {path}. Review manually. File unchanged.')
+        return
+    servers[SERVER] = dict(command=executable, args=[])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    backup(path)
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+        json.dump(data, f, indent=2)
+        f.write('\n')
+    os.replace(f.name, path)
+
+
+def configure(client, executable):
+    path = config_path(client)
+    if client == 'codex':
+        if not shutil.which('codex'):
+            raise ValueError('Install Codex CLI or register the server in your client manually.')
+        settings = tomllib.loads(path.read_text()) if path.exists() else {}
+        servers = settings.get('mcp_servers', {})
+        if not isinstance(servers,dict):
+            raise ValueError('Review mcp_servers in your Codex config before proceeding.')
+        if SERVER not in servers:
+            backup(path)
+            subprocess.run(['codex','mcp','add',SERVER,'--',executable], check=True, cwd=ROOT)
+        record = json.loads(subprocess.check_output(['codex','mcp','get',SERVER,'--json'], cwd=ROOT))
+        if not record['enabled'] or record['transport'].get('command') != executable or record['transport'].get('args'):
+            raise ValueError('Inspect codex mcp get davinci_resolve. Existing entry differs or is disabled.')
+    else:
+        merge_server(path, executable)
+    print('Registered. Restart your client and verify the project before editing.')
+
+
+def live(executable):
+    # Fixed local MCP requests only. No arbitrary scripts or project writes.
+    with subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, text=True) as server:
+        def call(i, method, **params):
+            request = dict(jsonrpc='2.0', method=method, params=params)
+            if i:
+                request['id'] = i
+            print(json.dumps(request), file=server.stdin, flush=True)
+            if not i:
+                return
+            for line in server.stdout:
+                if not line.startswith('{'):
+                    continue
+                reply = json.loads(line)
+                if reply.get('id') == i:
+                    if 'error' in reply:
+                        raise ValueError('MCP rejected ' + method)
+                    return reply['result']
+            raise ValueError('ResolveMCP closed the connection.')
+        try:
+            import signal
+            def timeout(*_):
+                raise TimeoutError('ResolveMCP timed out. Open Resolve and retry.')
+            signal.signal(signal.SIGALRM, timeout)
+            signal.alarm(15)
+            call(1,'initialize',protocolVersion='2025-03-26',capabilities={},
+                 clientInfo=dict(name='CineGabAI',version=VERSION))
+            call(None,'notifications/initialized')
+            tools = call(2,'tools/list')['tools']
+            if not {'get_resolve_status','run_script'} <= {t['name'] for t in tools}:
+                raise ValueError('Missing Resolve status or scripting tool.')
+            def invoke(i, name, **args):
+                result = call(i,'tools/call',name=name,arguments=args)
+                if result.get('isError'):
+                    raise ValueError('Resolve refused the read. Open a project and timeline.')
+                data = json.loads(result['content'][0]['text'])
+                return data.get('result',data)
+            status = invoke(3,'get_resolve_status')
+            if not status.get('running'):
+                raise ValueError('Start Resolve and open a timeline.')
+            info = invoke(4,'run_script',script=(
+                "t = project.GetCurrentTimeline()\n"
+                "result = dict(project=project.GetName(), timeline=t.GetName(), "
+                "fps=t.GetSetting('timelineFrameRate'), playhead=t.GetCurrentTimecode())"))
+            print(f"Live Resolve {status['version']} · {len(tools)} tools · {info['project']} / "
+                  f"{info['timeline']} · {info['fps']} fps · {info['playhead']}")
+        finally:
+            signal.alarm(0)
+            server.kill()
+
+
+def analysis_cmd():
+    deps = tomllib.loads('\n'.join(line[2:] for line in
+        (SCRIPTS/'travel.py').read_text().split('# ///')[1].splitlines()[1:]))['dependencies']
+    return ['uv','run','--python','3.12',*(arg for dep in deps for arg in ('--with',dep)),
+            'python','-c',"import av,numpy,PIL,tiktoken"]
+
+
+def prepare():
+    if not shutil.which('uv'):
+        raise ValueError('Install uv and rerun ./install.sh for optional media analysis.')
+    subprocess.run(['uv','run','--python','3.12',SCRIPTS/'travel.py','setup'],cwd=ROOT,check=True)
+    subprocess.run(analysis_cmd(), cwd=ROOT,check=True)
+
+
+def doctor(client='local', check_live=False):
+    skills = list(skill_paths())
+    print(f'Python {sys.version.split()[0]} · {len(skills)}/16 skill files and routes verified')
+    for tool in ('git','uv','node','swiftc','codex'):
+        print(f'{tool:8} {shutil.which(tool) or "optional, see README prerequisites"}')
+    if shutil.which('uv'):
+        cmd = analysis_cmd()
+        cmd.insert(2,'--offline')
+        cmd[-1] += '; import travel; travel.encoding()'
+        ok = subprocess.run(cmd,cwd=SCRIPTS,stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,timeout=60).returncode == 0
+        print('Offline analysis ready' if ok else 'Optional analysis unavailable. Run ./install.sh and prepare media tools.')
+    executable = mcp_path()
+    available = executable and executable.is_file() and os.access(executable,os.X_OK)
+    print('ResolveMCP',executable if available else 'unavailable. Plan offline or set CINEGABAI_MCP.')
+    if check_live:
+        if not available:
+            raise ValueError('Cannot test live access without ResolveMCP.')
+        live(executable)
+    if client == 'codex':
+        links = missing_links(skills)
+        if links:
+            raise ValueError(f'{len(links)} missing skill links. Run ./install.sh and select Codex.')
+        print('16/16 Codex links verified')
+    path = config_path(client)
+    if path:
+        if client == 'codex':
+            config = tomllib.loads(path.read_text()).get('mcp_servers', {}) if path.exists() else {}
+        else:
+            config = read_settings(path).get('mcpServers', {})
+        entry = config.get(SERVER)
+        if entry is None:
+            print('Optional client MCP entry absent. See README for registration.')
+        elif not isinstance(entry,dict) or not entry.get('enabled',True) or entry.get('disabled') or entry.get('command') != str(executable) or entry.get('args'):
+            raise ValueError(f'Check {SERVER} in {path}. Disabled or different executable.')
+        else:
+            print('Client configuration matches. Verify tool access inside the client.')
+    print('Local planning ready. Try ./cinegabai demo or ./cinegabai first')
+
+
+def demo():
+    print(SAMPLE)
+    for name, idea in LOOKS.items():
+        print(f'\n{name} — {idea}')
+    print('\nTry ./cinegabai first to save a plan. Leave the footage folder blank to practice.')
+
+
+def first():
+    print('First film · plan only · no model calls or Resolve changes')
+    slug = ask('Project ID (letters, digits, hyphens or underscores)', 'coast01')
+    run = Run(Path.home()/'Movies/TravelAgent', slug)
+    if run.dir.exists():
+        raise ValueError(f'Project exists. Resume with ./cinegabai {slug} next or choose another ID.')
+    source = ask('Footage folder (Enter for fictional shot notes)')
+    if source:
+        path = Path(source).expanduser().resolve()
+        if not path.is_dir():
+            raise ValueError('Footage folder does not exist. Use the folder path without quotes.')
+        source = f'Footage folder: {path}. Inspect the footage before choosing shots.'
+    else:
+        source = SAMPLE
+    seconds = ask('Target seconds', '45' if source != SAMPLE else '15')
+    if not seconds.isascii() or not seconds.isdecimal() or not 1 <= int(seconds) <= 3600:
+        raise ValueError('Enter 1 to 3600 whole seconds.')
+    print('Pick a starting direction')
+    direction = list(LOOKS)[select([f'{n} — {v}' for n,v in LOOKS.items()],1)]
+    protect = ask('A sound, detail or moment to protect', 'Keep the strongest location sound')
+    brief = (f'{seconds} seconds, {direction}. {protect}\n{source}\n'
+             'Propose three openings with timecodes and sound cues. Recommend one and explain the payoff. '
+             'Keep the agent off the film. Plan only.')
+    print('\n'+brief+'\n\nSave locally in',run.dir)
+    if not yes('Create this project?'):
+        print('Cancelled. No project created.')
+        return
+    run.start(brief, 'plan')
+    note = run.dir/'start-here.md'
+    prompt = f'CineGabAI, resume {slug}. Read the journal, then guide me through discovery. Plan only.'
+    note.write_text(f'# {slug}\n\n{brief}\n\n## Codex\n\n{prompt}\n\n'
+                    '## Other clients\n\nReview the brief above for private data before sharing. '
+                    'Provide skills/cinematic-travel-director/SKILL.md and the relevant shot notes. '
+                    'Ask for the three openings. Never imply access to unseen footage.\n')
+    print(f'\nSaved {note}\nNext packet: ./cinegabai {slug} next\nIn Codex: {prompt}\n'
+          'Other clients: open start-here.md for your handoff.')
+
+
+def install():
+    skills = list(skill_paths())
+    print('Select your client. Local only works without an AI account.')
+    client = CLIENTS[select(LABELS,7)]
+    linked = False
+    if client == 'codex' and yes('Link 16 skills in ~/.agents/skills without replacing existing names?'):
+        link_skills(skills)
+        linked = True
+    if client != 'local':
+        print('Open README.md for client setup. Share only approved notes and the director file.')
+        if client in ('claude-code','vscode','manual'):
+            print('Manual handoff. Open this checkout, read skills/cinematic-travel-director/SKILL.md '
+                  'and give the client the project brief. The run command is for Codex only.')
+    if yes('Download free analysis packages and tokenizer using uv?'):
+        prepare()
+    executable = mcp_path()
+    if executable and executable.is_file() and os.access(executable,os.X_OK):
+        path = config_path(client)
+        if path and (client!='codex' or shutil.which('codex')):
+            print('Resolve tools can modify projects. Close the client before changing settings.')
+            if yes(f'Register {executable} in {path} (back up existing settings)?'):
+                configure(client,str(executable))
+        elif client != 'local':
+            print('Manual MCP setup if supported: stdio, command',executable,'with no arguments.')
+        if yes('Read the open Resolve project, timeline, frame rate and playhead now?'):
+            live(executable)
+    doctor('codex' if linked else 'local')
+    if yes('Start a guided first project?'):
+        first()
+
+
+def main():
+    os.umask(0o077)
+    if (len(sys.argv) > 2 and not sys.argv[1].startswith('-')
+            and not sys.argv[2].startswith('-')):
+        os.execv(sys.executable,[sys.executable,str(ROOT/'cinegabai.py'),*sys.argv[1:]])
+    parser = argparse.ArgumentParser(prog='./cinegabai',description='Use PROJECT next to resume a journal.')
+    parser.add_argument('--version', action='version',version='CineGabAI '+VERSION)
+    commands = parser.add_subparsers(dest='action',required=True)
+    check = commands.add_parser('doctor',help='Check installation and optional live connection')
+    check.add_argument('--live',action='store_true')
+    check.add_argument('--client', choices=('codex','claude','cursor'),default='local')
+    commands.add_parser('install',help='Interactive setup')
+    commands.add_parser('first',help='Plan a first film')
+    commands.add_parser('demo',help='Try three treatments without footage')
+    args = parser.parse_args()
+    if args.action=='doctor':
+        doctor(args.client,args.live)
+    else:
+        {'install':install,'demo':demo,'first':first}[args.action]()
+
+
+if __name__=='__main__':
+    try:
+        main()
+    except (EOFError,KeyboardInterrupt):
+        sys.exit('Setup interrupted. Run ./cinegabai doctor to check progress.')
+    except (ValueError,OSError,subprocess.SubprocessError,KeyError,IndexError) as error:
+        sys.exit(f'CineGabAI: {error}')

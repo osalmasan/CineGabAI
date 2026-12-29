@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH='' cd "$(dirname "$0")" && pwd -P)
+if [ "${1:-}" = install ] && ! command -v uv >/dev/null && command -v brew >/dev/null; then
+    printf 'Install the free uv package manager using brew install uv? [y/N] '
+    read -r answer || exit 1
+    case "$answer" in y|Y|yes) brew install uv ;; esac
+fi
+if command -v python3.12 >/dev/null; then
+    py=python3.12
+elif command -v uv >/dev/null; then
+    if ! py=$(uv python find --offline --no-python-downloads 3.12 2>/dev/null); then
+        if [ "${1:-}" = install ]; then
+            printf 'Download Python 3.12 using uv? [y/N] '
+            read -r answer || exit 1
+            case "$answer" in y|Y|yes) uv python install 3.12; py=$(uv python find --offline 3.12) ;; esac
+        fi
+    fi
+fi
+if [ -z "${py:-}" ]; then
+    echo 'Python 3.12 required. Install python3.12 or uv from https://docs.astral.sh/uv/ and rerun ./install.sh' >&2
+    exit 1
+fi
+exec "$py" -B "$base/onboarding.py" "$@"
