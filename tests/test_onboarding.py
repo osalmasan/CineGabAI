@@ -108,3 +108,13 @@ class FirstRun(unittest.TestCase):
                 self.assertEqual(json.loads(path.read_text())['mcpServers'][app.SERVER]['command'],str(fake))
                 self.assertIn('matches',self.cli('doctor','--client',client))
             self.cli('doctor','--live',ok=False)
+
+    def test_new_codex_home(self):
+        path = app.config_path('codex')
+        def add(*args, **kwargs):
+            self.assertTrue(path.parent.is_dir())
+        response = '{"enabled":true,"transport":{"command":"/test/server","args":[]}}'
+        with patch('onboarding.shutil.which',return_value='codex'), \
+             patch('onboarding.subprocess.run',side_effect=add), \
+             patch('onboarding.subprocess.check_output',return_value=response):
+            app.configure('codex','/test/server')

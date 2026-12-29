@@ -144,6 +144,7 @@ def configure(client, executable):
         if not isinstance(servers,dict):
             raise ValueError('Review mcp_servers in your Codex config before proceeding.')
         if SERVER not in servers:
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             backup(path)
             subprocess.run(['codex','mcp','add',SERVER,'--',executable], check=True, cwd=ROOT)
         record = json.loads(subprocess.check_output(['codex','mcp','get',SERVER,'--json'], cwd=ROOT))
