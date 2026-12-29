@@ -4,7 +4,7 @@
 
 [Brand assets](brand/README.md) · [Visual identity guide](brand/identity.html)
 
-CineGabAI is a cinematic travel agent for Codex. Its director coordinates 15 specialist skills for footage discovery, editing, grading, music, sound and delivery in DaVinci Resolve. The logo identifies the software. Your films keep their own opening, closing and sound. Start with the director. Call a specialist directly for a focused revision.
+CineGabAI directs travel edits in Codex. Claude Desktop and other AI clients can follow the same skill files manually. Its director coordinates 15 specialist skills for footage discovery, editing, grading, music, sound and delivery in DaVinci Resolve. The logo identifies the software. Your films keep their own opening, closing and sound. Start with the director. Call a specialist directly for a focused revision.
 
 ## Free for personal use
 
@@ -16,33 +16,32 @@ Paid client work, creator monetization, sponsored work, organizational use, resa
 
 ## Getting started
 
-[Start or resume a project](docs/agent.md) with saved preferences, phase routing, review and delivery checks.
+| Your setup | Start here | What you can do |
+|---|---|---|
+| [Codex](#codex) | Install the 16 skills and open the checkout | Run the full journal workflow and use local tools |
+| [Claude Desktop](#claude-desktop) | Share the director instructions and optionally connect Resolve | Follow the skills manually and use approved local MCP tools |
+| [Other AI clients](#other-ai-clients) | Use a local stdio client or copy the relevant instructions | Capabilities depend on file access and tool support |
+| No AI account | [Local checks](#verification) | Run the Python helpers and tests from Terminal |
 
-**Already set up?** Open a new Codex thread in this checkout, replace the brackets and try this first.
+**Free path.** No paid plugin, API key or model call is required for the local checks. Use an existing client within its free allowance. The `run` action starts Codex and may consume model usage. Live tests used an existing Resolve Studio installation. Resolve Free compatibility is unverified. If the executable is missing, stay in planning mode and skip the connection steps.
 
-> CineGabAI, review [footage folder] for a 45-second travel film. Give me three openings with different payoffs, each backed by source timecodes and a location sound. Recommend one. Analysis only. Use free local tools and keep the answer under 250 words.
-
-In this checkout, AGENTS.md routes CineGabAI requests to the agent. In another workspace, use the installed `$cinematic-travel-director` skill directly.
-
-See the [prompt playbook](docs/prompts.md) for a supplied song, original score, Resolve build, revisions, blind comparison and delivery.
+[First film and journal commands](docs/agent.md) · [Prompt playbook](docs/prompts.md) · [Director and role map](skills/cinematic-travel-director/SKILL.md)
 
 ## Setup on macOS
 
-### 1. Choose a permanent checkout
+### 1. Get the files
 
-Clone the repository to a permanent location. Substitute your clone URL for REPOSITORY_URL.
+Use an unused destination. If you already have a checkout, open it in Terminal and skip cloning. Keep footage, journals and project backups outside Git.
 
 ```sh
-git clone -b main "$REPOSITORY_URL" "$HOME/CineGabAI"
+git clone -b main https://github.com/osalmasan/CineGabAI.git "$HOME/CineGabAI"
 cd "$HOME/CineGabAI"
 git status --short --branch
 ```
 
-The repo includes skill instructions, helpers, effect and look assets, documentation and tests. Bring your own footage, cleared music and Resolve project backups separately. Keep caches and exports outside the checkout.
-
 ### 2. Check prerequisites
 
-Use Codex with local skills enabled. For the full helper suite, install Git, Python 3.12, uv, Node.js and Apple Command Line Tools for Swift. Run `xcode-select --install` if the Apple tools are missing. Check availability in Terminal.
+For a manual planning session, read the Markdown files directly. For the CLI, use Python 3.12. The full local checks also need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), Node.js and Swift. If Apple’s developer tools are missing, run `xcode-select --install`.
 
 ```sh
 git --version
@@ -52,54 +51,103 @@ node --version
 swiftc --version
 ```
 
-The tested live editing setup uses an existing Resolve Studio installation. No paid plug-ins or asset subscriptions are needed. Codex access and Studio are separate from this repo. Live control on Resolve Free is unverified. You can still plan edits from accessible media without a live bridge.
+Run the commands below from the repository root. Follow [Free local optimization](#free-local-optimization) to prepare analysis and run the offline tests. The [original score smoke test](skills/cinematic-composer/references/render.md) uses the macOS CoreAudio instrument bank.
 
-### 3. Link the skills
+### 3. Choose a client
 
-Run from the repo root. Existing names are left untouched. Keep this checkout in place.
+#### Codex
+
+Install the [Codex CLI](https://developers.openai.com/codex/cli/) if you need Terminal commands. The CLI and desktop app can use [personal skills](https://developers.openai.com/codex/skills/). These links point to this checkout. Keep it in place. The loop skips existing names in either supported directory.
 
 ```sh
-mkdir -p "$HOME/.codex/skills"
-for dir in "$PWD"/skills/*; do
-  dest="$HOME/.codex/skills/${dir##*/}"
-  if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then ln -s "$dir" "$dest"; fi
+mkdir -p "$HOME/.agents/skills"
+for spec in "$PWD"/skills/*/SKILL.md; do
+  dir=${spec%/SKILL.md}
+  name=${dir##*/}
+  dest="$HOME/.agents/skills/$name"
+  legacy="$HOME/.codex/skills/$name"
+  if [ -e "$dest" ] || [ -L "$dest" ] || [ -e "$legacy" ] || [ -L "$legacy" ]; then
+    echo "Already present, check source: $name"
+  else
+    ln -s "$dir" "$dest"
+  fi
 done
+python3.12 tests/check.py skills installed media
 ```
 
-Run `python3.12 tests/check.py skills installed media`. If a link fails, inspect it with `ls -ld "$HOME/.codex/skills/cinematic-travel-director"` or substitute the failing name. Check where it points before replacing anything. Open a new Codex thread after installing.
+If verification names a conflicting link, inspect it with `ls -ld` before deciding which checkout to keep. Restart Codex and open a new thread in this repository. [AGENTS.md](AGENTS.md) routes film requests to the director. In another workspace, invoke `$cinematic-travel-director` directly.
 
-### 4. Prepare local analysis
-
-Follow [Free local optimization](#free-local-optimization) once to cache the Python packages and vocabulary. Return here for live edits. The [original score smoke test](skills/cinematic-composer/references/render.md) also uses the macOS CoreAudio instrument bank.
-
-### 5. Connect Resolve for live edits
-
-Open Resolve with a test project and timeline. Run `codex mcp get davinci_resolve` in Terminal. If the entry is missing and the bundled executable exists, register it once using the example path below.
+**Optional Resolve connection.** Open Resolve with a project and timeline. Register its local server once using [Codex MCP](https://developers.openai.com/codex/mcp/). The example uses the tested macOS path. Substitute your actual executable if necessary.
 
 ```sh
 server="/Applications/DaVinci Resolve Studio.app/Contents/Applications/ResolveMCP"
-if test -x "$server" && ! codex mcp get davinci_resolve >/dev/null 2>&1; then
-  codex mcp add davinci_resolve -- "$server"
+if [ ! -x "$server" ]; then
+  echo "ResolveMCP unavailable. Skip live control."
+else
+  if ! codex mcp get davinci_resolve >/dev/null 2>&1; then
+    codex mcp add davinci_resolve -- "$server"
+  fi
+  codex mcp get davinci_resolve
 fi
-codex mcp get davinci_resolve
 ```
 
-Restart Codex after registration. In a new thread, verify the live connection before authorizing changes.
+Check the path and enabled state. Restart Codex and [verify the live session](#verify-the-live-session).
 
-> CineGabAI, read only. Check Resolve status, current project, timeline and frame rate. Tell me which live connection answered. If unavailable, stop and report the missing capability.
+#### Claude Desktop
 
-If the name differs from the open project, stop. If the tool is missing, confirm the executable path, enabled entry and open Resolve session. Registration alone cannot verify playback or editing. Continue with a folder-based plan while offline. The separate `resolve-post-production` skill supplies grading safeguards. Without it, keep Resolve grading advisory.
+1. Start a new chat. Attach or paste [the director](skills/cinematic-travel-director/SKILL.md) and the relevant specialist’s `SKILL.md` from [skills](skills/). Use the [manual handoff](#manual-handoff) below. Attach referenced files only when needed. A Resolve connection alone does not give Claude access to the repository.
+2. For live access, confirm the executable in the Codex example exists. Follow the [local MCP configuration guide](https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server). On macOS, back up `~/Library/Application Support/Claude/claude_desktop_config.json` if present. Merge the **davinci_resolve** entry into the existing **mcpServers** object. Preserve other settings. For a new file use the complete example.
+3. Fully quit and reopen Claude Desktop. Check that the tools appear and [verify the live session](#verify-the-live-session). If local servers are unavailable or restricted, use the manual handoff. See [Claude Desktop local server support](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
+
+```json
+{
+  "mcpServers": {
+    "davinci_resolve": {
+      "command": "/Applications/DaVinci Resolve Studio.app/Contents/Applications/ResolveMCP",
+      "args": []
+    }
+  }
+}
+```
+
+#### Other AI clients
+
+- **[Cursor](https://cursor.com/docs/context/mcp)** — Merge the same server entry into `~/.cursor/mcp.json` for the local editor. Open the repo and point the agent at the director file.
+- **[VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)** — In the Copilot session, open **Chat: Open Customizations → MCP Servers → Add Server**. Choose local stdio, name it `davinci_resolve`, enter the executable above as a single command path with no arguments and select a personal destination.
+- **Other local clients** — Use the client’s own configuration format for a local stdio process. If it only supports remote URLs, skip MCP. Keep Resolve local.
+- **Chat-only clients** — Paste the instructions and an authorized shot list with timecodes and sound notes. Ask for an edit plan. A chat without media or tools cannot inspect the footage or change Resolve.
+
+#### Manual handoff
+
+The `cinegabai.py PROJECT run` command always launches Codex. Skip it in other clients. With another client, use `start`, `next` and `record` yourself if you want a journal. These commands need no AI account. Use a fresh slug for each new brief.
+
+```sh
+python3.12 cinegabai.py coast01 start "Plan a 45-second trip film. Keep the boatman's laugh."
+python3.12 cinegabai.py coast01 next
+```
+
+Share the current packet after removing private paths and notes. Give the client only the requested role files and evidence. After reviewing the result, use `python3.12 cinegabai.py PROJECT record CHECKPOINT PHASE "verified evidence"` with values from the packet, then request the next packet. Planning stops before editing.
+
+> Use the CineGabAI director instructions and supplied shot notes. Propose three openings for a 45-second film, each with a source timecode, a sound cue and a distinct payoff. Recommend one. Flag missing evidence. Plan only. Do not run Codex or change Resolve.
+
+### Verify the live session
+
+Use one connected editor at a time. Resolve tools can modify projects. Review tool calls and keep the timeline still for this check.
+
+> Read only. Call `get_resolve_status`, then use read-only project and timeline getters through `run_script`. Report the current project, timeline, frame rate and playhead. Stop if either tool is unavailable. Do not change pages, move the playhead, edit or render.
+
+Compare with the open timeline. If anything differs, stop and check the executable path, client permissions and open project. For edits, authorize a separate project explicitly. The additional `resolve-post-production` skill is outside this repository. Without its recovery checks, keep live grading advisory.
 
 ## Verification
 
-Run `python3.12 tests/check.py skills installed media` from this directory. Tests create temporary synthetic media. They do not write to Resolve.
+```sh
+python3.12 tests/check.py skills media
+node tests/bridge.mjs
+```
 
-- [Footage analysis](skills/footage-intelligence/SKILL.md) covers local sampling and limitations.
-- [Director](skills/cinematic-travel-director/SKILL.md) maps every role to its handoff.
-- [Timeline editor](skills/resolve-timeline-editor/SKILL.md) specifies the edit CSV. End frames are exclusive. Sync cue position equals record start plus source cue minus source in. Check this independently of total duration.
-- [Review](skills/cinematic-critic/SKILL.md) requires playback evidence. [Delivery](skills/delivery-supervisor/SKILL.md) checks the rendered file.
+Expect 16 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
 
-The tools do not infer story from filenames, automatically inspect every frame or certify a finished film from an edit list.
+**Tested scope.** On macOS, Codex CLI 0.157.0 loaded all 16 skills from a clean public clone. Resolve Studio 21.2.1 returned matching timeline snapshots through MCP. This checks read access only. The Claude Desktop JSON example was tested by launching its command directly. Claude Desktop, Cursor and VS Code chats were not tested.
 
 ## Free local optimization
 
@@ -113,14 +161,14 @@ uv run --python 3.12 "$S/travel.py" setup
 uv run --python 3.12 --with av==19.1.0 --with numpy==2.6.0 --with pillow==13.0.0 --with tiktoken==0.14.0 python -c 'import av,numpy,PIL,tiktoken'
 ```
 
-Use offline commands afterward. The helpers operate locally. Sending previews or text into Codex still uses model context. Keep only authorized material in the workflow.
+Use offline commands afterward. The helpers operate locally. Sharing previews or text with an AI client may send them to its provider and consume model usage. Keep only authorized material in the workflow.
 
 ```sh
 travel_python() {
   uv run --offline --python 3.12 --with av==19.1.0 --with numpy==2.6.0 --with pillow==13.0.0 --with tiktoken==0.14.0 python "$@"
 }
 travel_python -m unittest discover -s tests -p 'test_*.py'
-python3.12 tests/check.py skills installed media
+python3.12 tests/check.py skills media
 node tests/bridge.mjs
 travel_python tests/benchmark.py
 ```
