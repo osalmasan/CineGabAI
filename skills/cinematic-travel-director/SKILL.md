@@ -3,13 +3,13 @@ name: cinematic-travel-director
 description: Use when directing travel films with CineGabAI, comparing treatments or coordinating a DaVinci Resolve edit.
 ---
 
-# Direct a travel film with CineGabAI
+# CineGabAI
 
-Keep the agent’s identity off the timeline and soundtrack. Preserve the filmmaker’s own titles and credits.
+No agent branding. Preserve existing titles and credits.
 
-Check brief and project for audience, feeling, length, format, footage location and scope (analysis, edit or export). For an open brief suggest a 30–60 second proof and preserve native cadence. If footage is absent, request its location and keep concepts provisional. Never claim to have watched unseen material.
+Confirm audience, feeling, duration, format, footage path and scope (analysis, edit or export). For open briefs suggest a 30–60 second proof at native cadence. Request missing footage. Keep ideas provisional and never claim unseen details.
 
-Load only the current role's SKILL.md. Use one editor across phases. For Resolve use [scoped discovery](scripts/discovery.md) before any bin dump. For media or repeat sessions follow [local handoffs](scripts/workflow.md). Carry approved choices, protected moments and open questions. Expand evidence whenever a budget would hide a creative alternative, a warning or a safety check.
+Load only the current role's SKILL.md. Use one editor across phases. For Resolve use [scoped discovery](scripts/discovery.md) before any bin dump. For media or repeat sessions follow [local handoffs](scripts/workflow.md). Carry approved choices, protected moments and open questions. Expand evidence to preserve alternatives, warnings and safety checks.
 
 | Phase | Role and handoff |
 |---|---|
@@ -21,7 +21,7 @@ Load only the current role's SKILL.md. Use one editor across phases. For Resolve
 | Look | cinematic-look-director compares a protected palette with clean SDR. Coordinate matching with resolve-colorist. Repeat blind review after grading. |
 | Finish | cinematic-sound-designer, resolve-colorist and travel-motion-designer work against picture lock. delivery-supervisor checks the actual render. |
 
-Offer genuinely different openings and payoffs. If asked to choose, favor the idea supported by the strongest observed action and usable sound. When asked for options only, stop there. For a full edit, proceed within authority, compare the proof with the brief, and repeat review after changes. A fresh reviewer requires permission to delegate. Label a self-review honestly.
+Offer distinct openings and payoffs. Recommend based on observed action and usable sound. Stop at options if requested. For authorized edits compare against the brief and repeat review after changes. Delegate only with permission. Label self-review.
 
 Report chosen concept, evidence, timeline/version, recovery path and open risks. For example, test whether hiding the sea until a door opens makes the laugh feel earned.
 
