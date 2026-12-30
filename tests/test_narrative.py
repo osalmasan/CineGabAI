@@ -80,6 +80,30 @@ class Narrative(unittest.TestCase):
                 )
                 self.assertEqual(len({s["id"] for s in r["shots"]}), 4)
                 self.assertTrue((root / "proof" / "scene.mp4").exists())
+                alt = story.plan(
+                    root / "lib",
+                    refs,
+                    files,
+                    "discovery",
+                    note,
+                    preview=root / "compare",
+                    emotion="warmth",
+                )
+                original = next(
+                    (
+                        a
+                        for a in alt.get("alternatives", [])
+                        if a["treatment"] == "original"
+                    ),
+                    alt,
+                )
+                self.assertEqual(original["shots"], r["shots"])
+                self.assertEqual(
+                    (root / "compare/original/scene.mp4").read_bytes(),
+                    (root / "proof/scene.mp4").read_bytes(),
+                )
+                self.assertEqual(sum(alt["frames"]), 144)
+                self.assertEqual(story.brief(alt)["treatment"], alt["treatment"])
                 self.assertEqual(len(story.brief(r)["shots"]), 4)
                 self.assertRaises(
                     FileExistsError,

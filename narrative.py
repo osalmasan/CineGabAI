@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import divergence
 import reference as ref
 
 THEMES = {
@@ -136,7 +137,7 @@ def arc(labels, intent):
     return score, beats, links
 
 
-def render(folder, shots, paths):
+def render(folder, shots, paths, counts=(36, 36, 36, 36)):
     import visual_learning as v
 
     folder = folder.expanduser().resolve()
@@ -144,13 +145,13 @@ def render(folder, shots, paths):
         raise ValueError("Keep previews outside Git")
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     frames = [
-        v.window(paths[s["id"]], s, s["seconds"] + np.arange(-18, 18) / 30)
-        for s in shots
+        v.window(paths[s["id"]], s, s["seconds"] + (np.arange(count) - count // 2) / 30)
+        for s, count in zip(shots, counts, strict=True)
     ]
     v.encode(folder / "scene.mp4", np.concatenate(frames))
 
 
-def plan(lib, items, paths, intent, note=None, shape=None, preview=None):
+def plan(lib, items, paths, intent, note=None, shape=None, preview=None, emotion=None):
     import visual_learning as v
 
     if not 4 <= len(paths) <= 12:
@@ -208,6 +209,7 @@ def plan(lib, items, paths, intent, note=None, shape=None, preview=None):
             tags[k] = supplied[s["name"]]
         elif evidence[k]["faces"]:
             tags[k].add("face")
+    candidates = []
     best = None
     first, second = (
         [r for r in graded if r[2]["start"] == e["start"]] for e in events[:2]
@@ -227,42 +229,95 @@ def plan(lib, items, paths, intent, note=None, shape=None, preview=None):
                 bridges[mid] = v.judge_shots(evidence[mid[0]], evidence[mid[1]], "cut")
             bridge = bridges[mid]
             cost = x[0][0] + y[0][0] + bridge["penalty"] - bonus
+            row = cost, seq, beats, links, [x[4], bridge, y[4]]
+            if emotion:
+                candidates.append(row)
             if best is None or cost < best[0]:
-                best = cost, seq, beats, links, [x[4], bridge, y[4]]
+                best = row
     if best is None:
         return {
             "status": "no semantic evidence"
             if len({s["id"] for s in shots.values() if themes(tags[key(s)])}) < 3
             else "no compatible sequence"
         }
-    _, seq, beats, links, checks = best
-    result = {
-        "status": "associative draft",
-        "intent": intent,
-        "review": [i + 1 for i, beat in enumerate(beats) if beat == "other"],
-        "reference": item["id"],
-        "cuts": [e["start"] for e in events[:2]],
-        "links": links,
-        "checks": checks,
-        "shots": [
-            {
-                **s,
-                "beat": beat,
-                "evidence": sorted(tags[key(s)] & set().union(*THEMES.values())),
-                "source": "notes" if s["name"] in supplied else "vision",
-            }
-            for s, beat in zip(seq, beats)
-        ],
-    }
+
+    def describe(best):
+        _, seq, beats, links, checks = best
+        result = {
+            "status": "associative draft",
+            "intent": intent,
+            "review": [i + 1 for i, beat in enumerate(beats) if beat == "other"],
+            "reference": item["id"],
+            "cuts": [e["start"] for e in events[:2]],
+            "links": links,
+            "checks": checks,
+            "shots": [
+                {
+                    **s,
+                    "beat": beat,
+                    "evidence": sorted(tags[key(s)] & set().union(*THEMES.values())),
+                    "source": "notes" if s["name"] in supplied else "vision",
+                }
+                for s, beat in zip(seq, beats)
+            ],
+        }
+        return result
+
+    result = describe(best)
+    if emotion:
+        options = divergence.select(
+            best, candidates, lambda s: themes(tags[key(s)]), emotion
+        )
+        drafts = [
+            dict(
+                describe(row), treatment=mode, aim=idea, frames=divergence.RHYTHM[mode]
+            )
+            for row, mode, idea in options
+        ]
+        original = dict(
+            result,
+            treatment="original",
+            frames=[36] * 4,
+            aim="preserve the original order",
+        )
+        if preview:
+            preview = preview.expanduser().resolve()
+            if any((p / ".git").exists() for p in preview.parents):
+                raise ValueError("Keep previews outside Git")
+            preview.mkdir(mode=0o700, parents=True, exist_ok=False)
+            for draft in [original, *drafts]:
+                render(
+                    preview / draft["treatment"],
+                    draft["shots"],
+                    paths_by_id,
+                    draft["frames"],
+                )
+        if not drafts:
+            return dict(original, fallback="insufficient distinct evidence")
+        return dict(drafts[0], alternatives=[original, *drafts[1:]])
     if preview:
-        render(preview, seq, paths_by_id)
+        render(preview, result["shots"], paths_by_id)
     return result
 
 
 def brief(result):
     if "shots" not in result:
         return result
+    extra = {
+        k: result[k] for k in ("treatment", "frames", "aim", "fallback") if k in result
+    }
+    if result.get("alternatives"):
+        extra["alternatives"] = [
+            {
+                "treatment": d["treatment"],
+                "aim": d["aim"],
+                "review": d["review"],
+                "flags": [flag for check in d["checks"] for flag in check["flags"]],
+            }
+            for d in result["alternatives"]
+        ]
     return {
+        **extra,
         **{
             k: result[k]
             for k in ("status", "intent", "reference", "cuts", "links", "review")

@@ -537,6 +537,11 @@ def configure(commands):
         help="Build a four-shot associative scene from two reference cuts",
     )
     cmd.add_argument("--notes", type=Path, help="Private shot tags for --story")
+    cmd.add_argument(
+        "--emotion",
+        choices=["wonder", "warmth", "nostalgia"],
+        help="Compare story alternatives with an intended feeling",
+    )
     cmd.add_argument("--kind", choices=KINDS)
     cmd.add_argument("--shape", choices=["wide", "vertical", "square"])
     cmd.add_argument(
@@ -545,6 +550,8 @@ def configure(commands):
 
 
 def run(args, lib):
+    if args.emotion and not args.story:
+        raise ValueError("--emotion needs --story")
     if args.notes and not args.story:
         raise ValueError("--notes needs --story")
     if args.story and (not args.clips or args.kind):
@@ -586,7 +593,14 @@ def run(args, lib):
         import narrative
 
         result = narrative.plan(
-            lib, items, args.clips, args.story, args.notes, args.shape, args.preview
+            lib,
+            items,
+            args.clips,
+            args.story,
+            args.notes,
+            args.shape,
+            args.preview,
+            args.emotion,
         )
     elif args.clips:
         result = apply(lib, items, args.clips, args.preview, args.shape, args.kind)
