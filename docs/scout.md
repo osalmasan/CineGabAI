@@ -52,7 +52,11 @@ Give the director a local reference with at least two detected straight cuts and
 
 The director samples each select for movement, reveals and pauses. It tries different scene lengths, links details through color, motion, scale or subject, and penalizes repeated views and continuity breaks. The reference guides color and relative timing. Optional `--beats times.json` takes seconds like `[0.9, 2.2, 4.1]`. A cut can move up to four frames if both shots have room. Use `--notes` for subject tags when local recognition is unavailable or mistaken.
 
-Open `scene.mp4` and compare it with `pass-1.mp4` and any later passes. The critic checks every decoded frame for repeated imagery, exposure changes, motion breaks and stray cuts. The director can try up to two revisions and retain an earlier pass. Without `--preview` these silent proofs are temporary. No timeline is changed.
+Open `scene.mp4` and compare it with `pass-1.mp4` and any later passes. The critic checks every decoded frame for repeated imagery, exposure changes, motion breaks, loss of local detail and stray cuts. A sudden drop in center detail can flag a possible obstruction. A soft background or an intentional focus pull can trigger the same warning. Review the flagged shot in motion. The director can try up to two revisions and retain an earlier pass. Without `--preview` these silent proofs are temporary. No timeline is changed.
+
+Look for `structure` in the brief. A return revisits a setting after a human moment. A reveal moves from a detail to a place. A consequence links complementary cues such as preparation and a food close-up. These are editing suggestions. Check the actual action and context before implying that one event caused another.
+
+When several orders fit, the director favors alternate endings and story structures for the next pass. Omit `--brief` to compare the structures and ordered filenames under `passes`. The selected draft also lists `cues` in shot order. When local tracking is unavailable, a missing cue means the movement is unknown. Tags help with subjects but cannot verify movement.
 
 Each brief shot lists filename, requested source start in seconds, duration in 30 fps proof frames and proposed role. Playback samples the first source frame at or after each requested time. Omit `--brief` for pass rankings, warnings and detected themes. Review the actual footage before assuming a reaction, location or cause. A bridge means the intended story beat lacked a clear match. The ranking measures heuristics only.
 

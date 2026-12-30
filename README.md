@@ -18,7 +18,7 @@
 
 ## Learn from an edit you love
 
-**[Direct a short scene](docs/scout.md#direct-a-short-scene)** from 3–12 selects. Set a duration, watch the silent drafts and compare the cuts the director revised.
+**[Direct a short scene](docs/scout.md#direct-a-short-scene)** from 3–12 selects. Set a duration, compare a reveal with a return to the opening image when the footage allows, and check the ending for an interrupted gesture or a blocked view.
 
 **[Compare emotional edits](docs/scout.md#compare-emotional-edits)** of the same moment. Try wonder, warmth or nostalgia, watch the original alongside the alternatives and choose the ending that feels right.
 
