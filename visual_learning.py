@@ -542,6 +542,13 @@ def configure(commands):
         choices=["wonder", "warmth", "nostalgia"],
         help="Compare story alternatives with an intended feeling",
     )
+    cmd.add_argument(
+        "--director",
+        action="store_true",
+        help="Render and critique variable-length story cuts",
+    )
+    cmd.add_argument("--seconds", type=float)
+    cmd.add_argument("--beats", type=Path)
     cmd.add_argument("--kind", choices=KINDS)
     cmd.add_argument("--shape", choices=["wide", "vertical", "square"])
     cmd.add_argument(
@@ -550,6 +557,13 @@ def configure(commands):
 
 
 def run(args, lib):
+    director = getattr(args, "director", False)
+    if director and not args.story:
+        raise ValueError("--director needs --story")
+    if not director and any(
+        getattr(args, k, None) is not None for k in ("seconds", "beats")
+    ):
+        raise ValueError("--seconds and --beats require --director")
     if args.emotion and not args.story:
         raise ValueError("--emotion needs --story")
     if args.notes and not args.story:
@@ -590,9 +604,18 @@ def run(args, lib):
             for item in items
         ]
     if args.story:
-        import narrative
+        options = {}
+        if director:
+            import scene_director as planner
 
-        result = narrative.plan(
+            options = {
+                "seconds": 6 if args.seconds is None else args.seconds,
+                "beats": args.beats,
+            }
+        else:
+            import narrative as planner
+
+        result = planner.plan(
             lib,
             items,
             args.clips,
@@ -601,6 +624,7 @@ def run(args, lib):
             args.shape,
             args.preview,
             args.emotion,
+            **options,
         )
     elif args.clips:
         result = apply(lib, items, args.clips, args.preview, args.shape, args.kind)
@@ -619,7 +643,7 @@ def run(args, lib):
             "records": len(items),
         }
     if args.brief:
-        result = narrative.brief(result) if args.story else handoff(result)
+        result = planner.brief(result) if args.story else handoff(result)
     if args.sample:
         result["sample_offset"] = offset
     return result

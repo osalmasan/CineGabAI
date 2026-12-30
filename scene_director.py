@@ -1,0 +1,470 @@
+"""Offline scene search, rhythm planning, render and critique."""
+
+import json
+import math
+import shutil
+import tempfile
+from pathlib import Path
+
+import av
+import numpy as np
+
+import narrative
+import reference as ref
+import scene_critic as critic
+import visual_editor as editor
+import visual_learning as visual
+from visual_tracks import action, track
+
+
+def moments(clip):
+    """Find local action peaks, reveals and holds across the entire indexed clip."""
+    samples = np.asarray(clip["samples"], float)
+    times = samples[:, 1]
+    cuts = [(e["seconds"], e.get("settled_at", e["until"])) for e in clip["events"]]
+    valid = []
+    for i, t in enumerate(times):
+        lo = max([0] + [b for _, b in cuts if b < t])
+        hi = min([clip["duration"]] + [a for a, _ in cuts if a > t])
+        if min(t - lo, hi - t) < 0.48 or any(a <= t <= b for a, b in cuts):
+            continue
+        before = samples[max(0, i - 2) : i + 1]
+        after = samples[i : min(len(samples), i + 3)]
+        move = samples[i, 2]
+        settle = before[:, 2].max() - after[:, 2].mean()
+        reveal = abs(before[0, 3:] - after[-1, 3:]).mean()
+        value = (
+            min(move, 13)
+            + 0.55 * max(settle, 0)
+            + 0.17 * min(reveal, 55)
+            - max(move - 16, 0)
+        )
+        valid.append((float(t), lo, hi, float(value), float(move), float(settle)))
+    if not valid:
+        return []
+    chosen = []
+    for rank in [
+        lambda x: x[3],
+        lambda x: x[5] - 0.3 * x[4],
+        lambda x: min(abs(x[0] - s[0]) for s in chosen),
+    ]:
+        free = [x for x in valid if all(abs(x[0] - s[0]) > 0.52 for s in chosen)]
+        if free:
+            chosen.append(max(free, key=rank))
+    return chosen
+
+
+def allocate(weights, caps, total, beats):
+    """Water-fill durations and optionally snap interior cuts near supplied beat times."""
+    if sum(caps) < total or total < 21 * len(caps) or min(caps) < 21:
+        return None
+    lengths = [21] * len(caps)
+    for _ in range(total - sum(lengths)):
+        j = min(
+            (j for j in range(len(caps)) if lengths[j] < caps[j]),
+            key=lambda k: lengths[k] / weights[k],
+        )
+        lengths[j] += 1
+    for j in range(len(lengths) - 1):
+        cut = sum(lengths[: j + 1])
+        nearest = min(beats, key=lambda x: abs(x - cut), default=cut)
+        diff = nearest - cut
+        if (
+            abs(diff) <= 4
+            and 21 <= lengths[j] + diff <= caps[j]
+            and 21 <= lengths[j + 1] - diff <= caps[j + 1]
+        ):
+            lengths[j] += diff
+            lengths[j + 1] -= diff
+    return lengths
+
+
+def mine(clips, supplied):
+    rows = []
+    samples = []
+    for path, clip in clips:
+        for t, lo, hi, value, move, settle in moments(clip):
+            frames = visual.window(
+                path, clip, t + np.array([-0.36, -0.16, 0, 0.16, 0.36])
+            )
+            samples.append(frames)
+            rows.append(
+                {
+                    "id": clip["id"],
+                    "shape": clip["shape"],
+                    "name": path.name,
+                    "seconds": t,
+                    "lo": lo + 0.04,
+                    "hi": hi - 0.08,
+                    "energy": move,
+                    "settle": settle,
+                    "value": value,
+                }
+            )
+    if not rows:
+        return []
+    batch = [f for frames in samples for f in frames]
+    boxes = editor.rectangles(batch)
+    missing = [i for i, r in enumerate(rows) if r["name"] not in supplied]
+    labels = (
+        narrative.classify([samples[i][j] for i in missing for j in (0, 2, 4)])
+        if missing
+        else []
+    )
+    inferred = {
+        i: narrative.stable(labels[j * 3 : j * 3 + 3]) for j, i in enumerate(missing)
+    }
+    for i, (r, frames) in enumerate(zip(rows, samples)):
+        area = boxes[5 * i : 5 * i + 5]
+        faces = None if None in area else [box for x in area for box in x["face"]]
+        obs = editor.features(frames[1:4], faces)
+        obs["tracks"] = {
+            k: track([(s or {}).get(k, []) for s in area], k) for k in ["hand", "face"]
+        }
+        obs["tracks"]["motion"] = action(frames)
+        obs["pose"] = all(s and "hand" in s for s in area)
+        tags = supplied.get(r["name"], inferred.get(i, set()))
+        if faces and r["name"] not in supplied:
+            tags = tags | {"face"}
+        groups = narrative.themes(tags)
+        gray = frames[2, ::4, ::4].mean(2)
+        small = (
+            frames[2]
+            .reshape(9, frames.shape[1] // 9, 12, frames.shape[2] // 12, 3)
+            .mean((1, 3))
+        )
+        detail = abs(np.diff(gray, axis=1)).mean() + abs(np.diff(gray, axis=0)).mean()
+        footprint = small.mean(2)
+        focus = float(max([(x2 - x) * (y2 - y) for x, y, x2, y2 in faces or []] or [0]))
+        r.update(
+            index=i,
+            groups=groups,
+            tags=tags,
+            obs=obs,
+            light=float(gray.mean()),
+            detail=float(detail),
+            color=small.mean((0, 1)),
+            finger=footprint,
+            face=focus,
+            cap=int(30 * (r["hi"] - r["lo"])),
+        )
+    return rows
+
+
+def relation(a, b):
+    decision = visual.judge_shots(a["obs"], b["obs"], "cut")
+    left, right = a["groups"], b["groups"]
+    common = (a["tags"] & b["tags"]) - {
+        "sky",
+        "structure",
+        "building",
+        "outdoor",
+        "indoor",
+        "adult",
+        "people",
+        "person",
+        "land",
+        "liquid",
+    }
+    common &= set().union(*narrative.THEMES.values())
+    diff = abs(a["finger"] - b["finger"]).mean()
+    color = abs(a["color"] - b["color"]).mean()
+    movement = np.dot(a["obs"]["move"], b["obs"]["move"]) > 0
+    scale = abs(a["face"] - b["face"]) > 0.04 or abs(a["detail"] - b["detail"]) > 7
+    lighting = abs(a["light"] - b["light"])
+    penalty = decision["penalty"] * 0.48 + max(0, lighting - 47) * 0.28
+    reason = "contrast"
+    reward = 0
+    if diff < 13 or (left == right and diff < 22):
+        penalty += 32
+        reason = "similar view"
+    elif "action" in left and right & {"food", "detail", "people"}:
+        reward, reason = 15, "action to result"
+    elif "transit" in left and "place" in right and "transit" not in right:
+        reward, reason = 13, "arrival"
+    elif common and scale:
+        reward, reason = 15, "scale change on " + min(common)
+    elif movement:
+        reward, reason = 10, "shared direction"
+    elif (
+        left & {"food", "detail", "place"}
+        and "people" in right
+        and "people" not in left
+    ):
+        reward, reason = 12, "human perspective"
+    elif common:
+        reward, reason = 7, "echo " + min(common)
+    elif color < 14 and diff > 26:
+        reward, reason = 8, "color rhyme"
+    elif left & right:
+        reward, reason = 5, "shared setting"
+    if left == right and not scale:
+        penalty += 10
+    return float(reward - penalty), reason, decision["flags"]
+
+
+def role(s, slot, intent, emotion):
+    g = s["groups"]
+    wanted = narrative.ARCS[intent][slot]
+    beat = next((k for k in wanted if k in g), None)
+    score = 10 if beat else -3
+    if slot == 0 and ("place" in g or "detail" in g):
+        score += 5
+    face = s["obs"]["tracks"]["face"]
+    if (
+        slot in (2, 3)
+        and face
+        and face["before"] > 0.012
+        and face["after"] < face["before"] * 0.5
+    ):
+        # A visible pause is a possible reaction, never evidence of a feeling.
+        score += 6
+        beat = beat or "face pause"
+    if slot == 3:
+        if emotion == "warmth" and "people" in g:
+            score += 16
+        if emotion == "wonder" and g & {"water", "nature", "place"}:
+            score += 12
+        score += min(5, max(-4, s["settle"])) - max(0, s["energy"] - 9)
+    if slot in (1, 2):
+        score += min(6, s["value"] * 0.4)
+    return score, beat or "bridge"
+
+
+def search(rows, intent, emotion, events, total, beats):
+    edges = {}
+
+    def edge(a, b):
+        k = a["index"], b["index"]
+        if k not in edges:
+            edges[k] = relation(a, b)
+        return edges[k]
+
+    choices = []
+    for count in range(3, min(total // 25, 12, len({s["id"] for s in rows})) + 1):
+        beam = [(0, [], [], [])]
+        for j in range(count):
+            options = []
+            slot = round(3 * j / (count - 1))
+            for score, seq, roles, links in beam:
+                for s in rows:
+                    if any(q["id"] == s["id"] for q in seq):
+                        continue
+                    reward, beat = role(s, slot, intent, emotion)
+                    event = events[min(j, len(events) - 1)]
+                    target = (
+                        np.array(event["anchors"][int(j > 0)]).reshape(-1, 3).mean(0)
+                    )
+                    reward -= 0.07 * abs(s["color"] - target).mean()
+                    reward -= max(0, 4 - s["detail"])
+                    link = []
+                    if seq:
+                        value, reason, flags = edge(seq[-1], s)
+                        reward += value
+                        link = [(reason, flags)]
+                    if len(seq) >= 2:
+                        a, b = seq[-2:]
+                        if (a["light"] - b["light"]) * (
+                            s["light"] - b["light"]
+                        ) > 42**2:
+                            reward -= 22
+                        if any(
+                            abs(old["finger"] - s["finger"]).mean() < 11
+                            for old in seq[:-1]
+                        ):
+                            reward -= 15
+                    if slot == 3 and seq:
+                        echo = (seq[0]["groups"] & s["groups"]) - narrative.GENERIC
+                        if echo and seq[0]["groups"] != s["groups"]:
+                            reward += 14 if emotion == "nostalgia" else 5
+                        if seq[-1]["groups"] == s["groups"]:
+                            reward -= 8
+                    options.append(
+                        (score + reward, seq + [s], roles + [beat], links + link)
+                    )
+            beam = sorted(options, key=lambda x: -x[0])[:32]
+        for score, seq, roles, links in beam:
+            weights = [
+                1 + min(0.45, s["detail"] / 55) - min(0.3, s["energy"] / 55)
+                for s in seq
+            ]
+            weights[-1] += 0.43
+            weights[0] += 0.25 if emotion == "nostalgia" else 0.08
+            ref_intervals = np.diff([e["seconds"] for e in events])
+            if len(ref_intervals):
+                for j in range(count):
+                    weights[j] *= float(
+                        np.clip(
+                            ref_intervals[j % len(ref_intervals)]
+                            / max(0.1, np.median(ref_intervals)),
+                            0.83,
+                            1.17,
+                        )
+                    )
+            lengths = allocate(weights, [s["cap"] for s in seq], total, beats)
+            if not lengths:
+                continue
+            merit = score / count - abs(total / count - 46) * 0.13
+            choices.append((merit, seq, roles, links, lengths))
+    return sorted(choices, key=lambda r: -r[0])
+
+
+def render(path, seq, lengths, sources):
+    shots = []
+    with av.open(str(path), "w") as out:
+        stream = out.add_stream("libx264", rate=30)
+        for s, n in zip(seq, lengths):
+            start = max(
+                s["lo"],
+                min(
+                    s["hi"] - n / 30,
+                    s["seconds"] - (0.63 if s["settle"] > 2 else 0.5) * n / 30,
+                ),
+            )
+            frames = visual.window(sources[s["id"]], s, start + np.arange(n) / 30)
+            if not shots:
+                stream.cctx.height, stream.cctx.width = frames.shape[1:3]
+                stream.cctx.pix_fmt = "yuv420p"
+            for rgb in frames:
+                out.mux(stream.encode(av.VideoFrame.from_ndarray(rgb, "rgb24")))
+            shots.append(
+                {k: s[k] for k in ("id", "shape", "name", "seconds")}
+                | {"start": round(start, 6), "themes": sorted(s["groups"])}
+            )
+        out.mux(stream.encode())
+    return shots
+
+
+def revise(folder, choices, sources):
+    passes = []
+    best = None
+    choice = choices[0]
+    for attempt in range(1, 4):
+        merit, seq, roles, links, lengths = choice
+        path = folder / f"pass-{attempt}.mp4"
+        shots = render(path, seq, lengths, sources)
+        issues = critic.review(path, lengths)
+        score = float(merit) - sum(critic.WEIGHT[label] for _, label in issues)
+        passes.append(
+            {
+                "attempt": attempt,
+                "issues": issues,
+                "rank": round(score, 2),
+                "shots": [s["name"] for s in shots],
+            }
+        )
+        if best is None or score > best[0]:
+            best = (
+                score,
+                path,
+                {
+                    "status": "review",
+                    "shots": shots,
+                    "frames": lengths,
+                    "roles": roles,
+                    "links": links,
+                    "selected": attempt,
+                    "passes": passes,
+                },
+            )
+        elif attempt >= 2:
+            break
+        if not issues and attempt >= 2:
+            break
+        # Avoid the flagged moments and try a different shot order or ending.
+        bad = {seq[i]["index"] for i, _ in issues}
+        orders = {tuple(p["shots"]) for p in passes}
+        alternatives = [
+            c for c in choices if tuple(s["name"] for s in c[1]) not in orders
+        ]
+        if not alternatives:
+            break
+        choice = max(
+            alternatives, key=lambda c: c[0] - 12 * sum(s["index"] in bad for s in c[1])
+        )
+    shutil.copyfile(best[1], folder / "scene.mp4")
+    return best[2]
+
+
+def plan(
+    lib,
+    items,
+    paths,
+    intent,
+    note=None,
+    shape=None,
+    preview=None,
+    emotion=None,
+    seconds=6,
+    beats=None,
+):
+    if not 3 <= len(paths) <= 12 or not 5 <= seconds <= 30:
+        raise ValueError("Choose 3–12 selects and 5–30 seconds")
+    ticks = json.loads(beats.read_text()) if beats else []
+    if not isinstance(ticks, list) or not all(
+        type(x) in (float, int) and math.isfinite(x) and x >= 0 for x in ticks
+    ):
+        raise ValueError("Expected nonnegative beat times in seconds")
+    if preview:
+        preview = preview.expanduser().resolve()
+        if any((p / ".git").exists() for p in preview.parents):
+            raise ValueError("Keep previews outside Git")
+        if preview.exists():
+            raise FileExistsError(preview)
+    if len({p.name for p in paths}) != len(paths):
+        raise ValueError("Choose distinct filenames")
+    supplied = narrative.notes(note, [p.name for p in paths])
+    excluded = {it["id"] for it in items}
+    for item in items:
+        events = [e for e in item["events"] if e["kind"] == "cut"]
+        if len(events) >= 2:
+            break
+    else:
+        return {"status": "need two cuts in one reference"}
+    indexed = {}
+    for p in paths:
+        c = ref.index(lib, p)
+        if c["id"] not in excluded and (not shape or c["shape"] == shape):
+            indexed[c["id"]] = (p, c)
+    choices = []
+    for orient in sorted({c["shape"] for _, c in indexed.values()}):
+        group = [(p, c) for p, c in indexed.values() if c["shape"] == orient]
+        if len(group) < 3:
+            continue
+        rows = mine(group, supplied)
+        choices.extend(
+            search(
+                rows,
+                intent,
+                emotion,
+                events,
+                round(seconds * 30),
+                [round(30 * x) for x in ticks],
+            )
+        )
+    if not choices:
+        return {"status": "need more distinct same-shape shots with adequate handles"}
+    choices.sort(key=lambda x: -x[0])
+    if preview:
+        preview.mkdir(mode=0o700, parents=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        result = revise(
+            preview or Path(tmp), choices, {i: p for i, (p, c) in indexed.items()}
+        )
+    return dict(reference=item["id"], intent=intent, emotion=emotion, **result)
+
+
+def brief(result):
+    if "shots" not in result:
+        return result
+    selected = result["selected"]
+    return {
+        "shots": [
+            [s["name"], s["start"], n, role]
+            for s, n, role in zip(result["shots"], result["frames"], result["roles"])
+        ],
+        "joins": [reason for reason, _ in result["links"]],
+        "review": sorted({flag for _, flags in result["links"] for flag in flags}),
+        "selected": selected,
+        "issues": result["passes"][selected - 1]["issues"],
+    }
