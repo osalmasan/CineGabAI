@@ -12,6 +12,7 @@ import numpy as np
 import motion_critique as mc
 import narrative
 import reference as ref
+import scene_craft as craft
 import scene_critic as critic
 import story_first
 import visual_editor as editor
@@ -212,6 +213,7 @@ def mine(clips, supplied, semantic=False, observe=None):
             color=small.mean((0, 1)),
             finger=footprint,
             face=focus,
+            framing=craft.framing(frames, focus),
             cap=int(30 * (r["hi"] - r["lo"])),
         )
     if observe is not None:
@@ -219,30 +221,6 @@ def mine(clips, supplied, semantic=False, observe=None):
     if semantic:
         vr.attach(rows, samples)
     return rows
-
-
-def visual_link(a, b):
-    """Favor a change in scale on a concrete subject, without inferring identity."""
-    shared = (a.get("visible", set()) & b.get("visible", set())) - {
-        "person",
-        "face",
-        "hand",
-        "sky",
-        "crowd",
-        "walking",
-        "running",
-        "riding",
-        "swimming",
-        "eating",
-        "drinking",
-        "cooking",
-        "pouring",
-    }
-    if not shared:
-        return 0
-    if a["framing"] != b["framing"]:
-        return 6
-    return -5 if a["visible"] == b["visible"] else 0
 
 
 def relation(a, b):
@@ -292,8 +270,7 @@ def relation(a, b):
         reward, reason = 5, "shared setting"
     if left == right and not scale:
         penalty += 10
-    if "visible" in a and "visible" in b:
-        reward += visual_link(a, b)
+    reward += craft.join(a, b)
     return float(reward - penalty), reason, decision["flags"]
 
 
@@ -389,7 +366,7 @@ def search(rows, intent, emotion, events, total, beats, construct=False):
                             bonus = 0.4 * bonus + story_score
                         if "context" in s:
                             bonus += vr.evaluate(seq + [s])[0]
-                        reward += bonus * count
+                        reward += (bonus + craft.progress(seq + [s])) * count
                         if structure == "return" and emotion == "nostalgia":
                             reward += 5
                     options.append(
@@ -534,11 +511,8 @@ def render(path, seq, lengths, sources):
             shots.append(
                 {k: s[k] for k in ("id", "shape", "name", "seconds")}
                 | {"start": round(start, 6), "themes": sorted(s["groups"])}
-                | (
-                    {"visible": sorted(s["visible"]), "framing": s["framing"]}
-                    if "visible" in s
-                    else {}
-                )
+                | ({"framing": s["framing"]} if "framing" in s else {})
+                | ({"visible": sorted(s["visible"])} if "visible" in s else {})
             )
         out.mux(stream.encode())
     return shots

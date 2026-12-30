@@ -7,6 +7,7 @@ from unittest.mock import patch
 import numpy as np
 
 import qwen_review as qr
+import scene_craft as craft
 import scene_director as director
 
 
@@ -27,7 +28,7 @@ class Observations(unittest.TestCase):
             self.assertEqual(self.observe()["status"], "observed")
             self.assertIn("transit", self.row["groups"])
             self.assertIn("street", self.row["tags"])
-            self.assertEqual(self.row["framing"], "wide")
+            self.assertEqual(self.row["framing"], "unknown")
             self.assertEqual(self.observe()["status"], "cached")
             self.assertEqual(call.call_count, 1)
             self.assertNotIn("secret.mov", str(call.call_args))
@@ -104,7 +105,9 @@ class Observations(unittest.TestCase):
         a = {"framing": "wide", "visible": {"street", "person"}}
         b = {"framing": "closeup", "visible": {"street", "sign"}}
         c = {"framing": "medium", "visible": {"person", "food"}}
-        self.assertGreater(director.visual_link(a, b), 0)
-        self.assertLess(director.visual_link(a, a), 0)
-        self.assertEqual(director.visual_link(a, c), 0)
-        self.assertEqual(director.visual_link(a, {}), 0)
+        for i, shot in enumerate((a, b, c)):
+            shot.update(groups=set(), finger=np.full((9, 12), i * 50))
+        self.assertGreater(craft.join(a, b), 0)
+        self.assertLess(craft.join(a, a), 0)
+        self.assertEqual(craft.join(a, c), 0)
+        self.assertEqual(craft.join(a, {}), 0)
