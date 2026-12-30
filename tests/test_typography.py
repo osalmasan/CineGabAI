@@ -161,3 +161,47 @@ class Typography(unittest.TestCase):
         self.assertEqual(build()["motion"], "punch")
         frames[::2, 12:-12] = 100
         self.assertEqual(build()["motion"], "fade")
+
+    def test_review_separates_caption_from_headline(self):
+        base = np.zeros((12, 180, 320, 3), dtype=np.uint8)
+        base[6:] = 40
+        video = base.copy()
+        video[:, 80:100, 105:210] = 255
+        video[:, 115:120, 125:195] = 85
+        plan = {
+            "style": "auto",
+            "detail": "MAY",
+            "caption_offset": -0.15,
+            "box": [0.2, 0.2, 0.8, 0.8],
+            "fps": 30,
+        }
+        result = ty.check(base, video, [0, 12], plan, review=True)
+        self.assertGreater(result["contrast"], 4.5)
+        self.assertLess(result["review"]["detail"], 4.5)
+        self.assertIn(6, result["review"]["cut_candidates"])
+        self.assertFalse(result["pass"])
+        video[:, 115:120, 125:195] = 255
+        self.assertTrue(ty.check(base, video, [0, 12], plan, review=True)["pass"])
+
+    def test_location_size_regression(self):
+        self.assertGreaterEqual(ty.ROLES["location"], 0.08)
+        self.assertLess(ty.ROLES["location"], ty.ROLES["chapter"])
+
+    def test_secondary_face_survives_template_export(self):
+        frames = np.full((150, 90, 160, 3), 30, dtype=np.uint8)
+        plan = ty.direct(
+            frames,
+            30,
+            "City",
+            "Spring",
+            [],
+            "opening",
+            "nostalgic",
+            None,
+            [],
+            None,
+            lambda *args: 2,
+        )
+        self.assertEqual(plan["detail_face"], "Demi Bold")
+        self.assertIn("Demi Bold", ty.setting(plan))
+        self.assertGreaterEqual(plan["size"], 2 * plan["detail_size"])

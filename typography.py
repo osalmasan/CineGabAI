@@ -101,7 +101,7 @@ DIRECTIONS = {
         "Neutral lettering and a stable baseline prioritize place and date.",
     ),
 }
-ROLES = {"opening": 0.115, "chapter": 0.089, "location": 0.064, "closing": 0.081}
+ROLES = {"opening": 0.115, "chapter": 0.089, "location": 0.080, "closing": 0.081}
 
 
 def font_measure():
@@ -156,10 +156,13 @@ def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, m
         return measure(f, s, text) + max(0, len(text) - 1) * (spacing - 1)
 
     width = units(family, face, title, tracking)
-    small = units(second, "Regular", detail, detail_tracking) if detail else 0
+    detail_face = "Demi Bold" if second == "Avenir Next" else "Regular"
+    small = units(second, detail_face, detail, detail_tracking) if detail else 0
     h, w = frames.shape[1:3]
     size = min(ROLES[role], 0.76 / max(width, 1))
-    detail_size = min(0.033, size * 0.46, 0.76 / max(small, 1))
+    detail_size = min(
+        0.046 if role == "opening" else 0.040, size * 0.50, 0.76 / max(small, 1)
+    )
     if size < 0.053 or (detail and detail_size < 0.026):
         raise ValueError(
             "Copy breaks the reading hierarchy. Shorten it or give it a separate card."
@@ -260,6 +263,7 @@ def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, m
         secondary=second,
         size=size,
         detail_size=detail_size,
+        detail_face=detail_face,
         tracking=tracking,
         detail_tracking=detail_tracking,
         ink=ink,
@@ -474,10 +478,13 @@ def caption_offset(layout):
     )
 
 
-def check(clean, title, window, p=None):
+def check(clean, title, window, p=None, review=False):
     a, b = window
     if clean.shape != title.shape or not 0 <= a < b <= len(clean):
         raise ValueError("Mismatched proof or hold")
+    lines = {"headline": []}
+    if review and p and p["detail"]:
+        lines["detail"] = []
     gaps = []
     ratios = []
     margins = []
@@ -508,8 +515,24 @@ def check(clean, title, window, p=None):
             np.minimum(base, rendered) + 0.05
         )
         ratios.append(float(np.percentile(contrast, 75)))
+        if review:
+            # Isolate the expected caption band so headline pixels cannot hide weak copy.
+            caption = np.zeros(len(y), dtype=bool)
+            if "detail" in lines:
+                size = p.get("detail_size", 0.064 if p["style"] == "analog" else 0.035)
+                caption = abs(y - row) <= max(2, round(w * size * 0.42))
+                lines["detail"].append(
+                    float(np.percentile(contrast[caption], 75))
+                    if caption.any()
+                    else 0.0
+                )
+            lines["headline"].append(
+                float(np.percentile(contrast[~caption], 75))
+                if (~caption).any()
+                else 0.0
+            )
         coverage.append(mask.mean())
-    return {
+    result = {
         "contrast": round(min(ratios), 2),
         "margin": round(float(min(margins)), 3),
         "changed": round(float(np.mean(coverage)), 3),
@@ -522,6 +545,22 @@ def check(clean, title, window, p=None):
             and min(coverage) > 0.002
         ),
     }
+
+    if review:
+        cuts = [
+            i
+            for i in range(max(1, a), b)
+            if np.mean(np.abs(clean[i].astype(float) - clean[i - 1])) > 17
+        ]
+        result["review"] = {key: round(min(values), 2) for key, values in lines.items()}
+        result["review"]["cut_candidates"] = cuts
+        result["review"]["weakest_frames"] = {
+            key: a + int(np.argmin(values)) for key, values in lines.items()
+        }
+        result["pass"] = result["pass"] and all(
+            min(values) >= 4.5 for values in lines.values()
+        )
+    return result
 
 
 def setting(p):
@@ -631,7 +670,7 @@ def setting(p):
         "Byline",
         p["detail"],
         "Poppins" if layout == "dream" else p["secondary"],
-        "Medium" if layout in ("dream", "kinetic") else "Regular",
+        p.get("detail_face", "Medium" if layout in ("dream", "kinetic") else "Regular"),
         p.get("detail_size", 0.064 if layout == "analog" else 0.035),
         cx,
         detail_y,
@@ -678,6 +717,9 @@ def main():
     design = commands.add_parser("plan")
     design.add_argument("video", type=Path)
     design.add_argument("style", choices=["auto", *STYLES])
+    design.add_argument(
+        "--lead", action="store_true", help="Place introductory copy above the title"
+    )
     design.add_argument("--role", choices=ROLES)
     design.add_argument("--mood", choices=DIRECTIONS)
     design.add_argument("--follow", type=Path)
@@ -688,6 +730,9 @@ def main():
     design.add_argument("--box", nargs=4, type=float)
     design.add_argument("--cue", action="append", type=int)
     review = commands.add_parser("check")
+    review.add_argument(
+        "--review", action="store_true", help="Check each line and flag possible cuts"
+    )
     review.add_argument("clean", type=Path)
     review.add_argument("video", type=Path)
     review.add_argument("plan", type=Path)
@@ -738,8 +783,13 @@ def main():
                 args.box,
                 font_measure(),
             )
+            if args.lead:
+                p["caption_offset"] = abs(p["caption_offset"])
+                p["why"].append(
+                    "Keep the introductory phrase above the destination to preserve reading order."
+                )
         else:
-            if args.mood or args.follow or args.role:
+            if args.mood or args.follow or args.role or args.lead:
                 raise ValueError("Use auto for film direction.")
             if args.box and args.avoid:
                 raise ValueError("Choose either manual placement or protected regions")
@@ -779,7 +829,11 @@ def main():
         if abs(rate - fps) > 0.01 or abs(rate - p["fps"]) > 0.01:
             raise ValueError("Frame rates differ")
         return check(
-            clean, frames, [(p["stagger"] or p["keys"][:2])[-1] + 8, p["keys"][2]], p
+            clean,
+            frames,
+            [(p["stagger"] or p["keys"][:2])[-1] + 8, p["keys"][2]],
+            p,
+            review=args.review,
         )
     x, y, r, b = args.box
     if not (0 <= x < r <= 1 and 0 <= y < b <= 1 and 0 <= args.at < len(frames) / fps):
