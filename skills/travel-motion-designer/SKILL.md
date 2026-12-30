@@ -5,6 +5,8 @@ description: Use when designing understated travel titles, animated routes or lo
 
 # Orient the viewer
 
+For lettering, follow cinematic-typography-director and the existing film plan. Preserve the role hierarchy, optical axis and ink across route cards and chapter changes.
+
 Ask what would remain unclear without text. Use the simplest native Text+ or Fusion shape that answers it. Verify location spelling, accents, route order, dates and permissions for any map. If geography is uncertain, use a verified place name alone or omit it. Avoid implying precise GPS locations for private places.
 
 Choose a legible installed font, sample background contrast over the whole shot, and protect faces and platform overlays. Keyframe opacity and small position changes with eased stops. For routes use an original schematic line and animate its write-on in travel order. Check reading time at actual size and each target aspect ratio.

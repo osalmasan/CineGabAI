@@ -2,6 +2,19 @@
 
 Ask the director to study a reference, propose original lettering and compare a clean shot with three treatments. The [typography skill](../skills/cinematic-typography-director/SKILL.md) loads on title, font or typography briefs. Everything here runs locally after optional media analysis setup. No font files ship with the project.
 
+## Carry one system through a film
+
+Start with the [composition and continuity principles](../skills/cinematic-typography-director/principles.md). Identify the purpose and mood from the brief. Use the following from the checkout, with SHOT and NEXT pointing to local clips and OUT to a private directory.
+
+```sh
+./cinegabai type plan "$SHOT" auto "Last Light" "NOVEMBER" "$OUT/open" --role opening --mood nostalgic
+./cinegabai type plan "$NEXT" auto "Crossing Over" "CHAPTER TWO" "$OUT/chapter" --role chapter --follow "$OUT/open/plan.json"
+```
+
+Choose nostalgic, quiet, energetic, editorial or documentary. Roles are opening, chapter, location and closing. Pass the last approved plan of the same role when possible. The planner reuses the pairing and positive or reversed ink, measures installed glyph widths, reserves caption clearance and favors consistent placement. It screens texture, frame change and estimated contrast throughout the shot. A blocked region, missing face or a long title can require another shot or shorter copy. The estimates assume conventional display imagery. Inspect Text+ output for optical spacing and true legibility.
+
+Use repeated normalized `--avoid` rectangles for moving subjects. With auto, `--box` supplies a preferred center. The fitted footprint must still clear protected areas. Composition and mood are editorial inputs. Automatic planning cannot identify a face or infer the story from pixels alone. A named preset is a separate manual exploration.
+
 ## Study a video privately
 
 A link alone cannot guarantee visual access. [Reference Scout](scout.md) distinguishes actual browser playback from public metadata. For precise work, supply a local clip you have permission to use. Keep it and all outputs outside Git. Use constant-rate excerpts under one minute. Run these examples from the checkout with VIDEO pointing to the reference, SHOT to your selected proof and OUT to an existing private directory.
