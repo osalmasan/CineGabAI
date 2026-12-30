@@ -163,6 +163,11 @@ def configure(commands):
     )
     cmd.add_argument("--observed", help="Agent or editor report from visible playback")
     cmd.add_argument("--technique", choices=["split", "blur", "overlay"])
+    cmd.add_argument(
+        "--sample",
+        action="store_true",
+        help="Use yt-dlp for an authorized silent 8-second sample",
+    )
     cmd.add_argument("--video", type=Path, help="Authorized local copy or excerpt")
     cmd.add_argument(
         "--offset", type=float, default=0, help="Source second at excerpt start"
@@ -182,14 +187,35 @@ def local_event(data, cue, offset):
 
 
 def run(args, lib):
-    result = record(lib, args.url, args.probe, args.observed, args.at, args.technique)
-    if args.video:
-        video = ref.index(lib, args.video)
-        local = local_event(video, result["cue"], args.offset)
+    sample = getattr(args, "sample", False)
+    video_path, offset = args.video, args.offset
+    at = args.at
+    if sample:
+        if video_path or offset:
+            raise ValueError("--sample cannot be combined with --video or --offset")
+        _, source, cue = parse(args.url)
+        if at is None:
+            at = cue or 0
+    result = record(lib, args.url, args.probe, args.observed, at, args.technique)
+    if sample:
+        from sample_video import capture
+
+        video_path, offset, cached = capture(lib, source, float(at))
+    if video_path:
+        video = ref.index(lib, video_path)
+        local = local_event(video, result["cue"], offset)
         video["role"] = "reference"
         ref.save(lib, video)
         result["local"] = local
         ref.save(lib, {**result, "schema": ref.SCHEMA})
+    if sample:
+        result["sample"] = {
+            "path": str(video_path),
+            "offset": offset,
+            "cached": cached,
+            "duration": video["duration"],
+            "audio": False,
+        }
     if args.clips:
         if not result.get("proposal"):
             raise ValueError("Choose a technique for local proposals")
