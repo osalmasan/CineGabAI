@@ -94,6 +94,36 @@ Use `--craft-only` with one of the names below and `--director`. Omit `--craft` 
 
 For local visual labels, add `--qwen` to both commands. Qwen never sees candidate edits or selects a winner. For manual selection without Qwen, keep the same control on `--outline` and `--take`. Leave both experimental switches off to use the standard director.
 
+### Cut around the action
+
+Make a second draft with the same selects and reference. Use new output folders outside Git. This runs locally without Resolve or a model.
+
+```sh
+./cinegabai ref learn example.mp4 --director --story discovery --emotion warmth --seconds 8 --clips selects/*.mp4 --preview "$HOME/Movies/base-01" --brief
+./cinegabai ref learn example.mp4 --director --story discovery --emotion warmth --seconds 8 --clips selects/*.mp4 --preview "$HOME/Movies/action-01" --temporal
+```
+
+CineGabAI samples 17 frames around each candidate moment, compensates for camera translation and looks for movement building, continuing or settling. When handles allow, it keeps time on both sides of the local peak during initial trims and repairs. A still frame can give a moving shot a landing. Unreliable motion gets an unknown label.
+
+Check that the connection reads on screen. For warmth, watch for a human pause after action. For wonder, check for movement leading to a reveal. For nostalgia, look for a concrete motif returning after a different shot. Repeated labels can refer to different people or places. Motion near someone can come from the background. Treat reaction and emotion as editorial possibilities.
+
+For more specific labels, optionally add `--qwen --craft-only grounding` to both commands after local setup. Qwen only observes source frames. CineGabAI chooses the sequence and timing. Use the same settings for outline and take. Leave off `--temporal` for standard timing.
+
+#### Learn from blind choices
+
+1. Make two temporal drafts with different creative choices. Omit `--brief` to retain each full result. Keep a private mapping of drafts to randomized A and B labels.
+2. Watch both previews, record a winner or tie, then reveal the mapping. Copy each result’s `temporal.signature` into a private JSON array like this illustrative pair.
+
+```json
+[{
+  "a": {"continuity": 0.5, "progression": 0.5, "response": 1, "return": 0},
+  "b": {"continuity": 0, "progression": 0, "response": 0, "return": 1},
+  "winner": "a"
+}]
+```
+
+3. On a future draft add `--temporal --temporal-feedback "$HOME/Movies/preferences.json"`. Use only earlier reviews. The file is read locally and must fit in 1 MiB. Values range from 0 to 1. The first two describe adjacent subject links and action resolutions. The last two flag a potential response and a returning opening motif. Winners can be `a`, `b` or `tie`. Ties contribute nothing. Evidence shifts each preference by at most 50% in either direction. Inspect `temporal.weights` in the full result. Omit the feedback flag to reset preferences for that run.
+
 ### Compare visual connections and review motion
 
 Use either option separately or combine them with the director. The original ranking remains the default.

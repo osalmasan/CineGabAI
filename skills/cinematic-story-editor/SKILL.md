@@ -7,6 +7,8 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 For requested [local vision](../../docs/scout.md#label-footage-with-local-qwen), use `--director --qwen` on automatic edits. CineGabAI directs. For experiments, use `--craft-only` for one control or `--craft` for all. Verify framing, inserts and payoff against the standard cut.
 
+For action timing or a recurring subject, compare a [temporal draft](../../docs/scout.md#cut-around-the-action) with the standard cut. Check the buildup, peak and pause at speed. Use only supplied past votes for feedback. A repeated label cannot establish identity.
+
 When the brief calls for visual associations, add [visual reasoning](../../docs/scout.md#compare-visual-connections-and-review-motion). Compare each proposed echo with the actual subjects. Reject attractive but unrelated inserts. Preserve the same option when rendering the selected direction.
 
 Before a timed assembly, [outline the story](../../docs/scout.md#outline-a-story-before-editing) with `--director --outline`. Name the opening question, visible change and closing image. Compare the proposed connections against the actual moments. Test whether removing an insert strengthens the action. Call out gaps and avoid invented intent. Preserve a requested direction with `--take` and the same inputs. If the user wants ideas only, stop before rendering.

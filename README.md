@@ -18,6 +18,8 @@
 
 ## Learn from an edit you love
 
+**[Cut around the action](docs/scout.md#cut-around-the-action)**. Try `--temporal` in a second director draft to give gestures room to finish, connect recurring subjects and look for a pause after movement. Optional local feedback lets you carry blind preferences into future drafts.
+
 **[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for visual labels. [Try one directing control](docs/scout.md#try-one-directing-control) with `--craft-only` or combine them with `--craft` on a separate draft. CineGabAI directs both versions.
 
 **[Compare visual connections and review motion](docs/scout.md#compare-visual-connections-and-review-motion)**. Look for a visual thread across shots, then check every frame of each silent proof for motion problems.
