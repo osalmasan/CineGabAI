@@ -9,8 +9,10 @@ import numpy as np
 import reference as ref
 import visual_editor as editor
 from visual_curves import curves, transfer
+from visual_layers import layered_grids
+from visual_tracks import action, continuity, track
 
-VERSION = 2
+VERSION = 3
 
 
 def extent(profile):
@@ -125,15 +127,20 @@ def detect(frames, times):
             if blocked.isdisjoint(span):
                 events.append(event)
                 blocked.update(span)
+    for layered in layered_grids(frames, times, events):
+        span = range(layered["start"], layered["end"])
+        events = [e for e in events if e["start"] not in span]
+        events.append(layered)
+        blocked.update(span)
     # Check changes on both sides to separate single-frame flashes from cuts.
     motion = np.zeros(n)
     for i in range(1, n):
         motion[i] = abs(frames[i].astype("f") - frames[i - 1]).mean()
     for i in range(1, n - 1):
-        if i in blocked or motion[i] < 22:
+        if i in blocked or motion[i] < 12:
             continue
         context = motion[max(1, i - 5) : i + 6]
-        if motion[i] < max(22, 3 * np.median(context)):
+        if motion[i] < max(12, 3 * np.median(context)):
             continue
         distance = abs(frames[i - 1].astype("f") - frames[i + 1]).mean()
         flash = distance < motion[i] * 0.28
@@ -144,7 +151,20 @@ def detect(frames, times):
             for row in np.array_split(delta, 3)
             for part in np.array_split(row, 3, axis=1)
         ]
-        if not flash and sum(x >= 12 for x in regions) < 7:
+        # Allow a static foreground if a broad two-dimensional field changes abruptly.
+        coverage = (delta > 8).reshape(3, h // 3, 3, w // 3).mean((1, 3))
+        field = (np.array(regions).reshape(3, 3) >= 10) & (coverage > 0.20)
+        wide = field.sum() >= 5 and field.any(0).sum() >= 2 and field.any(1).sum() >= 2
+        layered = (
+            wide
+            and motion[i] > 5 * max(1, np.median(context))
+            and (delta > 8).mean() > 0.34
+        )
+        if (
+            not flash
+            and not layered
+            and (motion[i] < 22 or sum(x >= 12 for x in regions) < 7)
+        ):
             continue
         if flash:
             blocked.add(i + 1)
@@ -217,7 +237,7 @@ def recall(lib, key):
     if (lib / "patterns").is_symlink():
         raise ValueError("Use a private patterns directory")
     data = ref.read(lib / "patterns", key)
-    if data["version"] not in (1, VERSION) or data["sha256"][:24] != key:
+    if data["version"] not in (1, 2, VERSION) or data["sha256"][:24] != key:
         raise ValueError("Relearn from the reference")
     return data
 
@@ -372,21 +392,46 @@ def assess(shortlist, paths):
         key(pair[k]): pair[k] for _, _, _, pair in shortlist for k in ("out", "in")
     }
     samples = {
-        k: window(paths[k[0]], s, np.array([-0.12, 0, 0.12]) + k[1])
+        k: window(paths[k[0]], s, np.array([-0.24, -0.12, 0, 0.12, 0.24]) + k[1])
         for k, s in shots.items()
     }
     boxes = editor.rectangles([f for frames in samples.values() for f in frames])
     evidence = {}
     for i, (k, frames) in enumerate(samples.items()):
-        batch = boxes[3 * i : 3 * i + 3]
-        faces = None if None in batch else [r for group in batch for r in group]
-        evidence[k] = editor.features(frames, faces)
+        batch = boxes[5 * i : 5 * i + 5]
+        faces = (
+            None if None in batch else [r for sample in batch for r in sample["face"]]
+        )
+        f = editor.features(frames[1:4], faces)
+        f["tracks"] = {
+            kind: track([(s or {}).get(kind, []) for s in batch], kind)
+            for kind in ("face", "hand")
+        }
+        f["tracks"]["motion"] = action(frames)
+        f["pose"] = all(s and "hand" in s for s in batch)
+        evidence[k] = f
 
     def grade(row):
         rank, item, event, pair = row
         decision = editor.judge(
             evidence[key(pair["out"])], evidence[key(pair["in"])], event["kind"]
         )
+        a, b = [evidence[key(pair[k])] for k in ("out", "in")]
+        seen = []
+        for kind in ("face", "hand", "motion"):
+            if kind == "motion" and seen:
+                continue
+            source = a["tracks"][kind]
+            target = b["tracks"][kind]
+            if source:
+                seen.append(kind if not target else kind + " pair")
+                cost, flags = continuity(source, target)
+                decision["penalty"] = round(decision["penalty"] + cost, 2)
+                decision["flags"].extend(flags)
+                if flags and (event["kind"] == "cut" or decision["choice"] != "clean"):
+                    decision["choice"] = "review"
+        decision["tracking"] = seen
+        decision["hand_check"] = "sampled" if a["pose"] and b["pose"] else "unavailable"
         return ((rank[0] + decision["penalty"], *rank), item, event, pair, decision)
 
     return min(map(grade, shortlist), key=lambda r: r[0])
@@ -459,6 +504,9 @@ def handoff(result):
     data = {k: result[k] for k in ("id", "status")}
     data.update({k: result["event"][k] for k in ("kind", "start")})
     data.update({k: result["editor"][k] for k in ("choice", "flags", "face_check")})
+    for k in ("tracking", "hand_check"):
+        if k in result["editor"]:
+            data[k] = result["editor"][k]
     for side in ("out", "in"):
         shot = result["pair"][side]
         data[side] = {k: shot[k] for k in ("name", "seconds")}
