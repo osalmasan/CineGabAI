@@ -30,8 +30,13 @@ class AgentTest(unittest.TestCase):
             self.assertNotIn(phase,['edit','deliver'])
             self.r.step(phase,'read only')
 
+    def test_optional_scout(self):
+        self.r.start('ordinary film','plan')
+        self.assertNotIn('cinematic-reference-scout',self.r.next()['skills'])
+
     def test_review(self):
-        self.r.start('full','edit')
+        self.r.start('full https://youtu.be/abc12345678?t=26','edit')
+        self.assertIn('cinematic-reference-scout',self.r.next()['skills'])
         roles = set()
         for _ in range(30):
             q = self.r.next()

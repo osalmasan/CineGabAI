@@ -146,3 +146,25 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(len({p[k]["id"] for p in picks for k in ("out", "in")}), 6)
         with self.assertRaises(ValueError):
             ref.match(data, 1.2, clips, self.lib, 3, shape="vertical")
+
+    def test_scout_local_cue(self):
+        import argparse
+
+        path = self.clip("excerpt", [35] * 25 + [160] * 25)
+        args = argparse.Namespace(
+            action="scout",
+            library=self.lib,
+            url="https://youtu.be/abc12345678?t=26s",
+            at=None,
+            probe=False,
+            observed=None,
+            technique=None,
+            video=path,
+            offset=25,
+            clips=None,
+        )
+        result = ref.run(args)
+        self.assertEqual(result["local"]["event"]["start"], 25)
+        self.assertEqual(result["local"]["at"], 1)
+        self.assertEqual(result["evidence"], "link")
+        self.assertEqual(result, ref.summary(ref.read(self.lib, result["id"])))

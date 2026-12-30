@@ -363,7 +363,24 @@ def match(data, at, paths, lib, top, shape=None, diverse=False):
 def summary(data):
     info = {
         k: data[k]
-        for k in ("id", "role", "name", "source", "note", "frames", "duration", "shape")
+        for k in (
+            "id",
+            "role",
+            "name",
+            "source",
+            "note",
+            "platform",
+            "cue",
+            "lookup",
+            "title",
+            "evidence",
+            "observed",
+            "proposal",
+            "local",
+            "frames",
+            "duration",
+            "shape",
+        )
         if k in data
     }
     if "events" in data:
@@ -401,6 +418,10 @@ def run(args):
             if check.returncode:
                 raise ValueError("Use a library outside Git or a Git-ignored directory")
             break
+    if args.action == "scout":
+        import scout
+
+        return scout.run(args, lib)
     if args.action == "add":
         if args.input.startswith("https://"):
             if args.source:
@@ -461,6 +482,9 @@ def main():
         default=Path(os.getenv("CINEGABAI_LIBRARY", "~/Movies/TravelAgent/references")),
     )
     commands = parser.add_subparsers(dest="action", required=True)
+    import scout
+
+    scout.configure(commands)
     add = commands.add_parser(
         "add", help="Analyze a local video or bookmark a social URL"
     )

@@ -144,6 +144,10 @@ class Run:
             log[-1]['evidence'] = (log[-1]['evidence'].encode()[:700].decode(errors='ignore')
                                    + ' … read complete evidence in journal before proceeding')
         roles, goal = PHASES.get(s['phase'], ('','Stop and report.'))
+        if s['phase']=='brief' and re.search(
+                r'https://(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|instagram\.com|tiktok\.com)/',
+                s['brief'], re.I):
+            roles += ' cinematic-reference-scout'
         return dict(s, skills=roles.split(), goal=goal, taste=[] if s['phase']=='review' else self.taste(),
                     learned=[] if s['phase']=='review' else self.learned(),
                     last=log[-1:] if s['phase']!='review' else [],
