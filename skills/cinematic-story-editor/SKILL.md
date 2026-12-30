@@ -5,7 +5,7 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
-For a timed scene with 3–12 selects, use [director mode](../../docs/scout.md#direct-a-short-scene) with a cut reference. Watch the selected pass and at least one alternate when available. Compare structures and endings. Check the setup, what visibly changes, and whether the final shot completes the action. Inspect flagged shots for occlusion and focus pulls in motion. Keep an intentional soft transition when it serves the scene. Treat visual echoes and face pauses as hypotheses. Reject invented causality, unmotivated repetition and premature cuts. Keep the source handles.
+For a timed scene with 3–12 selects, use [director mode](../../docs/scout.md#direct-a-short-scene) with a cut reference. Watch the selected pass and at least one alternate when available. Compare structures and endings. Check the setup, what visibly changes, and whether the final shot completes the action. Inspect flagged shots for occlusion and focus pulls in motion. For a technical repair, compare the original and proposed slip in motion. Preserve action order, cause and result, and the closing image. If the warning remains, report it and present any alternate ending separately. Keep an intentional soft transition when it serves the scene. Treat visual echoes and face pauses as hypotheses. Reject invented causality, unmotivated repetition and premature cuts. Keep the source handles.
 
 For a local four-shot draft with a cut reference, use [story mode](../../docs/scout.md#build-a-four-shot-story) with discovery, journey or encounter. Verify visible evidence for each connection and replace unsupported beats. Keep the brief result for handoff.
 

@@ -54,6 +54,10 @@ The director samples each select for movement, reveals and pauses. It tries diff
 
 Open `scene.mp4` and compare it with `pass-1.mp4` and any later passes. The critic checks every decoded frame for repeated imagery, exposure changes, motion breaks, loss of local detail and stray cuts. A sudden drop in center detail can flag a possible obstruction. A soft background or an intentional focus pull can trigger the same warning. Review the flagged shot in motion. The director can try up to two revisions and retain an earlier pass. Without `--preview` these silent proofs are temporary. No timeline is changed.
 
+When the first render has a warning, the director tries a slip edit. It moves the source window by up to half a second while keeping the chosen moment, source order, shot lengths and ending. It leaves extra room around tracked gestures. A slip can replace the original only when the decoded proof clears at least one warning and adds none. Check any remaining issues in motion.
+
+In the brief, `repair` shows `slipped` for a verified timing change or `review original` when the original needs attention. A different ending stays available as a creative alternate when one was rendered. Review it separately before changing the story.
+
 Look for `structure` in the brief. A return revisits a setting after a human moment. A reveal moves from a detail to a place. A consequence links complementary cues such as preparation and a food close-up. These are editing suggestions. Check the actual action and context before implying that one event caused another.
 
 When several orders fit, the director favors alternate endings and story structures for the next pass. Omit `--brief` to compare the structures and ordered filenames under `passes`. The selected draft also lists `cues` in shot order. When local tracking is unavailable, a missing cue means the movement is unknown. Tags help with subjects but cannot verify movement.
