@@ -343,7 +343,7 @@ def main():
     titles = sys.argv[1:2]==['type'] and (len(sys.argv)==2 or sys.argv[2] in
             {'fonts','plan','study','check','--help','-h'})
     effects = sys.argv[1:2]==['fx'] and (len(sys.argv)==2 or sys.argv[2] in
-            {'list','build','mix','overlay','check','--help','-h'})
+            {'list','study','select','build','mix','overlay','check','--help','-h'})
     if effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
             {'scout','add','show','list','match','--library','--help','-h'}):
         if not shutil.which('uv'):

@@ -16,6 +16,8 @@ import av
 import numpy as np
 from PIL import Image, ImageFilter
 
+import fx_plus as plus
+
 CUTS = [
     "grid",
     "burn",
@@ -34,12 +36,22 @@ LAYERS = ["amber", "prism", "dust", "vignette", "mist", "streak", "bloom", "fram
 RATES = (24, 25, 30, 50, 60)
 
 
-def page(effect, frames, fps, width, height):
-    if effect not in CUTS + LAYERS or fps not in RATES or not 11 <= frames <= fps * 10:
+def page(effect, frames, fps, width, height, study=None, points=None):
+    if (
+        effect not in CUTS + LAYERS + plus.SHADERS + plus.GRAPHICS
+        or fps not in RATES
+        or not 11 <= frames <= fps * 10
+    ):
         raise ValueError("Choose a listed recipe and 11 frames to 10 seconds.")
     if any(n % 2 or not 64 <= n <= 4096 for n in (width, height)):
         raise ValueError("Use even dimensions from 64 to 4096.")
+    if study is not None and effect != "grid":
+        raise ValueError("Reference timing requires grid")
+    if points is not None and effect != "route":
+        raise ValueError("Waypoints require route")
     duration = frames / fps
+    if effect == "route":
+        return plus.route(points, duration, frames, width, height)
     rules = []
     elements = []
 
@@ -47,6 +59,8 @@ def page(effect, frames, fps, width, height):
         k = len(elements)
         pct = lambda t: round(t * (frames - 1) * 100 / frames, 6)
         middle = f"{pct(0.5)}%{{{mid}}}" if mid else ""
+        if effect == "album":
+            middle = f"{pct(0.32)}%,{pct(0.68)}%{{{mid}}}"
         rules.append(f"""@keyframes cue{k}{{
 0%,{pct(start)}%{{{first}}}
 {middle}
@@ -56,7 +70,18 @@ def page(effect, frames, fps, width, height):
         elements.append(f'<i id="s{k}"></i>')
 
     if effect == "grid":
-        for k, order in enumerate((0, 3, 6, 2, 5, 7, 1, 4, 8)):
+        pattern = (0, 3, 6, 2, 5, 7, 1, 4, 8)
+        if study is not None:
+            cells = study.get("cells", [])
+            if (
+                study.get("kind") != "grid"
+                or len(cells) != 9
+                or any(type(v) != int or not 0 <= v < 480 for v in cells)
+                or max(cells) == 0
+            ):
+                raise ValueError("A confirmed grid study is required")
+            pattern = [8 * v / max(cells) for v in cells]
+        for k, order in enumerate(pattern):
             row, col = divmod(k, 3)
             start = 0.05 + 0.092 * order
             layer(
@@ -66,6 +91,18 @@ def page(effect, frames, fps, width, height):
                 "clip-path:inset(0 100% 0 0)",
                 "clip-path:inset(0)",
             )
+    elif effect == "album":
+        for i in range(3):
+            layer(
+                f"left:{5.5 + 30.6 * i}%;top:{11 + 7 * (i % 2)}%;width:27.8%;height:70%",
+                0.09 * i,
+                0.82 + 0.09 * i,
+                "opacity:0;clip-path:inset(100% 0 0 0)",
+                "opacity:0;clip-path:inset(0 0 100% 0)",
+                "opacity:1;clip-path:inset(0)",
+            )
+    elif effect in plus.SHADERS:
+        layer("", 0, 1, "opacity:0", "opacity:1")
     elif effect == "shutter":
         for k in range(8):
             edge = "0 100% 0 0" if k % 2 else "0 0 0 100%"
@@ -176,7 +213,7 @@ def validate(path, spec):
         for f in c.decode(video=0):
             m = f.to_ndarray(format="rgba")[:, :, 3]
             alpha.append((int(m.min()), int(m.max())))
-    last = 255 if spec["effect"] in CUTS else 0
+    last = 255 if spec["effect"] in CUTS + plus.SHADERS else 0
     if (
         len(alpha) != spec["frames"]
         or alpha[0][1] > 1
@@ -214,8 +251,18 @@ def render_env():
     return env
 
 
-def build(root, effect, frames=21, fps=30, width=1280, height=720, render=False):
-    html = page(effect, frames, fps, width, height)
+def build(
+    root,
+    effect,
+    frames=21,
+    fps=30,
+    width=1280,
+    height=720,
+    render=False,
+    study=None,
+    points=None,
+):
+    html = page(effect, frames, fps, width, height, study, points)
     key = hashlib.sha256(html.encode()).hexdigest()[:16]
     folder = root / (effect + "-" + key)
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -421,13 +468,27 @@ def overlay(plate, rgba, bars=0):
     return np.asarray(base)
 
 
-def mix(folder, a, b, out, cue, bars=0):
+def mix(folder, a, b, out, cue, bars=0, protect=False, memories=None, chart=None):
     spec = json.loads((folder / "cue.json").read_text())
     name = spec["effect"]
-    if (b is None and name not in LAYERS) or (b is not None and name not in CUTS):
+    if (b is None and name not in LAYERS + plus.GRAPHICS) or (
+        b is not None and name not in CUTS + plus.SHADERS
+    ):
         raise ValueError(
             "Use mix with two plates for transitions or overlay with one plate"
         )
+    if bool(memories) != (name == "album"):
+        raise ValueError("Use --memories with three aligned plates for album only")
+    if protect and b is not None:
+        raise ValueError("Protect people on overlays only")
+    if chart is not None:
+        if name != "route":
+            raise ValueError("Only route supports a map image")
+        with Image.open(chart) as image:
+            chart = np.asarray(image.convert("RGB"))
+    sources = [read_plate(path, spec) for path in (memories or [])]
+    mode = "people" if protect else name if name in plus.SHADERS else None
+    coverage = []
     validate(folder / "alpha.mov", spec)
     n = spec["frames"]
     start, end = window(n, cue, 10**8)
@@ -440,6 +501,7 @@ def mix(folder, a, b, out, cue, bars=0):
     with (
         av.open(str(folder / "alpha.mov")) as masks,
         staging(out) as temp,
+        plus.worker(mode, spec) as field,
         temp.open("xb") as handle,
         av.open(handle, "w", format="mov") as dest,
     ):
@@ -448,15 +510,40 @@ def mix(folder, a, b, out, cue, bars=0):
         v.cctx.pix_fmt = "yuv422p10le"
         v.cctx.options = {"profile": "2"}
         stream = masks.decode(video=0)
+        if protect:
+            from itertools import islice
+
+            track = plus.protected_masks(
+                field(pic.tobytes()) for pic in islice(read_plate(a, spec), start, end)
+            )
         for i, (left, right) in enumerate(pairs):
+            pictures = [next(source, None) for source in sources]
+            if any(pic is None for pic in pictures):
+                raise ValueError("Insufficient memory clip handles")
             if i < start:
                 continue
             rgba = next(stream).to_ndarray(format="rgba")
-            rgb = (
-                overlay(left, rgba, bars)
-                if right is None
-                else blend(name, left, right, rgba[:, :, 3])
-            )
+            if name in plus.SHADERS:
+                rgb = plus.shader(name, left, right, rgba, field)
+            elif pictures:
+                rgb = plus.album(left, rgba, pictures, bars)
+            elif right is None:
+                base = (
+                    plus.map_base(left, chart, i - start, n, bars)
+                    if chart is not None
+                    else left
+                )
+                rgb = overlay(base, rgba, bars)
+            else:
+                rgb = blend(name, left, right, rgba[:, :, 3])
+            if protect:
+                mask = next(track)
+                coverage.append(float((mask > 127).mean()))
+                if not 0.001 <= coverage[-1] <= 0.90:
+                    raise ValueError(
+                        "Unreliable person mask. Review the shot or keep it clean."
+                    )
+                rgb = plus.guard(left, rgb, mask)
             if bars and right is not None:
                 rgb = rgb.copy()
                 rgb[:bars] = left[:bars]
@@ -470,16 +557,33 @@ def mix(folder, a, b, out, cue, bars=0):
         else:
             raise ValueError("Insufficient source handles")
         dest.mux(v.encode())
-    return {"effect": name, "start": start, "end": end, "cue": cue, "silent": True}
+    report = {"effect": name, "start": start, "end": end, "cue": cue, "silent": True}
+    if coverage:
+        report["person_fraction"] = [round(min(coverage), 4), round(max(coverage), 4)]
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(prog="./cinegabai fx")
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("list")
+    study = commands.add_parser("study")
+    study.add_argument("video", type=Path)
+    study.add_argument("--at", type=float, required=True)
+    study.add_argument("--span", type=float, default=1)
+    select = commands.add_parser("select")
+    variants = CUTS + LAYERS + plus.SHADERS + plus.GRAPHICS
+    select.add_argument("candidates", nargs="+", choices=variants)
+    select.add_argument("--history", type=Path)
+    select.add_argument("--recent", nargs="*", choices=variants + ["clean"], default=[])
+    select.add_argument(
+        "--home", type=Path, default=Path.home() / "Movies" / "TravelAgent"
+    )
     d = commands.add_parser("build")
-    d.add_argument("effect", choices=CUTS + LAYERS)
+    d.add_argument("effect", choices=variants)
     d.add_argument("root", type=Path)
+    d.add_argument("--study", type=Path)
+    d.add_argument("--point", dest="points", type=float, nargs=2, action="append")
     for key, value in {"width": 1280, "height": 720, "fps": 30, "frames": 21}.items():
         d.add_argument("--" + key, type=int, default=value)
     d.add_argument("--render", action="store_true")
@@ -490,6 +594,9 @@ def main():
     for key in ("folder", "a", "out"):
         layer.add_argument(key, type=Path)
     layer.set_defaults(b=None)
+    layer.add_argument("--map", dest="chart", type=Path)
+    layer.add_argument("--protect", action="store_true")
+    layer.add_argument("--memories", type=Path, nargs=3)
     for tool in (m, layer):
         tool.add_argument("--bars", type=int, default=0)
         tool.add_argument("--music", type=Path)
@@ -503,8 +610,17 @@ def main():
     args = vars(parser.parse_args())
     cmd = args.pop("cmd")
     if cmd == "list":
-        return {"transitions": CUTS, "overlays": LAYERS}
+        return {"transitions": CUTS + plus.SHADERS, "overlays": LAYERS + plus.GRAPHICS}
+    if cmd == "study":
+        return plus.study(**args)
+    if cmd == "select":
+        record = args.pop("history")
+        if record:
+            args["recent"] = plus.history(record, variants + ["clean"]) + args["recent"]
+        return plus.select(**args)
     if cmd == "build":
+        if args["study"]:
+            args["study"] = json.loads(args["study"].read_text())
         return build(**args)
     from typography import audio_cues, inspect_clip
 
