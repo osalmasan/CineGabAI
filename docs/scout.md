@@ -124,6 +124,34 @@ For more specific labels, optionally add `--qwen --craft-only grounding` to both
 
 3. On a future draft add `--temporal --temporal-feedback "$HOME/Movies/preferences.json"`. Use only earlier reviews. The file is read locally and must fit in 1 MiB. Values range from 0 to 1. The first two describe adjacent subject links and action resolutions. The last two flag a potential response and a returning opening motif. Winners can be `a`, `b` or `tie`. Ties contribute nothing. Evidence shifts each preference by at most 50% in either direction. Inspect `temporal.weights` in the full result. Omit the feedback flag to reset preferences for that run.
 
+### Make an audiovisual director preview
+
+To cut a travel diary, a rhythmic montage or an observational scene, agree on what to borrow from the reference before rendering. Use only the standards the viewer approved. For example, after approval of a diary with a rhythmic build, save the following local profile as `style.json`.
+
+```json
+{"approved": true, "standards": ["diary", "rhythm"]}
+```
+
+- `diary` favors people, place and a returning subject.
+- `rhythm` favors rising movement, gestures and a quieter landing.
+- `observation` favors details and a wider reveal.
+
+The profile records an editing preference. It cannot identify a person or establish what they felt. The reference still guides cadence and visual anchors. The profile controls selection among available orders. It does not guarantee a particular shot.
+
+```sh
+./cinegabai ref learn example.mp4 --director --story discovery --emotion warmth \
+  --clips selects/*.mp4 --seconds 8 --cinema-profile style.json \
+  --location-audio sound --preview "$HOME/Movies/review-02" > result.json
+```
+
+Use a new folder outside Git. For each select, supply an aligned 48 kHz stereo 16-bit PCM WAV with the same filename stem, starting at the first frame of the select. For example, `selects/pier.mp4` uses `sound/pier.wav`. Use distinct stems. This option requires FFmpeg on PATH. Omit `--location-audio` for a silent concept review. Add it to a standard director run for a matched control. The director never invents missing sound.
+
+The profile enables motion review and temporal analysis. It screens anchors for obstruction, extreme brightness, low detail and short handles, then considers up to three distinct concepts before assembly. It rejects unsupported joins and favors a consistent picture area. Check `cinema.concepts`, `cinema.rejected` and `links` in the full result. If nothing qualifies, supply stronger selects. Use a separate automatic run for this workflow, without `--outline` or `--take`. Optional `--qwen` labels visible content only. Add an earlier `--temporal-feedback` file to apply personal votes.
+
+The silent picture remains in `scene.mp4`. The synchronized `review.mp4` follows the selected trims, tapers audio edges and applies one gain adjustment to the assembled mix. The `av` report verifies full decode and measures audio levels, quiet spans and picture changes. These checks do not judge the story. Listen for speech cut mid-word, abrupt ambience changes and distracting peaks.
+
+Watch both films at speed with sound. For an audiovisual comparison, rate 1–5 in this order — emotional impact, visual harmony, narrative coherence, rhythm and musicality, motivated transitions, originality and professional finish. Judge rhythm against location sound when no music is used. A 3 means adequate, a 4 means a clear strength and a 5 means exceptional. Keep this rubric consistent across every case.
+
 ### Review cuts and record personal taste
 
 Use a [local Python environment](setup.md#free-local-optimization) with the media dependencies. Keep the review folder outside Git. For a fair comparison, keep the footage, reference, observation cache, brief and duration constant. Change one control at a time. Save the full JSON result for each temporal preview, without `--brief`.
@@ -143,7 +171,7 @@ Use `tie` for an actual tie. Leave an unrated review pending. The command refuse
 
 For repeatable checks, run `python3.12 /path/to/review_gate.py freeze lock.json clips/*.mp4 reference.mp4 brief.json` from the input directory. Run `verify lock.json` there with the same script before each comparison. Include any additional inputs explicitly. A change to a listed file invalidates the lock.
 
-Keep separate footage for calibration, repeated comparisons and unseen validation. Before changing a default, compare paired creativity, story and editing ratings on both evaluation sets. `review_gate.py gate review.json` expects an object with `fixed` and `unseen` arrays. Each case supplies `sources` (stable original recording IDs), `control` and `candidate` (matching lists of integer score triples in reviewer order). List every source and include every case. The check requires improvement in both sets, no category regression and explicit `--human-approved` after review. An exit code of zero indicates eligibility only. The check cannot authenticate votes or identify renamed recordings.
+Keep separate footage for calibration, repeated comparisons and unseen validation. Before changing a default, compare paired creativity, story and editing ratings on both evaluation sets. `review_gate.py gate review.json` expects an object with `fixed` and `unseen` arrays. Each case supplies `sources` (stable original recording IDs), `control` and `candidate` (matching lists of seven scores per reviewer in the order above, or legacy triples for creativity, story and editing). List every source and include every case. The check requires improvement in both sets, no category regression and explicit `--human-approved` after review. An exit code of zero indicates eligibility only. The check cannot authenticate votes or identify renamed recordings.
 
 ### Compare visual connections and review motion
 
