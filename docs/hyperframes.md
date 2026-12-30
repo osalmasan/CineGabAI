@@ -136,7 +136,7 @@ Use the returned folder as ALBUM. Align all three moving sources to the plate cl
 
 ### P1 local benchmark
 
-The silent 468-frame comparison used private travel edits at 1280 × 720, 30 fps. The four equal-length transition tests shared a day-to-night shot pair. A second comparison used the same flare with and without person protection. The final two examples used an illustrative route and a moving triptych. An external storage interruption prevented live Resolve verification. These are local ProRes and HyperFrames results.
+The silent 468-frame comparison used private travel edits at 1280 × 720, 30 fps. The four equal-length transition tests shared a day-to-night shot pair. A second comparison used the same flare with and without person protection. The final two examples used an illustrative route and a moving triptych. The table reports the local ProRes and HyperFrames measurements. A separate Resolve verification follows.
 
 | Measure | Result |
 |---|---|
@@ -149,3 +149,9 @@ The silent 468-frame comparison used private travel edits at 1280 × 720, 30 fps
 | Handoff tokens | 536 for eight compact cue and review records, 5,112 with HTML included, using o200k_base |
 
 Times are single runs, include validation in builds, and vary with caching. The first shader mix took 5.78 s before warm-up. Route and collage occupied 81 frames each. Other windows occupied 21. Token counts exclude media, code, conversation and tool calls. Diversity measures visual difference. Editorial self-review favored the measured grid for its rhythm and the wave for keeping the skyline continuous. The checker favored clean on overlay shots because the graphics added motion. Use them only when they tell the viewer something.
+
+### Resolve verification
+
+Resolve Studio 21.2.1 imported the clean and treated timelines as separate FCPXML files in a dedicated test project. Both 720p30 ProRes LT exports contained 468 frames. All eight V2 clips matched their intended start and duration. Resolve reported 0.730 s for the clean render and 0.752 s for the treated render, excluding effect generation and import.
+
+At 320-pixel review width, all 180 frames outside the effect windows matched exactly. The largest mean absolute RGB step was 87.53 for the cut, 12.60 for the original grid and 11.06 for the reference-timed grid. The mean change in one fixed face region fell from 8.25 to 0.25 with person protection. This measures one shot. Inspect mask edges on new footage. The four transition treatments differed by 8.36–17.96 RGB levels across the six pairs. The compact review still measured 536 tokens versus 5,112 with HTML included. Resolve Free was not tested.
