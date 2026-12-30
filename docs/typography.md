@@ -1,0 +1,63 @@
+# Cinematic typography
+
+Ask the director to study a reference, propose original lettering and compare a clean shot with three treatments. The [typography skill](../skills/cinematic-typography-director/SKILL.md) loads on title, font or typography briefs. Everything here runs locally after optional media analysis setup. No font files ship with the project.
+
+## Study a video privately
+
+A link alone cannot guarantee visual access. [Reference Scout](scout.md) distinguishes actual browser playback from public metadata. For precise work, supply a local clip you have permission to use. Keep it and all outputs outside Git. Use constant-rate excerpts under one minute. Run these examples from the checkout with VIDEO pointing to the reference, SHOT to your selected proof and OUT to an existing private directory.
+
+```sh
+./cinegabai type study "$VIDEO" --at 2.3 --box .25 .55 .75 .60 --sheet "$OUT/inspection.jpg"
+./cinegabai type fonts
+./cinegabai type plan "$SHOT" dream "Last Light" "NOVEMBER" "$OUT/draft" --box .10 .25 .90 .75
+```
+
+The study sheet shows full frames around a cue at roughly six samples per second. The normalized crop determines measurements only. Coordinates run left, top, right, bottom from the top left. The bright onset is the first frame within one second either side reaching half the peak count of very bright pixels. A bright background can fool it. Colored or dark lettering may give no result. The highlight estimate is the median color of the brightest 3% at the cue. Inspect the letters before inferring timing, palette or font. The tool does not recognize font names automatically.
+
+## Pick a pairing
+
+| Preset | Headline | Supporting face or layout |
+|---|---|---|
+| minimal | Helvetica Neue Light | Georgia |
+| analog | Bodoni 72 Bold | Snell Roundhand above |
+| editorial | Didot Bold | Helvetica Neue |
+| kinetic | Poppins Black | Split two words with Poppins Medium below |
+| retro | Futura Medium | Courier New |
+| journal | Georgia Italic | Courier New |
+| credits | Georgia | Arial |
+| swiss | Helvetica Neue Bold | Courier New |
+| dream | Poppins Black | Second word in Bodoni 72 Book Italic, caption in Poppins Medium |
+| documentary | Courier New Bold | Arial |
+
+A null entry means a face is unavailable. Use a listed alternative or install a cleared font locally and restart Resolve. Poppins is available through [Google Fonts](https://fonts.google.com/specimen/Poppins). Verify the actual face in Fusion. Font availability varies by machine.
+
+## Generate and use the graph
+
+Omit the box to rank regions by texture and brightness stability across frames. Optionally add repeated `--avoid .1 .2 .3 .6` rectangles covering protected subjects. A manual box selects the composition center and ink sampling area. It does not clip lettering. Check long words, portrait layouts and moving subjects manually.
+
+The planner uses audio energy changes for entrance and exit candidates. Add repeated `--cue FRAME` arguments to replace them with verified accents. Timing is zero-based relative to the first frame. Check the returned synced list. Cuts, speech and percussion can all cause peaks. No tempo is assumed.
+
+1. Use a new output folder per version. Keep the generated plan.json beside Title.setting.
+2. In an isolated project use a Fusion clip starting at frame zero with the planned duration and frame rate. Drag Title.setting into the Fusion node area. Connect MediaIn to the yellow background of TypeReveal and its output to MediaOut. Edit Headline, SecondWord when present and Byline. The graph has no backing panel.
+3. Check timing, spacing and subject visibility in motion. The [12 effect recipes](../skills/cinematic-typography-director/effects.md) are manual variations. The generator creates editable typography branches, not full tracking or masking setups.
+4. Export a matched control and treatment using the same format, resolution, frame count and grading. Check the full-quality files, including the entrances and exits.
+
+```sh
+./cinegabai type check "$CLEAN" "$TITLED" "$OUT/draft/plan.json"
+```
+
+## Validation and limits
+
+The checker samples every hold frame at a 320-pixel long edge. It flags changed pixels above a 32-level channel difference and compares relative luminance with the clean frame. The reported contrast is the lowest per-frame 75th percentile over those pixels. The heuristic gate requires 4.5 or higher, 5% edge clearance, changed area above 0.2% and a scan-line gap near the expected caption. Small lettering may still be unreadable. This is neither an accessibility certification nor a substitute for viewing the render.
+
+Three six-second 30 fps treatments used identical footage and audio in an isolated Resolve Studio 21.2.1 project. No paid plug-ins or cloud services were used. The Free edition was not independently tested.
+
+| Treatment | Hold frames | Contrast proxy | Minimum margin | Editorial use |
+|---|---:|---:|---:|---|
+| Gold serif and script | 136 | 9.73 | 25.9% | Nostalgic chapter opening |
+| Split red sans | 148 | 4.95 | 16.9% | High-energy cut |
+| Staggered white pairing | 69 | 11.26 | 27.8% | Intimate diary entry |
+
+The spacing test flagged an earlier descender collision and passed the corrected versions. Two supplied references informed these three layouts. The second reference's bright text entrances were detected at frames 31 and 70. These are observations on one example. Creativity was self-reviewed across type hierarchy, composition and reveal timing. No audience preference test was run.
+
+Three compact plans with QC results measured 419 o200k_base tokens. Adding the three generated graphs produced 2,432 tokens. Keeping graphs local saved 82.8% of this handoff. Video, prompts, tools and session costs are excluded.

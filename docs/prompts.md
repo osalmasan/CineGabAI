@@ -69,3 +69,7 @@ Return to [setup and verification](../README.md) or see the [role handoffs](../s
 > CineGabAI, save this Reel as a private reference. Tell me what you can actually see. Use my authorized local copy to check the transition around six seconds. Compare the closest match and three diverse wide pairs from my selects. Show the timing and explain when a clean cut works better. Leave Resolve untouched.
 
 [Reference commands and evidence limits](../skills/cinematic-travel-director/scripts/reference.md)
+
+## Cinematic lettering
+
+> Use [Typography Director](typography.md) on my local references. Inspect letter spacing and the order that the lines appear. Show three original layouts over the same scene. Use only installed, cleared faces and name substitutions. Stop before editing.

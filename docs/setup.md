@@ -131,7 +131,7 @@ python3.12 tests/check.py skills media
 node tests/bridge.mjs
 ```
 
-Expect 17 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
+Expect 18 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
 
 **Tested scope.** On macOS, Codex CLI 0.157.0 loaded all 16 skills from a clean public clone. Resolve Studio 21.2.1 returned matching timeline snapshots through MCP. This checks read access only. The Claude Desktop JSON example was tested by launching its command directly. Claude Desktop, Cursor and VS Code chats were not tested.
 
@@ -210,6 +210,10 @@ The [music supervisor](../skills/music-supervisor/SKILL.md) spots an authorized 
 > $music-supervisor Map my supplied song to this timeline. Keep the vocal clear and save the chorus for the river reveal.
 
 > $cinematic-composer Write a new dream-pop cue over my locked cut. Leave the laugh exposed and return with a wider arrangement.
+
+## Typography
+
+Rerun the installer to link the new skill. Enable offline media analysis and run `./cinegabai type fonts`. Restart the client. For manual clients include the [typography skill](../skills/cinematic-typography-director/SKILL.md) and the [workflow](typography.md). Resolve is needed for editing and playback of Fusion graphs only.
 
 ## Reference analysis
 
