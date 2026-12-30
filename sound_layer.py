@@ -344,7 +344,7 @@ def spot(video, reports=()):
     }
 
 
-def build(video, plan, out):
+def build(video, plan, out, selector=None):
     fps = plan["fps"]
     n = sample(plan["frames"], fps)
     if not 0 < n <= RATE * 120:
@@ -353,23 +353,32 @@ def build(video, plan, out):
     if abs(len(clean) - n) > sample(1, fps) + 1024:
         raise ValueError("Check timeline length")
     clean = np.pad(clean[:n], ((0, max(0, n - len(clean))), (0, 0)))
-    db = library()
-    if status(db)["first_use"]:
-        raise ValueError("Choose a library or no-library first")
+    if selector is None:
+        db = library()
+        if status(db)["first_use"]:
+            raise ValueError("Choose a library or no-library first")
     buses = [np.zeros_like(clean), np.zeros_like(clean)]
     used, ledger = set(), []
     for cue in plan["cues"]:
-        query = cue["query"]
-        fallback = bool(cue.get("gap"))
-        if fallback and not str(cue["gap"]).strip():
-            raise ValueError("Explain the library gap")
-        choices = rank(db, query, used, fallback)
-        matches = [
-            r for r in choices if r["file"] == cue.get("file") and r["sha"][:12] == cue.get("id")
-        ]
-        if len(matches) != 1:
-            raise ValueError("Audition changed, review shortlist")
-        pick = matches[0]
+        if selector is not None:
+            pick = selector(cue, used)
+            if pick is None:
+                continue
+            fallback = pick["license"] == "generated"
+        else:
+            query = cue["query"]
+            fallback = bool(cue.get("gap"))
+            if fallback and not str(cue["gap"]).strip():
+                raise ValueError("Explain the library gap")
+            choices = rank(db, query, used, fallback)
+            matches = [
+                r
+                for r in choices
+                if r["file"] == cue.get("file") and r["sha"][:12] == cue.get("id")
+            ]
+            if len(matches) != 1:
+                raise ValueError("Audition changed, review shortlist")
+            pick = matches[0]
         if digest(Path(pick["path"])) != pick["sha"]:
             raise ValueError("Recording changed, reindex and audition")
         used.add(pick["sha"])
@@ -415,7 +424,12 @@ def build(video, plan, out):
     stems = protect(clean, buses, plan["protect"], fps)
     mix = clean + sum(stems)
     out.mkdir(parents=True, exist_ok=False)
-    for name, x in zip(("Library", "Details", "Clean", "Mix"), [*stems, clean, mix], strict=True):
+    names = (
+        ("Recordings", "Design", "Clean", "Mix")
+        if selector
+        else ("Library", "Details", "Clean", "Mix")
+    )
+    for name, x in zip(names, [*stems, clean, mix], strict=True):
         write(out / (name + ".wav"), x)
     for r in ledger:
         r["peak_db"] = round(
@@ -521,7 +535,12 @@ def main():
     ab = sub.add_parser("review")
     ab.add_argument("out", type=Path)
     ab.add_argument("query")
+    from zero_sfx import arguments, run
+
+    arguments(sub)
     a = parser.parse_args()
+    if a.cmd == "zero":
+        return run(a)
     if a.cmd == "doctor":
         import earshot
         from earshot.doctor import models

@@ -343,6 +343,10 @@ def main():
     if sys.argv[1:2] == ['sound']:
         home = Path(os.getenv('CINEGABAI_AUDIO_HOME', Path.home()/'.local/share/cinegabai-audio/current'))
         py = home/'.venv/bin/python'
+        if not py.exists() and sys.argv[2:3] == ['zero'] and shutil.which('uv'):
+            cmd = analysis_cmd()[:-2]
+            os.execvp('uv', [*cmd[:2], '--offline', '--quiet', '--no-project', *cmd[2:],
+                            '-B', str(ROOT/'sound_layer.py'), *sys.argv[2:]])
         if not py.exists():
             sys.exit('Set up the optional local sound tools first. See docs/library-sfx.md')
         os.execv(py, [str(py), '-B', str(ROOT/'sound_layer.py'), *sys.argv[2:]])
