@@ -25,12 +25,8 @@ def validate(path, local_time):
         if len(clip.streams) != 1 or len(clip.streams.video) != 1:
             raise ValueError(ERROR)
         stream = clip.streams.video[0]
-        if (
-            not stream.duration
-            or not 0
-            < stream.codec_context.width * stream.codec_context.height
-            <= 1920 * 1080
-        ):
+        short, long = sorted((stream.codec_context.width, stream.codec_context.height))
+        if not stream.duration or not (0 < short < 720 and long < 1280):
             raise ValueError(ERROR)
         if not local_time < float(stream.duration * stream.time_base) <= 8.5:
             raise ValueError(ERROR)
@@ -68,7 +64,7 @@ def acquire(folder, source, start):
         "--ffmpeg-location",
         ffmpeg,
         "-f",
-        "bv[acodec=none][height<=1080][width<=1920][ext=mp4]",
+        "bv[acodec=none][height<720][width<1280][ext=mp4]/bv[acodec=none][width<720][height<1280][ext=mp4]",
         "--download-sections",
         f"*{start:.6f}-{start + 8:.6f}",
         "--force-keyframes-at-cuts",
@@ -96,7 +92,7 @@ def acquire(folder, source, start):
 
 def capture(lib, source, cue):
     start = max(0.0, cue - 4)
-    key = hashlib.sha256(f"v1:{source}:{start:.6f}".encode()).hexdigest()[:24]
+    key = hashlib.sha256(f"sub720-v2:{source}:{start:.6f}".encode()).hexdigest()[:24]
     root = lib / "samples"
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     if root.is_symlink():
