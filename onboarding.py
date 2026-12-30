@@ -11,7 +11,7 @@ import tomllib
 
 from travel_agent import PHASES, ROOT, Run
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 SERVER = 'davinci_resolve'
 SKILLS = ROOT/'skills'
 SCRIPTS = SKILLS/'cinematic-travel-director/scripts'
@@ -339,6 +339,15 @@ def install():
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
+            {'add','show','list','match','--library','--help','-h'}):
+        if not shutil.which('uv'):
+            sys.exit('Install uv and enable offline analysis with ./install.sh')
+        cmd = analysis_cmd()[:-2]
+        separate = ['--no-project'] if any((d/'pyproject.toml').exists()
+            for d in (Path.cwd(), *Path.cwd().parents)) else []
+        os.execvp('uv', [*cmd[:2], '--offline', *separate, *cmd[2:],
+                         str(ROOT/'reference.py'), *sys.argv[2:]])
     if (len(sys.argv) > 2 and not sys.argv[1].startswith('-')
             and not sys.argv[2].startswith('-')):
         os.execv(sys.executable,[sys.executable,str(ROOT/'cinegabai.py'),*sys.argv[1:]])
@@ -348,6 +357,7 @@ def main():
     check = commands.add_parser('doctor',help='Check installation and optional live connection')
     check.add_argument('--live',action='store_true')
     check.add_argument('--client', choices=('codex','claude','cursor'),default='local')
+    commands.add_parser('ref',help='Offline reference library and shot matching')
     commands.add_parser('install',help='Interactive setup')
     commands.add_parser('first',help='Plan a first film')
     commands.add_parser('demo',help='Try three treatments without footage')
