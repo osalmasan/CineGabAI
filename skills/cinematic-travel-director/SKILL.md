@@ -7,7 +7,7 @@ description: Use when directing travel films with CineGabAI, comparing treatment
 
 Use cinematic-typography-director for titles, cinematic-reference-scout for social links and [reference analysis](scripts/reference.md) for files.
 
-For sound design, check saved libraries with cinematic-sound-designer before proposing new effects. Ask about existing packs on first use.
+Check SFX libraries first.
 
 Preserve titles and credits. No branding.
 
