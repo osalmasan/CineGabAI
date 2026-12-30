@@ -42,6 +42,18 @@ On supported Macs, Swift runs Apple Vision locally. Each visual label needs supp
 The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
 
 
+### Compare visual connections and review motion
+
+Use either option separately or combine them with the director. The original ranking remains the default.
+
+```sh
+./cinegabai ref learn example.mp4 --story discovery --director --seconds 8 --visual-reasoning --motion-critique --clips selects/*.mp4 --preview "$HOME/Movies/motion-01" --brief
+```
+
+- `--visual-reasoning` uses local Apple Vision through Swift on macOS. It compares three frames around each candidate moment, combines visual similarity with subject labels and movement cues, and checks whether an insert connects to its neighbors. Similarity is relative to the current pool. No identity or causal relationship is established. Missing Vision support or indistinguishable features yield `unavailable` and the existing ranking. Temporary analysis images are removed and feature prints stay in memory. You can use this option with `--outline` and repeat it when choosing a take.
+- `--motion-critique` needs a render. Omit it during outline review. It checks every low-resolution grayscale frame of each 30 fps proof. It estimates dominant translation, measures local movement after camera compensation and compares movement across cuts. Flags reduce a draft's rank. A chosen take stays locked. Check any flagged reversal, jitter, stall or interrupted action at playback speed. A whip pan or pause may be intentional. Low texture and camera rotation can make translation estimates unreliable.
+- In brief output `visual` lists filenames with weak links or reports unavailable evidence. `motion` pairs a zero-based proof frame with a concern. Divide by 30 for seconds. Omit `--brief` for per-pass links, possible reveals, movement peaks and reliable interval counts. Review the original footage separately for focus, dialogue and sound.
+
 ### Outline a story before editing
 
 Give the director 3–12 local selects and a local reference with at least two detected straight cuts. Ask for an outline first. It analyzes clips locally and writes no preview.

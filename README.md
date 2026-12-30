@@ -18,6 +18,8 @@
 
 ## Learn from an edit you love
 
+**[Compare visual connections and review motion](docs/scout.md#compare-visual-connections-and-review-motion)**. Look for a visual thread across shots, then check every frame of each silent proof for motion problems.
+
 **[Outline a story before editing](docs/scout.md#outline-a-story-before-editing)**. Ask CineGabAI to compare what opens the scene, what changes and which shot earns the ending. Choose a direction before it renders.
 
 > CineGabAI, outline my night market sequence. Start with a detail and find a payoff. Show where the footage fails to connect. Hold off on rendering.

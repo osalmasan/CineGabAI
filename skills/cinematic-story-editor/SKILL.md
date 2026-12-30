@@ -5,6 +5,8 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
+When the brief calls for visual associations, add [visual reasoning](../../docs/scout.md#compare-visual-connections-and-review-motion). Compare each proposed echo with the actual subjects. Reject attractive but unrelated inserts. Preserve the same option when rendering the selected direction.
+
 Before a timed assembly, [outline the story](../../docs/scout.md#outline-a-story-before-editing) with `--director --outline`. Name the opening question, visible change and closing image. Compare the proposed connections against the actual moments. Test whether removing an insert strengthens the action. Call out gaps and avoid invented intent. Preserve a requested direction with `--take` and the same inputs. If the user wants ideas only, stop before rendering.
 
 For a timed scene with 3–12 selects, use [director mode](../../docs/scout.md#direct-a-short-scene) with a cut reference. Watch the selected pass and at least one alternate when available. Compare structures and endings. Check the setup, what visibly changes, and whether the final shot completes the action. Inspect flagged shots for occlusion and focus pulls in motion. For a technical repair, compare the original and proposed slip in motion. Preserve action order, cause and result, and the closing image. If the warning remains, report it and present any alternate ending separately. Keep an intentional soft transition when it serves the scene. Treat visual echoes and face pauses as hypotheses. Reject invented causality, unmotivated repetition and premature cuts. Keep the source handles.

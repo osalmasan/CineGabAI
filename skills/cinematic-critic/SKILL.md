@@ -5,6 +5,8 @@ description: Use when reviewing a travel proof for emotional impact, story, paci
 
 For cinematic-hyperframes compare clean and treated cuts without the rationale first. Check protected action, continuity, rhythm, visible edges and light pulses. A lower frame difference alone cannot establish creative merit.
 
+For a director proof, use [motion critique](../../docs/scout.md#compare-visual-connections-and-review-motion) when requested. Review flagged frames in context after the uninterrupted viewing. Report unreliable tracking and separate measured motion from inferred intent.
+
 # Review without the editor's explanation
 
 Watch once uninterrupted. Write the inferred story, first emotional shift and moment attention wandered before reading the intended treatment. Then watch muted for visual clarity and listen blind for location and dynamics. Distinguish self-review from an independent reviewer. For a paper cut give hypotheses only. Never invent scores, heard sounds or timecoded defects for unseen footage.
