@@ -42,6 +42,26 @@ On supported Macs, Swift runs Apple Vision locally. Each visual label needs supp
 The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
 
 
+### Compare emotional edits
+
+> Give this outing a nostalgic feel. Let a detail from the opening return in the last shot. Keep the original and show me a surprising alternative. Use silent previews only.
+
+```sh
+./cinegabai ref learn example.mp4 --story discovery --emotion nostalgia --clips selects/*.mp4 --brief --preview "$HOME/Movies/memory-01"
+```
+
+Use any story mode with one intended feeling. Choose a new preview directory.
+
+| Feeling | Editorial approach |
+| --- | --- |
+| `wonder` | Begin with a clue, accelerate toward a wider reveal and hold the view. |
+| `warmth` | Move from a shared activity or detail toward people. Allow more time at the end. |
+| `nostalgia` | Echo an opening motif after a change of context. Linger on the opening and closing shots. |
+
+The planner keeps `original/scene.mp4` and, when supported, adds a version named for the feeling and a `counterpoint/scene.mp4` with a different opening or ending. Each silent edit lasts 4.8 seconds. Look at the source order and rhythm, then decide which ending earns the extra time. The intended feeling is a direction for the edit. It makes no claim about how someone in the footage felt.
+
+The brief result identifies the proposed treatment, timing in frames, links, gaps and warnings. Omit `--brief` for all shot lists. A fallback means the evidence was too weak or the differences too small. Try adding a reaction, a wider view or a recurring detail. You can also supply verified tags with `--notes`. Omit `--emotion` for a single standard draft.
+
 ### Editorial review
 
 Start with the story beat and compare the proposed transition with the straight cut. For an uninterrupted action, prefer a cut that keeps the movement legible. A dissolve can suggest elapsed time. Reserve a dip for a meaningful pause. Use a reveal when what appears matters. [Adobe on transitions](https://www.adobe.com/creativecloud/video/discover/smash-cut.html)

@@ -18,6 +18,8 @@
 
 ## Learn from an edit you love
 
+**[Compare emotional edits](docs/scout.md#compare-emotional-edits)** of the same moment. Try wonder, warmth or nostalgia, watch the original alongside the alternatives and choose the ending that feels right.
+
 **[Build a four-shot scene](docs/scout.md#build-a-four-shot-story)** from a reference and local selects. Choose discovery, journey or encounter. Review the shot order, suggested connections and missing beats in a silent draft.
 
 **[Learn a transition from video](docs/scout.md#autonomous-visual-learning)** with `./cinegabai ref learn example.mp4`. Compare cuts, dissolves, dips through black, center openings and staggered panels on your footage. [Editorial review](docs/scout.md#editorial-review) checks eye trace, motion continuity, composition and face seams before you choose.
