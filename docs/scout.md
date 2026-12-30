@@ -124,6 +124,27 @@ For more specific labels, optionally add `--qwen --craft-only grounding` to both
 
 3. On a future draft add `--temporal --temporal-feedback "$HOME/Movies/preferences.json"`. Use only earlier reviews. The file is read locally and must fit in 1 MiB. Values range from 0 to 1. The first two describe adjacent subject links and action resolutions. The last two flag a potential response and a returning opening motif. Winners can be `a`, `b` or `tie`. Ties contribute nothing. Evidence shifts each preference by at most 50% in either direction. Inspect `temporal.weights` in the full result. Omit the feedback flag to reset preferences for that run.
 
+### Review cuts and record personal taste
+
+Use a [local Python environment](setup.md#free-local-optimization) with the media dependencies. Keep the review folder outside Git. For a fair comparison, keep the footage, reference, observation cache, brief and duration constant. Change one control at a time. Save the full JSON result for each temporal preview, without `--brief`.
+
+```sh
+travel_python review_gate.py prepare "$HOME/Movies/review-01" \
+  --pair first/scene.mp4 first.json second/scene.mp4 second.json
+```
+
+Repeat `--pair` for additional pairs in the same command. Only show the viewer the `screen` subfolder. Use silent local previews without identifying slates or metadata. Watch both cuts at speed before voting. Keep `key.json` hidden until choices are final. Record one choice per numbered pair. For example, for a single pair won by B, run
+
+```sh
+travel_python review_gate.py record "$HOME/Movies/review-01/key.json" "$HOME/Movies/preferences-01.json" B
+```
+
+Use `tie` for an actual tie. Leave an unrated review pending. The command refuses to overwrite earlier feedback. Use the resulting file with `--temporal-feedback` on a future project. This process never modifies a default or updates Qwen.
+
+For repeatable checks, run `python3.12 /path/to/review_gate.py freeze lock.json clips/*.mp4 reference.mp4 brief.json` from the input directory. Run `verify lock.json` there with the same script before each comparison. Include any additional inputs explicitly. A change to a listed file invalidates the lock.
+
+Keep separate footage for calibration, repeated comparisons and unseen validation. Before changing a default, compare paired creativity, story and editing ratings on both evaluation sets. `review_gate.py gate review.json` expects an object with `fixed` and `unseen` arrays. Each case supplies `sources` (stable original recording IDs), `control` and `candidate` (matching lists of integer score triples in reviewer order). List every source and include every case. The check requires improvement in both sets, no category regression and explicit `--human-approved` after review. An exit code of zero indicates eligibility only. The check cannot authenticate votes or identify renamed recordings.
+
 ### Compare visual connections and review motion
 
 Use either option separately or combine them with the director. The original ranking remains the default.
