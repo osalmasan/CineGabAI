@@ -153,6 +153,10 @@ class Run:
             roles += ' cinematic-typography-director'
         if s['phase']=='brief' and re.search(r'\b(hyperframes|(?:tile|grid) (?:wipes?|transitions?)|film burns?|light leaks?|memory collages?|animated (?:routes?|maps?)|procedural shaders?|subject masks?|transition preferences?|effect repetition)\b',s['brief'],re.I):
             roles += ' cinematic-hyperframes'
+        if s['phase'] in ('discover','shape','edit') or (
+                s['phase'] in ('brief','spot') and (self.dir/'nomination.json').exists()):
+            from nomination import packet
+            s['nominations'] = packet(self.dir,s['brief'])
         return dict(s, skills=roles.split(), goal=goal, taste=[] if s['phase']=='review' else self.taste(),
                     learned=[] if s['phase']=='review' else self.learned(),
                     last=log[-1:] if s['phase']!='review' else [],

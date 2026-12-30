@@ -354,7 +354,10 @@ def main():
             {'fonts','plan','study','check','--help','-h'})
     effects = sys.argv[1:2]==['fx'] and (len(sys.argv)==2 or sys.argv[2] in
             {'list','study','select','build','mix','overlay','check','--help','-h'})
-    if effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
+    broll = sys.argv[1:2]==['broll']
+    if broll and sys.argv[3:4]!=['proof']:
+        os.execv(sys.executable,[sys.executable,'-B',str(ROOT/'broll.py'),*sys.argv[2:]])
+    if broll or effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
             {'learn','scout','add','show','list','match','--library','--help','-h'}):
         if not shutil.which('uv'):
             sys.exit('Install uv and enable offline analysis with ./install.sh')
@@ -362,7 +365,7 @@ def main():
         separate = ['--no-project'] if any((d/'pyproject.toml').exists()
             for d in (Path.cwd(), *Path.cwd().parents)) else []
         os.execvp('uv', [*cmd[:2], '--offline', *separate, *cmd[2:],
-                         str(ROOT/('fx.py' if effects else 'typography.py' if titles else 'reference.py')), *sys.argv[2:]])
+                         str(ROOT/('broll.py' if broll else 'fx.py' if effects else 'typography.py' if titles else 'reference.py')), *sys.argv[2:]])
     if (len(sys.argv) > 2 and not sys.argv[1].startswith('-')
             and not sys.argv[2].startswith('-')):
         os.execv(sys.executable,[sys.executable,str(ROOT/'cinegabai.py'),*sys.argv[1:]])
@@ -375,6 +378,7 @@ def main():
     commands.add_parser('sound',help='Check local libraries, spot cues and review SFX')
     commands.add_parser('fx',help='Build HyperFrames masks, mix transitions and check cuts')
     commands.add_parser('type',help='Study typography, plan Text+ titles and check proofs')
+    commands.add_parser('broll',help='Search local footage and prepare Resolve auditions')
     commands.add_parser('ref',help='Reference scout, local library and shot matching')
     commands.add_parser('install',help='Interactive setup')
     commands.add_parser('first',help='Plan a first film')
