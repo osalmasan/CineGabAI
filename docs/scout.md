@@ -21,6 +21,28 @@ Select an idea with `--kind cut|dissolve|dip|open-x|open-y|grid|columns|rows` (o
 
 Saved examples contain timing, motion and coarse color in the private library’s `patterns/` folder. Existing examples remain usable. Rescan original files to learn new types. Without clips, automatic reuse summarizes ten records with up to eight events per record. No model training or automatic taste votes. The separate candidate index and authorized sample cache retain their normal behavior.
 
+### Build a four-shot story
+
+> Use my market footage to show a first visit. Start outside, introduce a vendor, move closer to the food and finish on a person. Flag any missing beat. Show me a silent draft.
+
+Use the free offline analysis setup. Choose four to twelve local selects, ideally from the same outing. Each needs a clear interval around its anchor. The first reference with at least two detected hard cuts supplies the two pairs of visual targets. Use a specific reference ID to control the choice.
+
+```sh
+./cinegabai ref learn example.mp4 --story discovery --clips selects/*.mp4 --brief --preview "$HOME/Movies/scene-01"
+```
+
+Choose `discovery` to move from a place to its details, `journey` for movement and arrival or `encounter` for a human interaction. The planner considers four distinct sources with matching orientation. It scores the whole order for recurring motifs, changes of scale suggested by the labels, beat coverage and visual continuity at all three cuts. Each shot lasts 1.2 seconds in the silent 30 fps `scene.mp4` proof. The preview directory must be new and outside Git. Original footage stays untouched.
+
+On supported Macs, Swift runs Apple Vision locally. Each visual label needs support in at least two of three samples at the anchor and 0.4 seconds either side. Face observations provide a separate people cue. Temporary images are removed. For corrections or offline systems without Vision, pass `--notes notes.json`. The file maps distinct candidate filenames to up to twelve lowercase tags each. Entries replace automatic labels for that clip.
+
+```json
+{"lane.mp4":["street","market"],"cook.mp4":["vendor","cooking"],"dish.mp4":["bowl","food"],"table.mp4":["people","food"]}
+```
+
+The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
+
+[Blind storytelling benchmark](story-benchmark.md)
+
 ### Editorial review
 
 Start with the story beat and compare the proposed transition with the straight cut. For an uninterrupted action, prefer a cut that keeps the movement legible. A dissolve can suggest elapsed time. Reserve a dip for a meaningful pause. Use a reveal when what appears matters. [Adobe on transitions](https://www.adobe.com/creativecloud/video/discover/smash-cut.html)

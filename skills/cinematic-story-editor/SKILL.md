@@ -5,6 +5,8 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
+For a local four-shot draft with a cut reference, use [story mode](../../docs/scout.md#build-a-four-shot-story) with discovery, journey or encounter. Verify visible evidence for each connection and replace unsupported beats. Keep the brief result for handoff.
+
 Use the chosen treatment and ledger. Write a question the opening asks and an image that answers it. Organize actions into setup, effort, change and aftermath. Mark the strongest moment first and work outward. Pair scale with tactile detail and action with genuine reaction. Keep geography clear. Disclose montage when connections are associative.
 
 Deliver cut order, source ID, source length, [in,out) frames, rate, relative record range, remaining handles, purpose, sound overlap and fallback. Hand the same-rate picture rows to resolve-timeline-editor as CSV. Keep sound edits separate. Remove any shot whose absence changes neither meaning nor rhythm. Try the last shot first if the opening feels predictable.

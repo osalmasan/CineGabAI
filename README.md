@@ -18,6 +18,8 @@
 
 ## Learn from an edit you love
 
+**[Build a four-shot scene](docs/scout.md#build-a-four-shot-story)** from a reference and local selects. Choose discovery, journey or encounter. Review the shot order, suggested connections and missing beats in a silent draft.
+
 **[Learn a transition from video](docs/scout.md#autonomous-visual-learning)** with `./cinegabai ref learn example.mp4`. Compare cuts, dissolves, dips through black, center openings and staggered panels on your footage. [Editorial review](docs/scout.md#editorial-review) checks eye trace, motion continuity, composition and face seams before you choose.
 
 [Reference Scout](docs/scout.md) remembers social video cues, guides a browser-capable agent through visible playback and suggests shot pairs from your footage. For permitted downloads, [sample eight seconds with yt-dlp](docs/scout.md#sample-a-video-with-yt-dlp) and inspect the cut frame by frame. [Setup and benchmark](docs/scout.md#field-test)
