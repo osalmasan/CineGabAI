@@ -10,7 +10,7 @@
 
 ## Design a title from a reference
 
-[HyperFrames effects](docs/hyperframes.md) builds 12 two-shot transitions and eight transparent overlays locally. Try a music-timed 3×3 wipe and compare it with a clean cut.
+[HyperFrames effects](docs/hyperframes.md) builds 14 transitions and 10 overlay recipes locally. Study a reference wipe, animate a route, protect people from flares and compare against clean cuts. [Advanced workflow](docs/hyperframes.md#advanced-workflow) covers Metal, Vision and transition preferences.
 
 [Typography Director](docs/typography.md) studies authorized clips, finds installed font pairs and builds editable Fusion Text+ titles. Compare ten styles, try twelve manual effects and check rendered lettering against a clean control.
 

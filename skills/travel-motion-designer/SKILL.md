@@ -3,7 +3,7 @@ name: travel-motion-designer
 description: Use when designing understated travel titles, animated routes or location graphics in Resolve or Fusion.
 ---
 
-Use cinematic-hyperframes for animated mattes and transparent accents. Check geometry, light direction and safe areas against the full moving shot.
+Use cinematic-hyperframes for animated mattes and transparent accents. Use route for verified waypoints and album for three moving memories. Check geometry, light direction and safe areas against the full moving shot.
 
 # Orient the viewer
 

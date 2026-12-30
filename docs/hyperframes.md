@@ -73,3 +73,79 @@ A private Resolve Studio 21.2.1 project compared 12 transitions over the same mo
 - **Creative range.** Over local frames 13–27 inclusive, 60 of 66 transition pairs and 26 of 28 overlay pairs exceeded a mean absolute RGB difference of 3 on a 0–255 scale. Repeated controls scored zero. This measures visual variation. Editorial self-review favored grid for a change of place and split for the skyline. The amber accent was restrained enough to keep the building readable. Dust was difficult to see. No audience study was run.
 - **Time.** HyperFrames reported 116.7 s total and 5.9 s median for 20 uncached 21-frame assets. These renderer times exclude queueing and interrupted jobs. Revalidating all 20 cached assets took 0.694 s. Mixing 12 transitions took 7.49 s combined. A separate cold grid CLI build took 5.636 s versus 0.041 s cached, measured inside the command.
 - **Tokens.** The o200k_base count for 20 compact JSON arrays of cue settings plus review was 1,192. Including the HTML string in each array took 12,180, a 90.2% reduction when kept local. This excludes images, tool calls and chat context.
+
+## Advanced workflow
+
+Ask CineGabAI to “Study this short wipe, carry its reveal order into my travel shots and compare it with the original grid. Check the last six effects, keep faces clear and propose a clean cut if the pattern repeats.”
+
+The base setup above also supports reference analysis, preferences, maps and collages. The two Metal transitions and automatic person protection use the free Swift toolchain on macOS with Metal and Vision. Check `swift --version` first. Native analysis runs locally. If unavailable, keep the clean comparison or choose a base recipe.
+
+### 1. Measure a reference
+
+```sh
+./cinegabai fx study "$REFERENCE" --at 6.44 --span .88 > "$OUT/study.json"
+./cinegabai fx build grid "$OUT/cache" --study "$OUT/study.json" --frames 21 --render
+```
+
+Use an authorized local clip. Center the window in seconds on one event, with stable outgoing and incoming frames. The limit is four seconds or 480 frames. The analyzer compares nine fixed areas against both endpoints and estimates their first persistent changes. It reports the origin in seconds and zero-based first and last frame offsets. Cell delays are relative to the first crossing, in row-major order.
+
+Inspect the window before adapting. A pan can mimic a wipe and weak differences can hide a cell. Only the grid classification drives a new build. Cut, gradual, mixed and uncertain are observations for review. Choose duration separately. The new wipe rescales the delays into the requested frame count, keeping simultaneous cells together. It reuses timing only.
+
+### 2. Pick an effect and check repetition
+
+```sh
+./cinegabai fx select grid tides ember --recent clean split clean
+./cinegabai fx select grid tides ember --history "$OUT/approved.json"
+```
+
+Supply a shortlist in editorial order. History is an array of approved cues such as `[{"start":12,"effect":"grid"},{"start":75,"effect":"tides"}]`. Use record frames on one timeline. The selector orders that history, appends any recent keys and looks at the last six. It excludes the immediately preceding effect family and keys used at least twice. Clean is always the fallback.
+
+Explicit choices from `./cinegabai PROJECT choice transition grid split` use the existing local preference journal. Record only the user's actual decision. A net margin of at least two across projects can influence ranking. A project can revise its own vote. No automatic review writes preferences. Use --home for an isolated test journal.
+
+### 3. Render the two Metal transitions
+
+Build `tides` for a wave front or `ember` for an expanding warm edge. Use the same two-plate mix command as grid. HyperFrames renders the eased progress signal. The local Metal kernel turns that signal into a spatial matte, so the alpha file alone is only a timing preview. Use matching frame rates and real handles. Check building edges and faces on both sides of the cut.
+
+### 4. Protect people
+
+```sh
+./cinegabai fx overlay "$AMBER" "$A" "$OUT/protected.mov" --cue 22 --protect
+```
+
+Vision segments people on the underlying shot. A three-frame union and feather protect the silhouette. The reported area range is a coverage check. Very small or near-full masks stop the export. Watch the complete result for flicker, halos, partial misses and trailing edges. This path covers people on overlays only. Animals and other protected objects still require manual review.
+
+### 5. Draw an animated route
+
+```sh
+./cinegabai fx build route "$OUT/cache" --frames 81 --render \
+  --point .14 .53 --point .29 .54 --point .40 .75 --point .58 .62 --point .72 .49
+./cinegabai fx overlay "$ROUTE" "$A" "$OUT/journey.mov" --cue 49 --map "$CHART"
+```
+
+Use the returned build folder as ROUTE. Supply two to eight distinct normalized x/y pairs measured from top left, inset by at least six percent. An optional local map image fades behind the animated line and stretches to the active picture. Match its aspect ratio and verify each point. Without a map, use the graphic only as a schematic. No GPS or map service is queried.
+
+### 6. Make a moving memory collage
+
+```sh
+./cinegabai fx build album "$OUT/cache" --frames 81 --render
+./cinegabai fx overlay "$ALBUM" "$A" "$OUT/memories.mov" --cue 49 \
+  --memories "$FIRST" "$SECOND" "$THIRD"
+```
+
+Use the returned folder as ALBUM. Align all three moving sources to the plate clock and extend them through the full cue. Check the center crops before showing anyone's face. The side cards arrive at different times and hold together over a dimmed background.
+
+### P1 local benchmark
+
+The silent 468-frame comparison used private travel edits at 1280 × 720, 30 fps. The four equal-length transition tests shared a day-to-night shot pair. A second comparison used the same flare with and without person protection. The final two examples used an illustrative route and a moving triptych. An external storage interruption prevented live Resolve verification. These are local ProRes and HyperFrames results.
+
+| Measure | Result |
+|---|---|
+| Largest frame step, 320-pixel proxy | Clean 87.11, original grid 12.61, studied grid 11.09, tides 16.83, ember 25.10 |
+| Visual range | All six pairs of transition windows differed by 8.33–17.75 mean absolute RGB levels across 21 frames |
+| Mean change inside one fixed face region | 7.05 without protection and 1.18 with protection |
+| Outside cue windows | Largest frame mean deviation 1.28 out of 255 after local re-encoding |
+| Uncached HyperFrames build | Original grid 4.14 s, studied grid 3.10 s, tides 2.69 s, ember 2.67 s, route 4.18 s, album 4.07 s |
+| Additional local mix time | Original grid 0.42 s, studied grid 0.44 s, tides 1.81 s, ember 1.42 s, person protection 3.43 s, route 1.78 s, collage 2.47 s |
+| Handoff tokens | 536 for eight compact cue and review records, 5,112 with HTML included, using o200k_base |
+
+Times are single runs, include validation in builds, and vary with caching. The first shader mix took 5.78 s before warm-up. Route and collage occupied 81 frames each. Other windows occupied 21. Token counts exclude media, code, conversation and tool calls. Diversity measures visual difference. Editorial self-review favored the measured grid for its rhythm and the wave for keeping the skyline continuous. The checker favored clean on overlay shots because the graphics added motion. Use them only when they tell the viewer something.

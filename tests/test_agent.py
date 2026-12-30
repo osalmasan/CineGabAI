@@ -39,6 +39,10 @@ class AgentTest(unittest.TestCase):
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
         self.assertIn('cinematic-typography-director', self.r.next()['skills'])
 
+    def test_memory_collage(self):
+        self.r.start('Create a memory collage and animated route','plan')
+        self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
+
     def test_grid_transition(self):
         self.r.start('staggered grid transition','plan')
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])

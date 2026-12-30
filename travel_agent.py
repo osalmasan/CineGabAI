@@ -150,7 +150,7 @@ class Run:
             roles += ' cinematic-reference-scout'
         if s['phase']=='brief' and re.search(r'\b(typography|typefaces?|fonts?|titles?|lettering)\b',s['brief'],re.I):
             roles += ' cinematic-typography-director'
-        if s['phase']=='brief' and re.search(r'\b(hyperframes|(?:tile|grid) (?:wipes?|transitions?)|film burns?|light leaks?)\b',s['brief'],re.I):
+        if s['phase']=='brief' and re.search(r'\b(hyperframes|(?:tile|grid) (?:wipes?|transitions?)|film burns?|light leaks?|memory collages?|animated (?:routes?|maps?)|procedural shaders?|subject masks?|transition preferences?|effect repetition)\b',s['brief'],re.I):
             roles += ' cinematic-hyperframes'
         return dict(s, skills=roles.split(), goal=goal, taste=[] if s['phase']=='review' else self.taste(),
                     learned=[] if s['phase']=='review' else self.learned(),
