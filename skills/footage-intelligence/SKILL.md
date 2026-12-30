@@ -1,9 +1,17 @@
 ---
 name: footage-intelligence
-description: Use when logging travel rushes, identifying selects, or locating useful moments and original audio in unorganized footage.
+description: Use when finding B-roll, recommending cutaways, logging travel rushes, identifying selects, or locating useful moments and original audio in unorganized footage.
 ---
 
 # Build a shot ledger
+
+Default to [shot nomination](../../docs/broll.md#nominate-shots) for sequence work. Refresh the scoped timeline snapshot and review the proposed ranges and missing roles. Do not change the working cut or cast votes during tests.
+
+For B-roll requests use the [local finder](../../docs/broll.md) from the CineGabAI checkout. Reuse the private index, query the requested action, place and shot size, and check actual sample evidence. For an existing edit use a scoped context snapshot at the requested frame. Show ranked source ranges and review original frames. Hand authorized auditions to resolve-timeline-editor. Record only explicit keep, reject or retained choices in the local library, never infer votes from a test.
+
+For a [library survey](../../docs/broll.md#survey-a-large-library), reuse the approved timed preview inventory. Search with find --survey for broad leads, then check the proposed range on the original. Report clip coverage and range checks separately.
+
+For actions and emotional beats use [local action search](../../docs/broll.md#find-actions-and-visible-reactions). Start with cached evidence. If needed, shortlist by subject and run proof --ai on a small batch with the installed offline model. Keep the same range length when searching. Report observed expression cues, separate interpretation and verify the action against the moving original before selecting. Never infer feelings from a face or create preference votes from predictions.
 
 For Resolve, [filter bins locally](../cinematic-travel-director/scripts/discovery.md) before reading clips. For filesystem rushes, inventory authorized roots recursively. Use relative path plus media ID to disambiguate repeated camera names. Track total, inspected, duplicate, offline and unsupported counts. Check duration, timecode, orientation, nominal and actual cadence, audio channels and camera metadata. Use Resolve IntelliSearch to shortlist, then inspect candidates and overlooked bins.
 

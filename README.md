@@ -16,6 +16,8 @@
 
 > Study the lettering in my two reference clips. Show me a gold serif, a split bold title and a staggered italic pairing. Keep the original edit untouched.
 
+**[Nominate shots for a sequence](docs/broll.md#nominate-shots)**. Link a private footage library, rank cutaways against the brief, check coverage gaps and audition checked ranges in a new Resolve project. Explicit choices guide the next shortlist.
+
 ## Learn from an edit you love
 
 **[Cut around the action](docs/scout.md#cut-around-the-action)**. Try `--temporal` in a second director draft to give gestures room to finish, connect recurring subjects and look for a pause after movement. Optional local feedback lets you carry blind preferences into future drafts.
