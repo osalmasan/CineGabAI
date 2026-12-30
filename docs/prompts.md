@@ -64,6 +64,8 @@ Return to [setup and verification](../README.md) or see the [role handoffs](../s
 
 ## Study an editing reference
 
+> CineGabAI, use [Reference Scout](scout.md) on these links. Check the cue in each player, distinguish metadata from what you saw, and propose three ideas using the clips in my selects folder. Do not edit the project.
+
 > CineGabAI, save this Reel as a private reference. Tell me what you can actually see. Use my authorized local copy to check the transition around six seconds. Compare the closest match and three diverse wide pairs from my selects. Show the timing and explain when a clean cut works better. Leave Resolve untouched.
 
 [Reference commands and evidence limits](../skills/cinematic-travel-director/scripts/reference.md)

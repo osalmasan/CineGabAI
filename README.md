@@ -4,11 +4,13 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.1.0** · **16 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.2.0** · **17 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
 ## Learn from an edit you love
+
+**New in v1.2.0** · [Reference Scout](docs/scout.md) remembers social video cues, guides a browser-capable agent through visible playback and suggests shot pairs from your footage. Public metadata and visual observations are labeled separately. [Setup and benchmark](docs/scout.md#field-test)
 
 > CineGabAI, study the transition at 0:06 in my local reference. Show me the frames, then find three different pairs in my travel folder. Explain which one deserves the effect. Keep this analysis only.
 
@@ -53,7 +55,7 @@ cd "$HOME/CineGabAI"
 
 **Want to try it first?** Choose **7 · Local only**, decline downloads and live access, then choose the guided project. Press Enter at the footage prompt to use the sample. Or run `./cinegabai demo` directly with Python 3.12.
 
-The wizard checks all 16 roles, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
+The wizard checks all 17 skills, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
 
 ## Choose your client
 

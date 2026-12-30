@@ -131,7 +131,7 @@ python3.12 tests/check.py skills media
 node tests/bridge.mjs
 ```
 
-Expect 16 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
+Expect 17 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
 
 **Tested scope.** On macOS, Codex CLI 0.157.0 loaded all 16 skills from a clean public clone. Resolve Studio 21.2.1 returned matching timeline snapshots through MCP. This checks read access only. The Claude Desktop JSON example was tested by launching its command directly. Claude Desktop, Cursor and VS Code chats were not tested.
 
@@ -212,5 +212,7 @@ The [music supervisor](../skills/music-supervisor/SKILL.md) spots an authorized 
 > $cinematic-composer Write a new dream-pop cue over my locked cut. Leave the laugh exposed and return with a wider arrangement.
 
 ## Reference analysis
+
+For v1.2.0, rerun the installer to link the additional [Reference Scout](scout.md) skill. Restart your client and check with `./cinegabai doctor --client codex` for Codex. For Claude Desktop or other manual workflows include the scout skill when sharing a link. Browser access depends on the client.
 
 Enable the optional media analysis packages in `./install.sh`, then run `./cinegabai ref --help`. The same commands work from a terminal for any client. If a client cannot run shell commands, share only the relevant result. [Set a private library and test your first reference](../skills/cinematic-travel-director/scripts/reference.md).
