@@ -340,6 +340,12 @@ def install():
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ['sound']:
+        home = Path(os.getenv('CINEGABAI_AUDIO_HOME', Path.home()/'.local/share/cinegabai-audio/current'))
+        py = home/'.venv/bin/python'
+        if not py.exists():
+            sys.exit('Set up the optional local sound tools first. See docs/library-sfx.md')
+        os.execv(py, [str(py), '-B', str(ROOT/'sound_layer.py'), *sys.argv[2:]])
     titles = sys.argv[1:2]==['type'] and (len(sys.argv)==2 or sys.argv[2] in
             {'fonts','plan','study','check','--help','-h'})
     effects = sys.argv[1:2]==['fx'] and (len(sys.argv)==2 or sys.argv[2] in
@@ -362,6 +368,7 @@ def main():
     check = commands.add_parser('doctor',help='Check installation and optional live connection')
     check.add_argument('--live',action='store_true')
     check.add_argument('--client', choices=('codex','claude','cursor'),default='local')
+    commands.add_parser('sound',help='Check local libraries, spot cues and review SFX')
     commands.add_parser('fx',help='Build HyperFrames masks, mix transitions and check cuts')
     commands.add_parser('type',help='Study typography, plan Text+ titles and check proofs')
     commands.add_parser('ref',help='Reference scout, local library and shot matching')
