@@ -80,3 +80,84 @@ class Typography(unittest.TestCase):
         video[31:, 80:90, 120:200] = 255
         self.assertEqual(ty.bright_onset(video, [0.3, 0.4, 0.7, 0.6]), 31)
         self.assertIsNone(ty.bright_onset(video, [0, 0, 0.1, 0.1]))
+
+    def test_film_harmony(self):
+        frames = np.full((90, 90, 160, 3), 24, dtype=np.uint8)
+        measure = lambda family, face, text: sum(1 if c == "W" else 0.45 for c in text)
+
+        def make(role, text="Hong Kong", mood="nostalgic", previous=None):
+            return ty.direct(
+                frames,
+                30,
+                text,
+                "NOVEMBER 2026",
+                [],
+                role,
+                mood,
+                previous,
+                [],
+                None,
+                measure,
+            )
+
+        first = make("opening")
+        next_title = make("chapter", "Taipei", None, first)
+        self.assertEqual(first["system"], next_title["system"])
+        self.assertLess(next_title["size"], first["size"])
+        self.assertGreaterEqual(first["size"], first["detail_size"] * 2)
+        self.assertEqual(first["ink"], next_title["ink"])
+        self.assertNotIn("SecondWord", ty.setting(first))
+        self.assertIn(first["secondary"], ty.setting(next_title))
+        self.assertNotEqual(first["font"], make("opening", mood="energetic")["font"])
+        with self.assertRaises(ValueError):
+            make("chapter", mood="energetic", previous=first)
+        with self.assertRaises(ValueError):
+            make("opening", "W" * 50)
+        frames[::2] = 255
+        with self.assertRaises(ValueError):
+            make("opening")
+
+    def test_harmony_protects_subject(self):
+        frames = np.zeros((120, 90, 160, 3), dtype=np.uint8)
+        frames[:, :, 80:] = 250
+        p = ty.direct(
+            frames,
+            30,
+            "Oslo",
+            "",
+            [],
+            "location",
+            "quiet",
+            None,
+            [[0, 0, 0.5, 1]],
+            None,
+            lambda *args: 2,
+        )
+        self.assertGreaterEqual(p["box"][0], 0.5)
+        self.assertEqual(p["ink"], p["system"]["dark"])
+        self.assertTrue(p["why"])
+
+    def test_letterbox_and_motion(self):
+        frames = np.full((100, 90, 160, 3), 35, dtype=np.uint8)
+        frames[:, :12] = frames[:, -12:] = 0
+
+        def build(box=None):
+            return ty.direct(
+                frames,
+                30,
+                "Tokyo",
+                "MAY",
+                [10],
+                "opening",
+                "energetic",
+                None,
+                [],
+                box,
+                lambda *args: 2,
+            )
+
+        with self.assertRaises(ValueError):
+            build([0.1, 0.5, 0.9, 0.86])
+        self.assertEqual(build()["motion"], "punch")
+        frames[::2, 12:-12] = 100
+        self.assertEqual(build()["motion"], "fade")

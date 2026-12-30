@@ -37,7 +37,7 @@ EFFECTS = [
 ]
 
 
-def fonts():
+def fonts(faces=None):
     found = {}
     for folder in [
         Path("/System/Library/Fonts"),
@@ -52,8 +52,231 @@ def fonts():
                     family, face = ImageFont.truetype(str(p), 24, index=i).getname()
                 except (ValueError, OSError):
                     break
+                if faces is not None:
+                    faces.setdefault((family, face), (p, i))
                 found.setdefault(family, set()).add(face)
     return found
+
+
+# One hierarchy per film. The two inks are positive and reverse versions of it.
+DIRECTIONS = {
+    "nostalgic": (
+        "Baskerville",
+        "Regular",
+        "Avenir Next",
+        "FFE6B1",
+        "241B16",
+        "A warm serif carries the memory. A plain sans keeps dates factual.",
+    ),
+    "quiet": (
+        "Avenir Next",
+        "Regular",
+        "Avenir Next",
+        "F7F5ED",
+        "171C21",
+        "One family keeps attention on the scene. Scale separates the two voices.",
+    ),
+    "energetic": (
+        "Helvetica Neue",
+        "Bold",
+        "Helvetica Neue",
+        "FFF2D8",
+        "1B1918",
+        "Bold compact type holds the beat. Keep the supporting line lighter.",
+    ),
+    "editorial": (
+        "Didot",
+        "Bold",
+        "Helvetica Neue",
+        "FFF8EB",
+        "201920",
+        "Display strokes mark the chapter. Plain supporting text remains legible at small sizes.",
+    ),
+    "documentary": (
+        "Helvetica Neue",
+        "Medium",
+        "Helvetica Neue",
+        "F5F6F5",
+        "13191B",
+        "Neutral lettering and a stable baseline prioritize place and date.",
+    ),
+}
+ROLES = {"opening": 0.115, "chapter": 0.089, "location": 0.064, "closing": 0.081}
+
+
+def font_measure():
+    faces = {}
+    fonts(faces)
+
+    def width(family, face, text):
+        if (family, face) not in faces:
+            raise ValueError(
+                f"Missing {family} {face}. Review the pairing for the whole film."
+            )
+        path, index = faces[family, face]
+        font = ImageFont.truetype(str(path), 128, index=index)
+        left, _, right, _ = font.getbbox(text)
+        return max(font.getlength(text), right - left) / 128
+
+    return width
+
+
+def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, measure):
+    if previous is not None:
+        prior = previous.get("system", {})
+        if mood and mood != prior.get("mood"):
+            raise ValueError(
+                "Conflicting direction. Reuse the approved film system or develop an explicit alternative."
+            )
+        mood = prior.get("mood")
+    if mood not in DIRECTIONS:
+        raise ValueError(
+            "Choose a film mood from the brief or pass an approved auto plan with --follow."
+        )
+    family, face, second, light, dark, reason = DIRECTIONS[mood]
+    system = {
+        "mood": mood,
+        "font": family,
+        "face": face,
+        "secondary": second,
+        "light": light,
+        "dark": dark,
+    }
+    if previous is not None and prior != system:
+        raise ValueError(
+            "Film system mismatch. Review the approved pairing before continuing."
+        )
+    if any(not (0 <= x < r <= 1 and 0 <= y < b <= 1) for x, y, r, b in avoid):
+        raise ValueError("Invalid protected region")
+    # Keep place names intact. Fit actual glyph advances and reserve room for side bearings.
+    tracking = 1.055 if title.isupper() and mood != "energetic" else 1
+    detail_tracking = 1.12 if detail.isupper() else 1
+
+    def units(f, s, text, spacing):
+        return measure(f, s, text) + max(0, len(text) - 1) * (spacing - 1)
+
+    width = units(family, face, title, tracking)
+    small = units(second, "Regular", detail, detail_tracking) if detail else 0
+    h, w = frames.shape[1:3]
+    size = min(ROLES[role], 0.76 / max(width, 1))
+    detail_size = min(0.033, size * 0.46, 0.76 / max(small, 1))
+    if size < 0.053 or (detail and detail_size < 0.026):
+        raise ValueError(
+            "Copy breaks the reading hierarchy. Shorten it or give it a separate card."
+        )
+    span = max(size * width, detail_size * small) + 0.045
+    offset = (0.4 * size + 0.48 * detail_size + 0.006) * w / h
+    half = (
+        max(0.61 * size * w / h, offset + 0.5 * detail_size * w / h if detail else 0)
+        + 0.012
+    )
+
+    def luminance(rgb):
+        v = np.asarray(rgb, dtype=np.float32) / 255
+        return np.where(
+            v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4
+        ) @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+
+    gray = luminance(frames)
+
+    # Only infer symmetric, persistent black borders. Keep a deliberately black card usable.
+    def border(axis):
+        active = np.flatnonzero(frames.max(axis=axis) > 8)
+        if not len(active):
+            return 0
+        length = h if axis[1] == 2 else w
+        return min(active[0], length - 1 - active[-1]) / length
+
+    top = border((0, 2, 3))
+    left = border((0, 1, 3))
+    positions = []
+    if box:
+        x, y, r, b = box
+        if not (0 <= x < r <= 1 and 0 <= y < b <= 1):
+            raise ValueError("Invalid title box")
+        positions = [((x + r) / 2, (y + b) / 2)]
+    else:
+        for cy in (0.5, top + 0.08 + half, 0.92 - top - half):
+            for cx in (0.5, left + 0.08 + span / 2, 0.92 - left - span / 2):
+                positions.append((cx, cy))
+    candidates = []
+    for cx, cy in positions:
+        x, y, r, b = cx - span / 2, cy - half, cx + span / 2, cy + half
+        if min(x - left, y - top, 1 - r - left, 1 - b - top) < 0.065 or any(
+            x < R and r > L and y < B and b > T for L, T, R, B in avoid
+        ):
+            continue
+        patch = gray[
+            :, int(y * h) : int(np.ceil(b * h)), int(x * w) : int(np.ceil(r * w))
+        ]
+        low, high = np.percentile(patch, [10, 90], axis=(1, 2))
+        texture = float(np.mean(high - low))
+        movement = float(np.mean(abs(np.diff(patch, axis=0)))) if len(patch) > 1 else 0
+        for ink in (light, dark):
+            value = float(luminance(list(bytes.fromhex(ink))))
+            contrast = float(
+                np.min(
+                    np.maximum(
+                        (value + 0.05) / (high + 0.05), (low + 0.05) / (value + 0.05)
+                    )
+                )
+            )
+            if contrast < 4.5:
+                continue
+            drift = 0
+            if previous and previous.get("role") == role:
+                px, py, pr, pb = previous["box"]
+                drift = abs(cx - (px + pr) / 2) + abs(cy - (py + pb) / 2)
+            cost = texture + movement * 2 + drift * 0.3 + abs(cx - 0.5) * 0.12
+            if role in ("opening", "closing"):
+                cost += abs(cy - 0.5) * 0.25
+            if role == "location":
+                cost += abs(cy - 0.7) * 0.15
+            if previous and ink != previous["ink"]:
+                cost += 0.15
+            candidates.append((cost, [x, y, r, b], ink, contrast, movement))
+    if not candidates:
+        raise ValueError(
+            "No safe, consistently readable placement. Retitle a quieter shot or leave this one clean."
+        )
+    _, bounds, ink, contrast, movement = min(candidates, key=lambda v: v[0])
+    punch = (
+        mood == "energetic"
+        and role in ("opening", "chapter")
+        and movement < 0.035
+        and bool(cues)
+    )
+    p = plan(
+        "swiss" if punch else "minimal", title, detail, cues, len(frames), fps, bounds
+    )
+    if punch and p["keys"][0] not in cues:
+        p = plan("minimal", title, detail, cues, len(frames), fps, bounds)
+    p.update(
+        style="auto",
+        system=system,
+        role=role,
+        font=family,
+        face=face,
+        secondary=second,
+        size=size,
+        detail_size=detail_size,
+        tracking=tracking,
+        detail_tracking=detail_tracking,
+        ink=ink,
+        caption_offset=-offset,
+        contrast_estimate=round(contrast, 2),
+        why=[
+            reason,
+            f"{role.capitalize()} scale. Keep the phrase together on one axis.",
+            f"Estimated worst frame contrast {contrast:.1f}. "
+            + (
+                "Accent on an available cue."
+                if p["motion"] == "punch"
+                else "Use a fade to avoid competing with the picture."
+            ),
+        ],
+    )
+    return p
 
 
 def attacks(wave, rate, fps):
@@ -116,12 +339,13 @@ def plan(style, title, detail, cues, count, fps, box):
             default=max(lo, min(hi, target)),
         )
 
-    if count < hold + 2 * ramp + 1:
+    required = hold + 8 + 2 * ramp
+    if count < required + 1:
         raise ValueError("Extend shot for reading time")
-    start = cue(round(0.34 * fps), 1, min(round(0.85 * fps), count - hold - 2 * ramp))
+    start = cue(round(0.34 * fps), 1, min(round(0.85 * fps), count - required))
     end = cue(
         count - round(0.35 * fps),
-        max(count - round(0.95 * fps), start + hold + 2 * ramp),
+        max(count - round(0.95 * fps), start + required),
         count,
     )
     keys = [start, start + ramp, end - ramp, end]
@@ -261,7 +485,7 @@ def check(clean, title, window, p=None):
     for orig, frame in zip(clean[a:b], title[a:b]):
         mask = np.abs(frame.astype(float) - orig).max(2) > 32
         if p and p["detail"]:
-            offset = caption_offset(p["style"])
+            offset = p.get("caption_offset", caption_offset(p["style"]))
             row = round(((p["box"][1] + p["box"][3]) / 2 - offset) * len(mask))
             gaps.append(separated(mask, row, offset > 0))
         y, x = np.where(mask)
@@ -369,6 +593,8 @@ def setting(p):
             p["size"],
             (0.52 if split else 0.95) / max(1, len(word) * 0.59 * p["tracking"]),
         )
+        if layout == "auto":
+            size = p["size"]
         if j and layout == "dream":
             line(
                 "SecondWord",
@@ -400,16 +626,16 @@ def setting(p):
             Foreground=("SecondWord", "Output"),
             Blend={"expression": f"max(0,min(1,(time-{second})/{i - a}))"},
         )
-    detail_y = cy + caption_offset(layout)
+    detail_y = cy + p.get("caption_offset", caption_offset(layout))
     line(
         "Byline",
         p["detail"],
         "Poppins" if layout == "dream" else p["secondary"],
         "Medium" if layout in ("dream", "kinetic") else "Regular",
-        0.064 if layout == "analog" else 0.035,
+        p.get("detail_size", 0.064 if layout == "analog" else 0.035),
         cx,
         detail_y,
-        1 if layout == "analog" else 1.17,
+        p.get("detail_tracking", 1 if layout == "analog" else 1.17),
     )
     node(
         "TypeBoth",
@@ -451,7 +677,10 @@ def main():
     commands.add_parser("fonts")
     design = commands.add_parser("plan")
     design.add_argument("video", type=Path)
-    design.add_argument("style", choices=STYLES)
+    design.add_argument("style", choices=["auto", *STYLES])
+    design.add_argument("--role", choices=ROLES)
+    design.add_argument("--mood", choices=DIRECTIONS)
+    design.add_argument("--follow", type=Path)
     design.add_argument("title")
     design.add_argument("detail")
     design.add_argument("output", type=Path)
@@ -492,33 +721,53 @@ def main():
     h, w = frames.shape[1:3]
     if args.cmd == "plan":
         cues = args.cue if args.cue is not None else audio_cues(args.video, fps, first)
-        if args.box and args.avoid:
-            raise ValueError("Choose either manual placement or protected regions")
-        p = plan(
-            args.style,
-            args.title,
-            args.detail,
-            cues,
-            len(frames),
-            fps,
-            args.box or place(frames, args.avoid, args.style),
-        )
-        x, y, r, b = p["box"]
-        if not 0 <= x < r <= 1 or not 0 <= y < b <= 1:
-            raise ValueError("Invalid box")
-        region = frames[:, int(y * h) : int(b * h), int(x * w) : int(r * w)]
-        if not region.size:
-            raise ValueError("Crop too small")
-        if p["style"] == "journal" and region.mean() <= 142:
-            p["ink"] = "FFF4DB"
-        p["ink"] = (
-            ("510F0A" if args.style == "kinetic" else "1F1717")
-            if region.mean() > 142
-            else p["ink"]
-        )
-        available = fonts()
-        if not installed(args.style, p["font"], p["face"], p["secondary"]):
-            raise ValueError("Missing face. Run type fonts.")
+        if args.style == "auto":
+            if not args.role:
+                raise ValueError("Choose a title role with --role.")
+            prior = json.loads(args.follow.read_text()) if args.follow else None
+            p = direct(
+                frames,
+                fps,
+                args.title,
+                args.detail,
+                cues,
+                args.role,
+                args.mood,
+                prior,
+                args.avoid,
+                args.box,
+                font_measure(),
+            )
+        else:
+            if args.mood or args.follow or args.role:
+                raise ValueError("Use auto for film direction.")
+            if args.box and args.avoid:
+                raise ValueError("Choose either manual placement or protected regions")
+            p = plan(
+                args.style,
+                args.title,
+                args.detail,
+                cues,
+                len(frames),
+                fps,
+                args.box or place(frames, args.avoid, args.style),
+            )
+            x, y, r, b = p["box"]
+            if not 0 <= x < r <= 1 or not 0 <= y < b <= 1:
+                raise ValueError("Invalid box")
+            region = frames[:, int(y * h) : int(b * h), int(x * w) : int(r * w)]
+            if not region.size:
+                raise ValueError("Crop too small")
+            if p["style"] == "journal" and region.mean() <= 142:
+                p["ink"] = "FFF4DB"
+            p["ink"] = (
+                ("510F0A" if args.style == "kinetic" else "1F1717")
+                if region.mean() > 142
+                else p["ink"]
+            )
+            available = fonts()
+            if not installed(args.style, p["font"], p["face"], p["secondary"]):
+                raise ValueError("Missing face. Run type fonts.")
         folder = args.output
         folder.mkdir(parents=True, exist_ok=False, mode=0o700)
         (folder / "Title.setting").write_text(setting(p))
