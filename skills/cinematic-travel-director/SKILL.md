@@ -5,7 +5,7 @@ description: Use when directing travel films with CineGabAI, comparing treatment
 
 # CineGabAI
 
-Use cinematic-reference-scout for social links and [reference analysis](scripts/reference.md) for files.
+Use cinematic-typography-director for titles, cinematic-reference-scout for social links and [reference analysis](scripts/reference.md) for files.
 
 No agent branding. Preserve existing titles and credits.
 

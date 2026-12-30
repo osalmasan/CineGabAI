@@ -1,7 +1,7 @@
 from pathlib import Path
 import subprocess as sp, tempfile, json, sys
 root=Path(__file__).resolve().parents[1]/'skills'
-names='cinematic-travel-director travel-creative-director footage-intelligence cinematic-story-editor music-supervisor cinematic-composer rhythm-editor cinematic-sound-designer visual-continuity-director resolve-timeline-editor resolve-colorist cinematic-critic travel-motion-designer delivery-supervisor cinematic-effects-director cinematic-look-director cinematic-reference-scout'.split()
+names='cinematic-travel-director travel-creative-director footage-intelligence cinematic-story-editor music-supervisor cinematic-composer rhythm-editor cinematic-sound-designer visual-continuity-director resolve-timeline-editor resolve-colorist cinematic-critic travel-motion-designer delivery-supervisor cinematic-effects-director cinematic-look-director cinematic-reference-scout cinematic-typography-director'.split()
 def run(*args,ok=True):
     p=sp.run(args,capture_output=True,text=True)
     assert (p.returncode==0)==ok,(args,p.stdout,p.stderr)

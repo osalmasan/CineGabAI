@@ -35,8 +35,9 @@ class AgentTest(unittest.TestCase):
         self.assertNotIn('cinematic-reference-scout',self.r.next()['skills'])
 
     def test_review(self):
-        self.r.start('full https://youtu.be/abc12345678?t=26','edit')
+        self.r.start('cinematic typography https://youtu.be/abc12345678?t=26','edit')
         self.assertIn('cinematic-reference-scout',self.r.next()['skills'])
+        self.assertIn('cinematic-typography-director', self.r.next()['skills'])
         roles = set()
         for _ in range(30):
             q = self.r.next()
