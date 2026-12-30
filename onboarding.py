@@ -355,7 +355,7 @@ def main():
     effects = sys.argv[1:2]==['fx'] and (len(sys.argv)==2 or sys.argv[2] in
             {'list','study','select','build','mix','overlay','check','--help','-h'})
     if effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
-            {'scout','add','show','list','match','--library','--help','-h'}):
+            {'learn','scout','add','show','list','match','--library','--help','-h'}):
         if not shutil.which('uv'):
             sys.exit('Install uv and enable offline analysis with ./install.sh')
         cmd = analysis_cmd()[:-2]

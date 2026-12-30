@@ -145,6 +145,7 @@ class Run:
                                    + ' … read complete evidence in journal before proceeding')
         roles, goal = PHASES.get(s['phase'], ('','Stop and report.'))
         if s['phase']=='brief' and re.search(
+                r'\b(?:visual learning|learn from (?:this |the )?reference|reference (?:video|clip|edit)|reuse learned transitions?)\b|'
                 r'https://(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|instagram\.com|tiktok\.com)/',
                 s['brief'], re.I):
             roles += ' cinematic-reference-scout'

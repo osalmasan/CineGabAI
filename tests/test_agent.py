@@ -43,6 +43,10 @@ class AgentTest(unittest.TestCase):
         self.r.start('Create a memory collage and animated route','plan')
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
 
+    def test_local_learning(self):
+        self.r.start("Learn from this reference clip", "plan")
+        self.assertIn("cinematic-reference-scout",self.r.next()["skills"])
+
     def test_grid_transition(self):
         self.r.start('staggered grid transition','plan')
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])

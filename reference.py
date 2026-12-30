@@ -299,11 +299,18 @@ def match(data, at, paths, lib, top, shape=None, diverse=False):
     if not before or not after:
         raise ValueError("Reference needs visible frames on both sides")
     targets = np.array([before[-1], after[0]])
-    sides = [[], []]
-    seen = {data["id"]}
     margin = max(0.25, event.get("settled_at", event["until"]) - event["seconds"])
-    for path in paths:
-        clip = index(lib, path)
+    clips = ((path, index(lib, path)) for path in paths)
+    pairs = rank_pairs(targets, clips, {data["id"]}, margin, top, shape, diverse)
+    if not pairs:
+        raise ValueError("Need two distinct usable clips with sufficient handles")
+    return pairs
+
+
+def rank_pairs(targets, clips, excluded, margin, top, shape, diverse):
+    sides = [[], []]
+    seen = set(excluded)
+    for path, clip in clips:
         if clip["id"] in seen or (shape and clip["shape"] != shape):
             continue
         seen.add(clip["id"])
@@ -341,8 +348,6 @@ def match(data, at, paths, lib, top, shape=None, diverse=False):
         for y in b
         if x["id"] != y["id"]
     ]
-    if not pairs:
-        raise ValueError("Need two distinct usable clips with sufficient handles")
     pairs.sort(key=lambda x: x["cost"])
     if not diverse:
         return pairs[:top]
@@ -418,6 +423,10 @@ def run(args):
             if check.returncode:
                 raise ValueError("Use a library outside Git or a Git-ignored directory")
             break
+    if args.action == "learn":
+        import visual_learning
+
+        return visual_learning.run(args, lib)
     if args.action == "scout":
         import scout
 
@@ -484,7 +493,10 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     import scout
 
+    import visual_learning
+
     scout.configure(commands)
+    visual_learning.configure(commands)
     add = commands.add_parser(
         "add", help="Analyze a local video or bookmark a social URL"
     )
