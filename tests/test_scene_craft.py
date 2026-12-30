@@ -31,7 +31,10 @@ class Craft(unittest.TestCase):
         self.assertEqual(craft.framing(frames, 0), "wide")
 
     def test_subject_without_scale_and_grounded_action(self):
-        self.assertEqual(qr.validate('["waterfall","people"]'), ["waterfall", "person"])
+        self.assertEqual(
+            qr.validate('["waterfall","people"]', advanced=True),
+            ["waterfall", "person"],
+        )
         a = shot("wide", "street", "city", 50)
         self.assertNotIn("cooking", craft.ground(a, {"person", "cooking"}))
         self.assertIn("cooking", craft.ground(a, {"food", "cooking"}))
@@ -54,4 +57,20 @@ class Craft(unittest.TestCase):
         b = shot("medium", "waterfall", "nature", 120)
         self.assertGreater(
             craft.join(a, b), craft.join(a, shot("wide", "waterfall", "nature", 120))
+        )
+
+    def test_standard_and_experimental_observations_do_not_mix(self):
+        with self.assertRaises(ValueError):
+            qr.validate('["person"]')
+        self.assertEqual(qr.validate('["person","wide"]'), ["person", "wide"])
+        self.assertEqual(qr.validate('["person","wide"]', advanced=True), ["person"])
+
+    def test_new_direction_is_opt_in(self):
+        import inspect
+
+        import scene_director
+
+        self.assertIs(
+            inspect.signature(scene_director.plan).parameters["craft_mode"].default,
+            False,
         )

@@ -21,7 +21,9 @@ class Observations(unittest.TestCase):
         self.good = json.dumps(["train", "person", "walking", "wide"])
 
     def observe(self, notes=None):
-        return qr.observe(self.lib, [self.row], [self.frames], notes or {})
+        return qr.observe(
+            self.lib, [self.row], [self.frames], notes or {}, advanced=True
+        )
 
     def test_visual_only_and_cache(self):
         with patch.object(qr, "infer", return_value=([self.good], {})) as call:

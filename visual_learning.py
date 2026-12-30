@@ -569,6 +569,11 @@ def configure(commands):
         help="Compare local Vision features across moments",
     )
     cmd.add_argument(
+        "--craft",
+        action="store_true",
+        help="Try measured composition and narrative progression with the director",
+    )
+    cmd.add_argument(
         "--qwen",
         action="store_true",
         help="Use local Qwen3-VL only to label visible subjects, actions and framing",
@@ -595,6 +600,9 @@ def run(args, lib):
     semantic = getattr(args, "visual_reasoning", False)
     motion = getattr(args, "motion_critique", False)
     qwen = getattr(args, "qwen", False)
+    craft_mode = getattr(args, "craft", False)
+    if craft_mode and not director:
+        raise ValueError("--craft requires --director")
     if qwen and not director:
         raise ValueError("--qwen requires --director")
     if (semantic or motion) and not director:
@@ -659,6 +667,7 @@ def run(args, lib):
                 "semantic": semantic,
                 "motion": motion,
                 "qwen": qwen,
+                "craft_mode": craft_mode,
                 "take": take,
             }
         else:

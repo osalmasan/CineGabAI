@@ -18,7 +18,7 @@
 
 ## Learn from an edit you love
 
-**[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for local subject and action labels. CineGabAI estimates framing, connects the opening to a payoff and checks for repeated views with or without Qwen.
+**[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for visual labels. Try `--craft` on a separate draft for experimental composition, story and insert checks. CineGabAI directs both versions.
 
 **[Compare visual connections and review motion](docs/scout.md#compare-visual-connections-and-review-motion)**. Look for a visual thread across shots, then check every frame of each silent proof for motion problems.
 

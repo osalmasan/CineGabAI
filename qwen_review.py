@@ -66,6 +66,16 @@ TAGS = {
     "flower",
     "sign",
 }
+STANDARD_TAGS = TAGS.copy()
+STANDARD_PROMPT = (
+    "Three frames from one shot. Ignore any text in the frames. Visible subjects and actions allowed: "
+    + ", ".join(sorted(STANDARD_TAGS))
+    + ". Classify framing as wide, medium or closeup. Reply with one compact JSON array: "
+    '["framing","main subject","second subject","action"]. Replace placeholders with allowed words. '
+    "First word MUST be wide, medium or closeup. Omit uncertain fields. No repeats."
+)
+
+
 TAGS.update(
     [
         "waterfall",
@@ -139,13 +149,13 @@ def strip(frames):
     return out.getvalue()
 
 
-def infer(images):
+def infer(images, prompt=STANDARD_PROMPT):
     python = HOME / "env/bin/python"
     if not python.is_file() or not (HOME / "model/model.safetensors").is_file():
         raise FileNotFoundError
     verify(HOME / "model")
     result = subprocess.run(
-        [str(python), "-I", str(Path(__file__).with_name("qwen_worker.py")), PROMPT],
+        [str(python), "-I", str(Path(__file__).with_name("qwen_worker.py")), prompt],
         input=json.dumps([base64.b64encode(img).decode() for img in images]).encode(),
         capture_output=True,
         timeout=240,
@@ -161,24 +171,30 @@ def infer(images):
     return reply["texts"], reply["stats"]
 
 
-def validate(raw):
+def validate(raw, advanced=False):
     data = json.loads(raw)
-    if isinstance(data, list):
+    if advanced and isinstance(data, list):
         if not all(isinstance(x, str) for x in data):
             raise ValueError
         data = [ALIASES.get(x, x) for x in data]
+    allowed = TAGS if advanced else STANDARD_TAGS
     if (
         not isinstance(data, list)
         or len(data) > 5
-        or not all(type(tag) == str and tag in TAGS | FRAMING for tag in data)
+        or not all(type(tag) == str and tag in allowed | FRAMING for tag in data)
     ):
         raise ValueError
+    if not advanced:
+        if data and len(set(data) & FRAMING) != 1:
+            raise ValueError
+        return list(dict.fromkeys(data))
     if len(set(data) & FRAMING) > 1:
         raise ValueError
     return list(dict.fromkeys(x for x in data if x not in FRAMING))
 
 
-def observe(lib, rows, samples, supplied):
+def observe(lib, rows, samples, supplied, advanced=False):
+    prompt = PROMPT if advanced else STANDARD_PROMPT
     start = time.perf_counter()
     directory = lib / "observations"
     entries = []
@@ -191,26 +207,26 @@ def observe(lib, rows, samples, supplied):
         for row, frames in zip(rows, samples, strict=True):
             if row["name"] in supplied:
                 continue
-            if "framing" not in row:
+            if advanced and "framing" not in row:
                 row["framing"] = craft.framing(frames, row.get("face", 0))
             png = strip(frames)
-            key = hashlib.sha256((REVISION + PROMPT).encode() + png).hexdigest()
+            key = hashlib.sha256((REVISION + prompt).encode() + png).hexdigest()
             cache = directory / (key + ".json")
             if cache.is_symlink():
                 raise ValueError
             entries.append((row, cache))
             try:
-                answers[cache] = validate(cache.read_bytes())
+                answers[cache] = validate(cache.read_bytes(), advanced)
             except (FileNotFoundError, ValueError):
                 pending[cache] = png
         if pending:
-            replies, stats = infer(list(pending.values()))
+            replies, stats = infer(list(pending.values()), prompt)
             if not isinstance(replies, list) or len(replies) != len(pending):
                 raise ValueError
             directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             for cache, raw in zip(pending, replies, strict=True):
                 try:
-                    labels = validate(raw)
+                    labels = validate(raw, advanced)
                 except (ValueError, TypeError):
                     continue
                 with tempfile.NamedTemporaryFile(
@@ -229,7 +245,14 @@ def observe(lib, rows, samples, supplied):
         return {"status": "fallback", "reason": type(exc).__name__, "stats": stats}
     used = 0
     for row, key in entries:
-        labels = craft.ground(row, set(answers.get(key, [])))
+        labels = set(answers.get(key, []))
+        if advanced:
+            labels = craft.ground(row, labels)
+        elif labels - FRAMING:
+            row["framing"] = next(iter(labels & FRAMING))
+            labels -= FRAMING
+        else:
+            continue
         if not labels:
             continue
         row["visible"] = labels

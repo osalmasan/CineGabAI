@@ -62,11 +62,17 @@ Verify an existing installation offline with `"$HOME/.local/share/cinegabai-mlx/
 
 Try asking “Use local Qwen to label my footage. Let CineGabAI build a discovery sequence around the train arriving, then check motion at the cuts.” Put facts you already know in shot notes. The director uses those notes in preference to automatic labels.
 
-Qwen receives three frames of one moment. It sees no filenames, notes, reference, creative brief or competing cuts. Each request starts fresh in a local worker. CineGabAI accepts only known subject and action labels, normalizes common synonyms and checks action suggestions against other cues. A label cannot establish identity, cause or emotion. Verify movement at playback speed.
+Qwen receives three frames of one moment. It sees no filenames, notes, reference, creative brief or competing cuts. Each request starts fresh in a local worker. Standard mode accepts known subject, action and framing labels. Qwen has no vote on edits. A label cannot establish identity, cause or emotion. Verify movement at playback speed.
 
-CineGabAI estimates framing independently with or without Qwen. It uses detected face area where available, then the spread of image contrast. Concentrated detail can be a sign or texture. A frame full of detail can read as wide. Treat these estimates as clues and check the selected shots. Flat or unclear images can return `unknown`.
+For a separate experimental draft, add `--craft` to `--director` and choose a new preview folder. Leave it off for standard edits. Compare the two at playback speed and reject any insert that interrupts the action. Add the same flag to both outline and take if using manual selection without Qwen.
 
-The director rewards a middle shot that connects the opening to a changed ending. For example, follow a market view with hands preparing food before revealing the dish. Between similar views, try an insert tied to the same subject. Keep a return when the new view changes the scale or adds information. The director still owns timing and technical review.
+```sh
+./cinegabai ref learn example.mp4 --story discovery --emotion wonder --director --qwen --craft --motion-critique --seconds 8 --clips selects/*.mp4 --preview "$HOME/Movies/craft-scene-01" --brief
+```
+
+With `--craft --qwen`, the observer uses an expanded subject vocabulary. CineGabAI normalizes synonyms, checks actions against context and ignores model framing suggestions. With `--craft`, CineGabAI estimates framing independently with or without Qwen. It uses detected face area where available, then the spread of image contrast. Concentrated detail can be a sign or texture. A frame full of detail can read as wide. Treat these estimates as clues and check the selected shots. Flat or unclear images can return `unknown`.
+
+The experimental director rewards a middle shot that connects the opening to a changed ending. For example, follow a market view with hands preparing food before revealing the dish. Between similar views, try an insert tied to the same subject. Keep a return when the new view changes the scale or adds information. The director still owns timing and technical review.
 
 Keep `--qwen` separate from `--outline` and `--take` to preserve manual choices. The brief reports `observed`, `cached`, `partial`, `skipped` or `fallback`. Omit `--brief` for coverage, worker statistics and accepted labels on selected shots. Invalid or missing observations leave the usual analysis in place. Validated labels are cached under `observations/` in the private reference library. Changing the pixels, prompt or model revision invalidates the corresponding entry. Older draft votes are never read.
 
