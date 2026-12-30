@@ -106,5 +106,8 @@ def packet(directory, brief):
         return dict(action='Reconnect the local library or refresh the edit snapshot')
     context = json.loads(Path(info['context']).read_text()) if info['context'] else None
     report = nominate(info['db'],info['brief'] or brief,context,**info.get('options',{}))
+    report['next_edit'] = ('Check purpose and five-shot coverage. Protect reactions, compare holds, '
+                           'inserts and replacements in Rule of Six order, review sound bridges '
+                           'and confirm visual callbacks before the default scene audition.')
     report['shortlist'] = [(r['role'],r['id']) for r in report.pop('rows')]
     return report

@@ -24,7 +24,7 @@ result = dict(project=project.GetUniqueId(),timeline=t.GetUniqueId(),frame=at,
               neighbors=[dict(path=p,offset=o,length=n) for d,p,o,n in sorted(near)[:6]])'''
 
 
-def audition_script(rows, name, original_id=None, timeline_id=None):
+def audition_script(rows, name, original_id=None, timeline_id=None, sound=None):
     """Create a separate project. Stop on an uncertain write, never retry appends."""
     from pathlib import Path
     from broll import stamp
@@ -77,5 +77,13 @@ for (path,frames,start,end),(role,uid) in zip(cuts,markers):
  proof.append([i.GetLeftOffset(),i.GetDuration(),cursor])
 assert len(draft.GetItemListInTrack("video",1))==len(cuts)
 assert not any(draft.GetItemListInTrack("audio",a) for a in range(1,draft.GetTrackCount("audio")+1))
+sound = {str(Path(sound).resolve()) if sound else None!r}
+if sound:
+ audio = pool.ImportMedia([sound])
+ assert audio and len(audio)==1 and audio[0].GetClipProperty("File Path")==sound
+ begin = draft.GetStartFrame()
+ added = pool.AppendToTimeline([dict(mediaPoolItem=audio[0],mediaType=2,trackIndex=1,
+                                     recordFrame=begin,startFrame=0,endFrame=cursor-begin)])
+ assert added and len(added)==1 and added[0].GetStart()==begin and added[0].GetEnd()==cursor
 assert draft.GetEndFrame()==cursor and pm.SaveProject()
 result = [lab.GetUniqueId(),draft.GetUniqueId(),proof]'''

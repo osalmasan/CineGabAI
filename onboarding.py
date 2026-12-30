@@ -355,7 +355,7 @@ def main():
     effects = sys.argv[1:2]==['fx'] and (len(sys.argv)==2 or sys.argv[2] in
             {'list','study','select','build','mix','overlay','check','--help','-h'})
     broll = sys.argv[1:2]==['broll']
-    if broll and sys.argv[3:4]!=['proof']:
+    if broll and sys.argv[3:4]!=['proof'] and '--sound' not in sys.argv:
         os.execv(sys.executable,[sys.executable,'-B',str(ROOT/'broll.py'),*sys.argv[2:]])
     if broll or effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
             {'learn','scout','add','show','list','match','--library','--help','-h'}):

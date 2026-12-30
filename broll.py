@@ -399,6 +399,10 @@ def main():
     draft.add_argument('rows',type=Path)
     draft.add_argument('name')
     draft.add_argument('ids',nargs='*')
+    draft.add_argument('--selects',action='store_true')
+    draft.add_argument('--notes',type=Path)
+    draft.add_argument('--report',type=Path)
+    draft.add_argument('--sound',type=Path)
     args = parser.parse_args()
     if args.cmd not in ('index','context') and not args.db.is_file():
         parser.error('Index this library first')
@@ -439,10 +443,25 @@ def main():
         result = proof(rows['rows'] if isinstance(rows,dict) else rows,args.sheet,args.db if args.ai else None)
     else:
         ctx = json.loads(args.context.read_text())
-        checked = {r['id']:r for r in json.loads(args.rows.read_text())}
+        rows = json.loads(args.rows.read_text())
+        checked = {r['id']:r for r in rows}
         from nomination import selects
-        ordered = [checked[i] for i in args.ids] if args.ids else selects(list(checked.values()))
-        print(audition_script(ordered,args.name,ctx['project'],ctx['timeline']))
+        from editorial import plan, mix
+        if args.ids or args.selects:
+            if args.notes or args.report or args.sound or (args.ids and args.selects):
+                parser.error('Use either a scene, explicit IDs or --selects')
+            ordered = [checked[i] for i in args.ids] if args.ids else selects(list(checked.values()))
+        else:
+            notes = json.loads(args.notes.read_text()) if args.notes else None
+            report = plan(rows,notes)
+            ordered = report['shots']
+        script = audition_script(ordered,args.name,ctx['project'],ctx['timeline'],args.sound)
+        if args.report:
+            with args.report.open('x') as f:
+                json.dump(report,f,indent=2)
+        if args.sound:
+            mix(report,args.sound)
+        print(script)
         return
     print(json.dumps(result,indent=2))
 
