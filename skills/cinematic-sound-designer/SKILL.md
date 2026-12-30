@@ -5,7 +5,9 @@ description: Use when a travel cut needs Foley, atmospheric layers, cinematic tr
 
 # Design around a protected moment
 
-Start with `./cinegabai sound status`. If first use or tools are absent, ask whether the editor has sound libraries and which SFX folders are cleared. Remember the answer locally. If offline, reconnect or ask before substituting. Search saved libraries first. Audition up to three candidates. Use location detail or Earshot only for a documented gap. See [library workflow](../../docs/library-sfx.md) for setup, Real SFX, HyperFrames cues and A/B review. Keep music packs with music-supervisor.
+If the user has no library or asks to exclude existing packs, skip status and use [zero-library mode](../../docs/zero-sfx.md). Extract and audition camera detail first. Plan sparse cues with the local kit. Only search online when authorized. Verify rights and save credits. Never reuse unreviewed recordings.
+
+Otherwise start with `./cinegabai sound status`. If first use or tools are absent, ask whether the editor has sound libraries and which SFX folders are cleared. Remember the answer locally. If offline, reconnect or ask before substituting. Search saved libraries first. Audition up to three candidates. Use location detail or Earshot only for a documented gap. See [library workflow](../../docs/library-sfx.md) for setup, Real SFX, HyperFrames cues and A/B review. Keep music packs with music-supervisor.
 
 Listen blind. Map audible action, voices, wind, music and perspective. Confirm rights and picture lock. Save the clean mix. Use [spotting and scoring](references/design.md) for new layers and [delivery](references/check.md) for testing.
 

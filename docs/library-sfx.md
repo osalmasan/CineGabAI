@@ -4,6 +4,8 @@ Start with the sound of the place. Ask once whether the editor already has a lib
 
 > Check my existing effects first. Let the crowd carry the market. Give the move into night one dry mechanical accent. Protect voices, show three candidates at most and leave silence if none fit. Keep my original mix.
 
+If the editor has no packs or requests an isolated test, use [zero-library mode](zero-sfx.md). It bypasses registered libraries and requires no Earshot installation.
+
 ## Optional free setup on macOS
 
 Use the normal CineGabAI setup plus Git, uv, Python 3.12 and FFmpeg. The existing local HyperFrames FFmpeg installation is also recognized. These commands install [Real SFX](https://github.com/Clipwing/skills/tree/edbefcbc3474869e6cc1e8a7ca583b0efd0dab7e/skills/real-sfx) and [Earshot](https://github.com/Leonxlnx/earshot/tree/613c86743cc912c1dbbbf7a8c54ac472184b5b05) outside the repository. Review both upstream licenses and model terms. Allow several GB for dependencies and models. Setup downloads public code and weights. Analysis runs offline. No keys, hosted inference or uploaded audio.

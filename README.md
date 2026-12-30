@@ -49,6 +49,8 @@ These are fictional shot notes. Try them with `./cinegabai demo`. No account, fo
 
 **Efficient on repeat edits.** In our [synthetic benchmark](docs/benchmark.md), retrieving ten annotated shots used 709 tokens instead of 6,371. Comparing two timeline changes after a baseline used 65 instead of 4,059. These measurements cover individual requests. Full-session usage varies.
 
+**No sound packs?** [Start with camera audio](docs/zero-sfx.md), use 12 built-in procedural effects and optionally discover credited recordings from Freesound and Wikimedia Commons.
+
 ## Getting started
 
 Use a Mac with [Git](https://git-scm.com/downloads/mac) and Python 3.12 or [uv](https://docs.astral.sh/uv/getting-started/installation/). If Git is missing, run `xcode-select --install` and finish Apple's setup first. With Homebrew installed, the wizard can offer to install uv. With uv it can offer to install Python 3.12.
