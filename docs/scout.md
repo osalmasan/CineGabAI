@@ -38,6 +38,8 @@ Pass `--brief` for a compact handoff. Keep the preview path with it. Omit this o
 
 ### Visual learning field test
 
+[Held-out blind A/B results](visual-blind-results.md) cover two new references and 48 travel clips. The detector recovered 14 of 22 events. The previous development comparison follows.
+
 A local development comparison used a cached grid tutorial excerpt, a social-video control and 32 seconds of a travel edit. Counted 17 cuts, two center openings, one grid and one column reveal. A correct detection needed the same type and onset within one frame. Two collage updates were negatives. Previous detection found 19 of 21 with two false positives. The new run found 21 of 21 with none. These examples informed tuning. They do not measure generalization. Two additional controlled transitions used held travel frames to validate a dissolve and a black dip separately.
 
 With five moving travel selects, the previous workflow transferred two of seven requested treatments. The extension transferred all seven across six ordered shot pairs. This measures creative range only. In a separate two-shot challenge the proposed grid split faces, and the review favored the cut. For the two directly comparable treatments, serialized JSON measured 585 tokens previously, 646 in full and 150 with `--brief`. Across seven new results the totals were 1,986 full and 553 brief using o200k_base. Counts exclude video, prompts and model reasoning.
