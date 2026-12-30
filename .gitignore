@@ -70,3 +70,11 @@ pair-*.json
 !/brand/png/*.png
 !/brand/artwork/blue-hour.png
 !/brand/CineGabAI.png
+
+# Internal evaluation and planning files
+/docs/*benchmark*
+/docs/*-scores.csv
+/docs/*-results.md
+/docs/*-protocol.md
+/docs/superpowers/
+/tests/*benchmark*.py
