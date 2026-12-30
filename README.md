@@ -18,7 +18,7 @@
 
 ## Learn from an edit you love
 
-[Reference Scout](docs/scout.md) remembers social video cues, guides a browser-capable agent through visible playback and suggests shot pairs from your footage. Public metadata and visual observations are labeled separately. [Setup and benchmark](docs/scout.md#field-test)
+[Reference Scout](docs/scout.md) remembers social video cues, guides a browser-capable agent through visible playback and suggests shot pairs from your footage. For permitted downloads, [sample eight seconds with yt-dlp](docs/scout.md#sample-a-video-with-yt-dlp) and inspect the cut frame by frame. [Setup and benchmark](docs/scout.md#field-test)
 
 > CineGabAI, study the transition at 0:06 in my local reference. Show me the frames, then find three different pairs in my travel folder. Explain which one deserves the effect. Keep this analysis only.
 
