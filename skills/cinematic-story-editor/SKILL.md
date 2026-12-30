@@ -5,6 +5,8 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
+For requested [local MLX review](../../docs/scout.md#choose-a-draft-with-local-qwen), use `--director --qwen` on automatic edits only. Report unstable choices or fallback. Verify the suggested link in playback.
+
 When the brief calls for visual associations, add [visual reasoning](../../docs/scout.md#compare-visual-connections-and-review-motion). Compare each proposed echo with the actual subjects. Reject attractive but unrelated inserts. Preserve the same option when rendering the selected direction.
 
 Before a timed assembly, [outline the story](../../docs/scout.md#outline-a-story-before-editing) with `--director --outline`. Name the opening question, visible change and closing image. Compare the proposed connections against the actual moments. Test whether removing an insert strengthens the action. Call out gaps and avoid invented intent. Preserve a requested direction with `--take` and the same inputs. If the user wants ideas only, stop before rendering.

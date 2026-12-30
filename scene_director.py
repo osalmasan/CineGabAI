@@ -639,7 +639,10 @@ def plan(
     construct=False,
     semantic=False,
     motion=False,
+    qwen=False,
 ):
+    if qwen and (outline or take is not None):
+        raise ValueError("--qwen is for automatic edits only, omit --outline and --take")
     if motion and outline:
         raise ValueError("Motion critique requires a render, omit --outline")
     construct = construct or outline or take is not None
@@ -708,16 +711,23 @@ def plan(
             raise ValueError("Choose a direction shown by --outline")
         # A chosen direction may be slipped but never replaced by a different story.
         choices = [choices[drafts[take - 1][0]]]
+    sources = {i: p for i, (p, c) in indexed.items()}
+    if qwen:
+        import qwen_review
+
+        choices, decision = qwen_review.review(lib, choices, sources, intent, emotion)
     if preview:
         preview.mkdir(mode=0o700, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         result = revise(
             preview or Path(tmp),
             choices,
-            {i: p for i, (p, c) in indexed.items()},
+            sources,
             semantic,
             motion,
         )
+    if qwen:
+        result["qwen"] = decision
     if not construct:
         result.pop("story", None)
     return dict(reference=item["id"], intent=intent, emotion=emotion, **result)
@@ -729,6 +739,8 @@ def brief(result):
     selected = result["selected"]
     chosen = result["passes"][selected - 1]
     extra = {}
+    if "qwen" in result:
+        extra["qwen"] = result["qwen"]["status"]
     if "motion" in chosen:
         extra["motion"] = chosen["motion"]["flags"]
     if "visual" in chosen:

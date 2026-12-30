@@ -569,6 +569,11 @@ def configure(commands):
         help="Compare local Vision features across moments",
     )
     cmd.add_argument(
+        "--qwen",
+        action="store_true",
+        help="Consult local Qwen3-VL via MLX for automatic draft selection",
+    )
+    cmd.add_argument(
         "--motion-critique",
         action="store_true",
         help="Review every rendered frame and join",
@@ -589,6 +594,9 @@ def run(args, lib):
     construct = getattr(args, "story_first", False)
     semantic = getattr(args, "visual_reasoning", False)
     motion = getattr(args, "motion_critique", False)
+    qwen = getattr(args, "qwen", False)
+    if qwen and not director:
+        raise ValueError("--qwen requires --director")
     if (semantic or motion) and not director:
         raise ValueError("Visual reasoning and motion critique require --director")
     if (outline or construct or take is not None) and not director:
@@ -650,6 +658,7 @@ def run(args, lib):
                 "construct": construct,
                 "semantic": semantic,
                 "motion": motion,
+                "qwen": qwen,
                 "take": take,
             }
         else:
