@@ -18,6 +18,8 @@
 
 **[Nominate shots for a sequence](docs/broll.md#nominate-shots)**. Link a private footage library, rank cutaways against the brief, check coverage gaps and audition checked ranges in a new Resolve project. Explicit choices guide the next shortlist.
 
+Use the [default scene pass](docs/broll.md#default-scene-pass) for checked shots. Give each insert a purpose, adapt five-shot coverage, protect emotional beats, compare holds, inserts and replacements in Rule of Six order, audition approved location sound and verify visual callbacks.
+
 ## Learn from an edit you love
 
 **[Cut around the action](docs/scout.md#cut-around-the-action)**. Try `--temporal` in a second director draft to give gestures room to finish, connect recurring subjects and look for a pause after movement. Optional local feedback lets you carry blind preferences into future drafts.

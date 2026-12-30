@@ -7,6 +7,8 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 Begin each sequence with [shot nominations](../../docs/broll.md#nominate-shots). Verify story relevance, action completion, geography, sound and emotional context. Revisit weak or missing coverage. Carry reviewed alternatives into the separate selects timeline before proposing final inserts.
 
+Use the [default scene pass](../../docs/broll.md#default-scene-pass) for checked shots. Give each insert a purpose, adapt five-shot coverage, protect emotional beats, compare holds, inserts and replacements in Rule of Six order, audition approved location sound and verify visual callbacks.
+
 For requested [local vision](../../docs/scout.md#label-footage-with-local-qwen), use `--director --qwen` on automatic edits. CineGabAI directs. For experiments, use `--craft-only` for one control or `--craft` for all. Verify framing, inserts and payoff against the standard cut.
 
 For action timing or a recurring subject, compare a [temporal draft](../../docs/scout.md#cut-around-the-action) with the standard cut. Check the buildup, peak and pause at speed. Use only supplied past votes for feedback. A repeated label cannot establish identity.
