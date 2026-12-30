@@ -15,6 +15,7 @@ import reference as ref
 import scene_craft as craft
 import scene_critic as critic
 import story_first
+import temporal_direction as td
 import visual_editor as editor
 import visual_learning as visual
 import visual_reasoning as vr
@@ -344,7 +345,9 @@ def role(s, slot, intent, emotion):
     return score, beat or "bridge"
 
 
-def search(rows, intent, emotion, events, total, beats, construct=False):
+def search(
+    rows, intent, emotion, events, total, beats, construct=False, preferences=None
+):
     edges = {}
 
     def edge(a, b):
@@ -410,6 +413,8 @@ def search(rows, intent, emotion, events, total, beats, construct=False):
                             bonus += vr.evaluate(seq + [s])[0]
                         if "progression" in s.get("craft_features", ()):
                             bonus += craft.progress(seq + [s])
+                        if preferences is not None:
+                            bonus += td.score(seq + [s], emotion, preferences)
                         reward += bonus * count
                         if structure == "return" and emotion == "nostalgia":
                             reward += 5
@@ -465,22 +470,32 @@ def start_time(shot, n):
     if "slip_start" in shot:
         return shot["slip_start"]
     lead = 0.38 if shot["cue"] else 0.63 if shot["settle"] > 2 else 0.5
-    return max(shot["lo"], min(shot["hi"] - n / 30, shot["seconds"] - lead * n / 30))
+    start = max(shot["lo"], min(shot["hi"] - n / 30, shot["seconds"] - lead * n / 30))
+    if shot.get("temporal", {}).get("peak") is not None:
+        low, high = trim_limits(shot, n)
+        if low <= high:
+            return max(low, min(high, start))
+    return start
 
 
 def slips(shot, n):
     """Keep the selected action inside the new window, including tracked context."""
     start = start_time(shot, n)
-    center = shot["seconds"]
-    margin = 0.36 if shot["cue"] else 0.16
-    low = max(shot["lo"], center + margin - (n - 1) / 30)
-    high = min(shot["hi"] - n / 30, center - margin)
+    low, high = trim_limits(shot, n)
     return [
         start + d / 30
         for step in range(1, min(15, n // 3) + 1)
         for d in (-step, step)
         if low <= start + d / 30 <= high
     ]
+
+
+def trim_limits(shot, n):
+    center = shot["seconds"]
+    margin = 0.36 if shot["cue"] else 0.16
+    low = max(shot["lo"], center + margin - (n - 1) / 30)
+    high = min(shot["hi"] - n / 30, center - margin)
+    return td.bounds(shot, n, low, high)
 
 
 def repair(path, choice, issues, sources):
@@ -556,6 +571,7 @@ def render(path, seq, lengths, sources):
                 {k: s[k] for k in ("id", "shape", "name", "seconds")}
                 | {"start": round(start, 6), "themes": sorted(s["groups"])}
                 | ({"framing": s["framing"]} if "framing" in s else {})
+                | ({"temporal": s["temporal"]} if "temporal" in s else {})
                 | ({"visible": sorted(s["visible"])} if "visible" in s else {})
             )
         out.mux(stream.encode())
@@ -693,7 +709,12 @@ def plan(
     qwen=False,
     craft_mode=False,
     craft_only=None,
+    temporal=False,
+    temporal_feedback=None,
 ):
+    if temporal_feedback and not temporal:
+        raise ValueError("--temporal-feedback requires --temporal")
+    weights = td.learn(temporal_feedback) if temporal else None
     features = craft_features(craft_mode, craft_only)
     if craft_only == "grounding" and not qwen:
         raise ValueError("--craft-only grounding needs --qwen")
@@ -754,6 +775,8 @@ def plan(
         if len(group) < 3:
             continue
         rows = mine(group, supplied, semantic, observe if qwen else None, features)
+        if temporal:
+            td.attach(rows, {c["id"]: p for p, c in group})
         choices.extend(
             search(
                 rows,
@@ -763,6 +786,7 @@ def plan(
                 round(seconds * 30),
                 [round(30 * x) for x in ticks],
                 construct,
+                weights,
             )
         )
     if not choices:
@@ -803,6 +827,11 @@ def plan(
                 "status": next(iter(states)) if len(states) == 1 else "partial",
                 "groups": reports,
             }
+    if temporal and "shots" in result:
+        result["temporal"] = {
+            "signature": td.signature(result["shots"]),
+            "weights": weights,
+        }
     if not construct:
         result.pop("story", None)
     return dict(reference=item["id"], intent=intent, emotion=emotion, **result)

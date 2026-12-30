@@ -568,6 +568,14 @@ def configure(commands):
         action="store_true",
         help="Compare local Vision features across moments",
     )
+    cmd.add_argument(
+        "--temporal",
+        action="store_true",
+        help="Track action phases and recurring motifs",
+    )
+    cmd.add_argument(
+        "--temporal-feedback", type=Path, help="Local blind preference pairs (JSON)"
+    )
     modes = cmd.add_mutually_exclusive_group()
     modes.add_argument(
         "--craft-only",
@@ -608,6 +616,12 @@ def run(args, lib):
     qwen = getattr(args, "qwen", False)
     craft_mode = getattr(args, "craft", False)
     craft_only = getattr(args, "craft_only", None)
+    temporal = getattr(args, "temporal", False)
+    feedback = getattr(args, "temporal_feedback", None)
+    if temporal and not director:
+        raise ValueError("--temporal requires --director")
+    if feedback and not temporal:
+        raise ValueError("--temporal-feedback requires --temporal")
     if craft_only and not director:
         raise ValueError("--craft-only requires --director")
     if craft_mode and not director:
@@ -678,6 +692,8 @@ def run(args, lib):
                 "qwen": qwen,
                 "craft_mode": craft_mode,
                 "craft_only": craft_only,
+                "temporal": temporal,
+                "temporal_feedback": feedback,
                 "take": take,
             }
         else:
