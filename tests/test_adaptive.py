@@ -1,4 +1,4 @@
-"""Local synthetic media shared with the efficiency benchmark."""
+"""Local synthetic media for adaptive editing tests."""
 from fractions import Fraction
 import json
 from pathlib import Path
