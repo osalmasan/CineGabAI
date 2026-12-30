@@ -3,6 +3,8 @@ name: rhythm-editor
 description: Use when timing picture to phrases, natural action or audio peaks and fixing monotonous travel montage pacing.
 ---
 
+For cinematic-hyperframes give a zero-based cue, rate and tolerance in frames. Distinguish a measured onset from a verified musical beat.
+
 # Time the release
 
 Map record frames to seconds using the exact timeline rate. Identify protected sync events, phrase boundaries, pauses and natural motion peaks. Compute average BPM over several observed intervals as 60 × intervals / elapsed seconds. Check later sections for drift, half-time errors and changing tempo. A detected beat is a candidate.

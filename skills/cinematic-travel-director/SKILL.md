@@ -3,6 +3,8 @@ name: cinematic-travel-director
 description: Use when directing travel films with CineGabAI, comparing treatments or coordinating a DaVinci Resolve edit.
 ---
 
+For HyperFrames effects or transitions, coordinate cinematic-hyperframes with cinematic-effects-director and rhythm-editor. Keep a clean comparison.
+
 # CineGabAI
 
 Use cinematic-typography-director for titles, cinematic-reference-scout for social links and [reference analysis](scripts/reference.md) for files.

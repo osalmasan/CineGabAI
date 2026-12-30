@@ -4,11 +4,13 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.3.0** · **18 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.3.0** · **19 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
 ## Design a title from a reference
+
+[HyperFrames effects](docs/hyperframes.md) builds 12 two-shot transitions and eight transparent overlays locally. Try a music-timed 3×3 wipe and compare it with a clean cut.
 
 [Typography Director](docs/typography.md) studies authorized clips, finds installed font pairs and builds editable Fusion Text+ titles. Compare ten styles, try twelve manual effects and check rendered lettering against a clean control.
 
@@ -61,7 +63,7 @@ cd "$HOME/CineGabAI"
 
 **Want to try it first?** Choose **7 · Local only**, decline downloads and live access, then choose the guided project. Press Enter at the footage prompt to use the sample. Or run `./cinegabai demo` directly with Python 3.12.
 
-The wizard checks all 18 skills, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
+The wizard checks all 19 skills, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
 
 ## Choose your client
 

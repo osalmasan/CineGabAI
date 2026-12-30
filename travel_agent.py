@@ -148,8 +148,10 @@ class Run:
                 r'https://(?:[\w-]+\.)*(?:youtube\.com|youtu\.be|instagram\.com|tiktok\.com)/',
                 s['brief'], re.I):
             roles += ' cinematic-reference-scout'
-        if s['phase']=='brief' and re.search(r'\b(typography|hyperframes|typefaces?|fonts?|titles?|lettering)\b',s['brief'],re.I):
+        if s['phase']=='brief' and re.search(r'\b(typography|typefaces?|fonts?|titles?|lettering)\b',s['brief'],re.I):
             roles += ' cinematic-typography-director'
+        if s['phase']=='brief' and re.search(r'\b(hyperframes|(?:tile|grid) (?:wipes?|transitions?)|film burns?|light leaks?)\b',s['brief'],re.I):
+            roles += ' cinematic-hyperframes'
         return dict(s, skills=roles.split(), goal=goal, taste=[] if s['phase']=='review' else self.taste(),
                     learned=[] if s['phase']=='review' else self.learned(),
                     last=log[-1:] if s['phase']!='review' else [],

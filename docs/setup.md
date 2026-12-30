@@ -131,7 +131,7 @@ python3.12 tests/check.py skills media
 node tests/bridge.mjs
 ```
 
-Expect 18 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
+Expect 19 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
 
 **Tested scope.** On macOS, Codex CLI 0.157.0 loaded all 16 skills from a clean public clone. Resolve Studio 21.2.1 returned matching timeline snapshots through MCP. This checks read access only. The Claude Desktop JSON example was tested by launching its command directly. Claude Desktop, Cursor and VS Code chats were not tested.
 

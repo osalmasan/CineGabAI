@@ -35,11 +35,17 @@ class AgentTest(unittest.TestCase):
         self.assertNotIn('cinematic-reference-scout',self.r.next()['skills'])
 
     def test_hyperframes(self):
-        self.r.start('HyperFrames overlay','plan')
+        self.r.start('HyperFrames title overlay','plan')
+        self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
         self.assertIn('cinematic-typography-director', self.r.next()['skills'])
 
+    def test_grid_transition(self):
+        self.r.start('staggered grid transition','plan')
+        self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
+        self.assertNotIn('cinematic-typography-director', self.r.next()['skills'])
+
     def test_review(self):
-        self.r.start('cinematic typography https://youtu.be/abc12345678?t=26','edit')
+        self.r.start('HyperFrames cinematic typography https://youtu.be/abc12345678?t=26','edit')
         self.assertIn('cinematic-reference-scout',self.r.next()['skills'])
         self.assertIn('cinematic-typography-director', self.r.next()['skills'])
         roles = set()

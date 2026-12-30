@@ -29,7 +29,7 @@ class FirstRun(unittest.TestCase):
         return result.stdout + result.stderr
 
     def test_local_and_demo(self):
-        self.assertIn('18/18', self.cli('doctor'))
+        self.assertIn('19/19', self.cli('doctor'))
         self.assertIn('fictional', self.cli('demo').lower())
         self.assertFalse((self.home/'Movies').exists())
         self.assertIn('ResolveMCP', self.cli('doctor','--live',ok=False))
@@ -40,7 +40,7 @@ class FirstRun(unittest.TestCase):
         for _ in range(2):
             self.cli('install', answers='1\ny\nn\nn\nn\n')
         links = list((self.home/'.agents/skills').iterdir())
-        self.assertEqual(len(links),18)
+        self.assertEqual(len(links),19)
         self.assertTrue(all(p.is_symlink() and p.samefile(ROOT/'skills'/p.name) for p in links))
         self.cli('doctor','--client','codex')
 
