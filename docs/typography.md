@@ -74,3 +74,27 @@ Three six-second 30 fps treatments used identical footage and audio in an isolat
 The spacing test flagged an earlier descender collision and passed the corrected versions. Two supplied references informed these three layouts. The second reference's bright text entrances were detected at frames 31 and 70. These are observations on one example. Creativity was self-reviewed across type hierarchy, composition and reveal timing. No audience preference test was run.
 
 Three compact plans with QC results measured 419 o200k_base tokens. Adding the three generated graphs produced 2,432 tokens. Keeping graphs local saved 82.8% of this handoff. Video, prompts, tools and session costs are excluded.
+
+## Matched comparison of film-wide typography
+
+See the [screen review](../skills/cinematic-typography-director/screen-review.md) for the research behind these decisions. Add `--lead` to an automatic opening for introductory copy above the main line. Run the stricter check on final proofs.
+
+```sh
+./cinegabai type check "$CLEAN" "$TITLED" "$OUT/open/plan.json" --review
+```
+
+The optional check isolates a band around the expected detail baseline from other changed title pixels. It takes the 75th percentile of contrast in each group on each fully visible frame and reports each group's minimum and frame index. Both must reach 4.5 alongside the existing checks. The 320-pixel review is a proxy for readability. Possible cuts are frames with mean absolute channel change above 17 on the 8-bit control. Check the edit list too.
+
+Three previous alternatives were compared to a coordinated opening, chapter and location. Each pair used matching copy and the same six-second 30 fps travel proof. The controls matched across all 180 frames at review resolution. Audio export codecs differed. The updated system uses a common serif and sans pairing, warm ink and restrained fades.
+
+| Role | Old headline / detail | Final headline / detail | Fully revealed frames, old → final |
+|---|---|---|---|
+| Opening | 10.23 / 2.67 | 8.64 / 4.84 | 136 → 136 |
+| Chapter | 5.09 / 1.89 | 6.42 / 5.25 | 148 → 136 |
+| Location | 11.43 / 4.69 | 6.25 / 5.30 | 69 → 136 |
+
+One previous treatment and all three final ones passed the stricter check. The initial automatic location scored 3.81 overall. Enlarging it raised that to 4.84 but isolated detail still scored only 2.64. Stronger supporting type corrected it. Final aggregate contrast proxies were 7.08, 5.69 and 5.61. These results describe this sample only.
+
+**Harmony and variety.** Distinct font combinations, inks and entrance types each went from three to one. The new set feels more coherent. The previous split lettering and staggered mixed-face reveal had more individual character. The originals were intentional alternatives. Comparing them as a sequence is a stress test. This was a self-review without audience preference ratings.
+
+**Text usage.** With the same detailed QC fields, three compact JSON plan and check records measured 514 tokens before and 961 after with o200k_base. Retaining only style, font, face, secondary, ink, keys, size, motion, title, detail and the complete check took 379 in both sets. That reduced handoff omits rationale and cannot reconstruct the layout. Keep full plans locally. Counts exclude images, tools and conversation overhead.
