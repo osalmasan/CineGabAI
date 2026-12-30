@@ -563,6 +563,16 @@ def configure(commands):
         action="store_true",
         help="Rank narrative connections before editing",
     )
+    cmd.add_argument(
+        "--visual-reasoning",
+        action="store_true",
+        help="Compare local Vision features across moments",
+    )
+    cmd.add_argument(
+        "--motion-critique",
+        action="store_true",
+        help="Review every rendered frame and join",
+    )
     cmd.add_argument("--seconds", type=float)
     cmd.add_argument("--beats", type=Path)
     cmd.add_argument("--kind", choices=KINDS)
@@ -577,6 +587,10 @@ def run(args, lib):
     outline = getattr(args, "outline", False)
     take = getattr(args, "take", None)
     construct = getattr(args, "story_first", False)
+    semantic = getattr(args, "visual_reasoning", False)
+    motion = getattr(args, "motion_critique", False)
+    if (semantic or motion) and not director:
+        raise ValueError("Visual reasoning and motion critique require --director")
     if (outline or construct or take is not None) and not director:
         raise ValueError("--story-first, --outline and --take require --director")
     if director and not args.story:
@@ -634,6 +648,8 @@ def run(args, lib):
                 "beats": args.beats,
                 "outline": outline,
                 "construct": construct,
+                "semantic": semantic,
+                "motion": motion,
                 "take": take,
             }
         else:

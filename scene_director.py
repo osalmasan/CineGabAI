@@ -9,12 +9,14 @@ from pathlib import Path
 import av
 import numpy as np
 
+import motion_critique as mc
 import narrative
 import reference as ref
 import scene_critic as critic
 import story_first
 import visual_editor as editor
 import visual_learning as visual
+import visual_reasoning as vr
 from visual_tracks import action, track
 
 
@@ -141,7 +143,7 @@ def arc(seq):
     return "contrast", 0
 
 
-def mine(clips, supplied):
+def mine(clips, supplied, semantic=False):
     rows = []
     samples = []
     for path, clip in clips:
@@ -212,6 +214,8 @@ def mine(clips, supplied):
             face=focus,
             cap=int(30 * (r["hi"] - r["lo"])),
         )
+    if semantic:
+        vr.attach(rows, samples)
     return rows
 
 
@@ -327,6 +331,8 @@ def search(rows, intent, emotion, events, total, beats, construct=False):
                     if seq:
                         value, reason, flags = edge(seq[-1], s)
                         reward += value
+                        if "context" in s:
+                            reward += 3 * vr.affinity(seq[-1], s)
                         # Keep connected middles in contention before beam pruning.
                         if construct:
                             reward += story_first.link(seq[-1], s)[1]
@@ -353,6 +359,8 @@ def search(rows, intent, emotion, events, total, beats, construct=False):
                         if construct:
                             story_score, _ = story_first.evaluate(seq + [s])
                             bonus = 0.4 * bonus + story_score
+                        if "context" in s:
+                            bonus += vr.evaluate(seq + [s])[0]
                         reward += bonus * count
                         if structure == "return" and emotion == "nostalgia":
                             reward += 5
@@ -503,7 +511,7 @@ def render(path, seq, lengths, sources):
     return shots
 
 
-def revise(folder, choices, sources):
+def revise(folder, choices, sources, semantic=False, motion=False):
     passes = []
     best = None
     choice = choices[0]
@@ -513,8 +521,17 @@ def revise(folder, choices, sources):
         merit, seq, roles, links, lengths = choice
         path = folder / f"pass-{attempt}.mp4"
         shots = render(path, seq, lengths, sources)
-        issues = critic.review(path, lengths)
+        if motion:
+            gray = critic.decode(path)
+            issues = critic.inspect(gray, lengths)
+            playback = mc.inspect(gray, lengths)
+        else:
+            issues = critic.review(path, lengths)
         score = float(merit) - sum(critic.WEIGHT[label] for _, label in issues)
+        if motion:
+            score -= sum(
+                5 if flag == "screen reversal" else 9 for _, flag in playback["flags"]
+            )
         structure = arc(seq)[0]
         passes.append(
             {
@@ -525,6 +542,10 @@ def revise(folder, choices, sources):
                 "shots": [s["name"] for s in shots],
             }
         )
+        if motion:
+            passes[-1]["motion"] = playback
+        if semantic:
+            passes[-1]["visual"] = vr.evaluate(seq)[1]
         if attempt == 1 and issues:
             locked = True
             fixed = repair(path, choice, issues, sources)
@@ -534,6 +555,11 @@ def revise(folder, choices, sources):
             or attempt == 1
             or (local and set(issues) < set(passes[0]["issues"]))
         )
+        if motion and local:
+            # Timing repairs must not introduce another playback fault.
+            eligible = eligible and {tuple(f) for f in playback["flags"]} <= {
+                tuple(f) for f in passes[0]["motion"]["flags"]
+            }
         if locked:
             passes[-1]["purpose"] = (
                 "original" if attempt == 1 else "slip" if local else "alternate"
@@ -611,7 +637,11 @@ def plan(
     outline=False,
     take=None,
     construct=False,
+    semantic=False,
+    motion=False,
 ):
+    if motion and outline:
+        raise ValueError("Motion critique requires a render, omit --outline")
     construct = construct or outline or take is not None
     if outline and (preview or take is not None):
         raise ValueError("Use --outline separately from --preview and --take")
@@ -648,7 +678,7 @@ def plan(
         group = [(p, c) for p, c in indexed.values() if c["shape"] == orient]
         if len(group) < 3:
             continue
-        rows = mine(group, supplied)
+        rows = mine(group, supplied, semantic)
         choices.extend(
             search(
                 rows,
@@ -666,6 +696,9 @@ def plan(
     if outline or take is not None:
         drafts = story_first.outlines(choices)
         if outline:
+            if semantic:
+                for index, draft in drafts:
+                    draft["visual"] = vr.evaluate(choices[index][1])[1]
             return {
                 "status": "outline",
                 "intent": intent,
@@ -679,7 +712,11 @@ def plan(
         preview.mkdir(mode=0o700, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         result = revise(
-            preview or Path(tmp), choices, {i: p for i, (p, c) in indexed.items()}
+            preview or Path(tmp),
+            choices,
+            {i: p for i, (p, c) in indexed.items()},
+            semantic,
+            motion,
         )
     if not construct:
         result.pop("story", None)
@@ -690,7 +727,17 @@ def brief(result):
     if "shots" not in result:
         return result
     selected = result["selected"]
+    chosen = result["passes"][selected - 1]
+    extra = {}
+    if "motion" in chosen:
+        extra["motion"] = chosen["motion"]["flags"]
+    if "visual" in chosen:
+        evidence = chosen["visual"]
+        extra["visual"] = (
+            evidence["gaps"] if evidence["status"] == "vision" else "unavailable"
+        )
     return {
+        **extra,
         "shots": [
             [s["name"], s["start"], n, role]
             for s, n, role in zip(result["shots"], result["frames"], result["roles"])
