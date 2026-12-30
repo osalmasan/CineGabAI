@@ -143,7 +143,7 @@ def arc(seq):
     return "contrast", 0
 
 
-def mine(clips, supplied, semantic=False):
+def mine(clips, supplied, semantic=False, observe=None):
     rows = []
     samples = []
     for path, clip in clips:
@@ -214,9 +214,35 @@ def mine(clips, supplied, semantic=False):
             face=focus,
             cap=int(30 * (r["hi"] - r["lo"])),
         )
+    if observe is not None:
+        observe(rows, samples)
     if semantic:
         vr.attach(rows, samples)
     return rows
+
+
+def visual_link(a, b):
+    """Favor a change in scale on a concrete subject, without inferring identity."""
+    shared = (a.get("visible", set()) & b.get("visible", set())) - {
+        "person",
+        "face",
+        "hand",
+        "sky",
+        "crowd",
+        "walking",
+        "running",
+        "riding",
+        "swimming",
+        "eating",
+        "drinking",
+        "cooking",
+        "pouring",
+    }
+    if not shared:
+        return 0
+    if a["framing"] != b["framing"]:
+        return 6
+    return -5 if a["visible"] == b["visible"] else 0
 
 
 def relation(a, b):
@@ -266,6 +292,8 @@ def relation(a, b):
         reward, reason = 5, "shared setting"
     if left == right and not scale:
         penalty += 10
+    if "visible" in a and "visible" in b:
+        reward += visual_link(a, b)
     return float(reward - penalty), reason, decision["flags"]
 
 
@@ -506,6 +534,11 @@ def render(path, seq, lengths, sources):
             shots.append(
                 {k: s[k] for k in ("id", "shape", "name", "seconds")}
                 | {"start": round(start, 6), "themes": sorted(s["groups"])}
+                | (
+                    {"visible": sorted(s["visible"]), "framing": s["framing"]}
+                    if "visible" in s
+                    else {}
+                )
             )
         out.mux(stream.encode())
     return shots
@@ -642,7 +675,9 @@ def plan(
     qwen=False,
 ):
     if qwen and (outline or take is not None):
-        raise ValueError("--qwen is for automatic edits only, omit --outline and --take")
+        raise ValueError(
+            "--qwen is for automatic edits only, omit --outline and --take"
+        )
     if motion and outline:
         raise ValueError("Motion critique requires a render, omit --outline")
     construct = construct or outline or take is not None
@@ -676,12 +711,19 @@ def plan(
         c = ref.index(lib, p)
         if c["id"] not in excluded and (not shape or c["shape"] == shape):
             indexed[c["id"]] = (p, c)
+    reports = []
+
+    def observe(rows, samples):
+        import qwen_review
+
+        reports.append(qwen_review.observe(lib, rows, samples, supplied))
+
     choices = []
     for orient in sorted({c["shape"] for _, c in indexed.values()}):
         group = [(p, c) for p, c in indexed.values() if c["shape"] == orient]
         if len(group) < 3:
             continue
-        rows = mine(group, supplied, semantic)
+        rows = mine(group, supplied, semantic, observe if qwen else None)
         choices.extend(
             search(
                 rows,
@@ -712,10 +754,6 @@ def plan(
         # A chosen direction may be slipped but never replaced by a different story.
         choices = [choices[drafts[take - 1][0]]]
     sources = {i: p for i, (p, c) in indexed.items()}
-    if qwen:
-        import qwen_review
-
-        choices, decision = qwen_review.review(lib, choices, sources, intent, emotion)
     if preview:
         preview.mkdir(mode=0o700, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -727,7 +765,14 @@ def plan(
             motion,
         )
     if qwen:
-        result["qwen"] = decision
+        if len(reports) == 1:
+            result["qwen"] = reports[0]
+        else:
+            states = {r["status"] for r in reports}
+            result["qwen"] = {
+                "status": next(iter(states)) if len(states) == 1 else "partial",
+                "groups": reports,
+            }
     if not construct:
         result.pop("story", None)
     return dict(reference=item["id"], intent=intent, emotion=emotion, **result)

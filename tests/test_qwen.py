@@ -4,93 +4,79 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PIL import Image
+import numpy as np
 
 import qwen_review as qr
 import scene_director as director
 
 
-def draft(order, score=10):
-    return (
-        score,
-        [{"id": i, "shape": "wide", "seconds": 1} for i in order],
-        [],
-        [],
-        [50] * len(order),
-    )
-
-
-class Review(unittest.TestCase):
+class Observations(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.lib = Path(temp.name)
-        self.choices = [
-            draft("abc"),
-            draft("abc", 9),
-            draft("bca", 8),
-            draft("cab", -20),
-        ]
+        self.row = {"name": "secret.mov", "tags": {"street"}, "groups": {"place"}}
+        self.frames = np.zeros((5, 54, 96, 3), dtype=np.uint8)
+        self.good = json.dumps(["train", "person", "walking", "wide"])
 
-    def review(self, emotion="wonder"):
-        with patch.object(
-            qr,
-            "board",
-            side_effect=lambda drafts, _: Image.new(
-                "RGB", (64, 64), "red" if drafts[0][1][0]["id"] == "a" else "blue"
-            ),
-        ):
-            return qr.review(self.lib, self.choices, {}, "discovery", emotion)
+    def observe(self, notes=None):
+        return qr.observe(self.lib, [self.row], [self.frames], notes or {})
 
-    def test_valid_decision_and_cache(self):
-        with patch.object(
-            qr,
-            "infer",
-            side_effect=[
-                (json.dumps({"choice": n, "evidence": "Path opens into sea."}), {})
-                for n in (2, 1, 2, 1)
-            ],
-        ) as model:
-            result, meta = self.review()
-            self.assertEqual(result[0][1], self.choices[2][1])
-            self.assertEqual(meta["status"], "selected")
-            self.assertEqual(self.review()[1]["status"], "cached")
-            self.assertEqual(model.call_count, 2)
-            self.review("warmth")
-            self.assertEqual(model.call_count, 4)
-            self.assertEqual(self.choices[0], draft("abc"))
+    def test_visual_only_and_cache(self):
+        with patch.object(qr, "infer", return_value=([self.good], {})) as call:
+            self.assertEqual(self.observe()["status"], "observed")
+            self.assertIn("transit", self.row["groups"])
+            self.assertIn("street", self.row["tags"])
+            self.assertEqual(self.row["framing"], "wide")
+            self.assertEqual(self.observe()["status"], "cached")
+            self.assertEqual(call.call_count, 1)
+            self.assertNotIn("secret.mov", str(call.call_args))
+            self.frames[2] += 100
+            self.observe()
+            self.assertEqual(call.call_count, 2)
 
-    def test_fail_closed(self):
-        with patch.object(
-            qr,
-            "infer",
-            side_effect=[
-                ('{"choice":true,"evidence":"test"}', {}),
-                ('{"choice":3,"evidence":"test"}', {}),
-                ("junk", {}),
-                FileNotFoundError(),
-                TimeoutError(),
-            ],
-        ):
-            for _ in range(5):
-                choices, meta = self.review()
-                self.assertEqual(choices, self.choices)
-                self.assertEqual(meta["status"], "fallback")
+    def test_never_accept_editing_or_injected_text(self):
+        for bad in [
+            '{"choice":2}',
+            '["train","cut"]',
+            '["happy"]',
+            '["a name"]',
+            '["wide","closeup"]',
+            "[1]",
+            "broken",
+        ]:
+            with (
+                self.subTest(bad=bad),
+                patch.object(qr, "infer", return_value=([bad], {})),
+            ):
+                self.assertEqual(self.observe()["status"], "fallback")
+                self.assertEqual(self.row["tags"], {"street"})
 
-    def test_lock(self):
-        for kw in [{"outline": True}, {"take": 1}]:
-            with self.assertRaisesRegex(ValueError, "qwen"):
-                director.plan(None, [], [], "discovery", qwen=True, **kw)
-
-    def test_single_order(self):
-        with patch.object(qr, "infer") as model:
+    def test_notes_take_priority(self):
+        with patch.object(qr, "infer") as call:
             self.assertEqual(
-                qr.review(self.lib, self.choices[:2], {}, "discovery", None)[1][
-                    "status"
-                ],
-                "single",
+                self.observe({"secret.mov": {"street"}})["status"], "skipped"
             )
-            model.assert_not_called()
+            call.assert_not_called()
+
+    def test_cache_cannot_follow_external_directory(self):
+        target = self.lib / "unrelated"
+        target.mkdir()
+        (self.lib / "observations").symlink_to(target, target_is_directory=True)
+        with patch.object(qr, "infer", return_value=([self.good], {})):
+            self.assertEqual(self.observe()["status"], "fallback")
+        self.assertFalse(list(target.iterdir()))
+
+    def test_unavailable(self):
+        for err in [FileNotFoundError(), TimeoutError()]:
+            with patch.object(qr, "infer", side_effect=err):
+                self.assertEqual(self.observe()["status"], "fallback")
+                self.assertEqual(self.row["tags"], {"street"})
+
+    def test_wrong_batch_size_does_not_shift_labels(self):
+        with patch.object(qr, "infer", return_value=([self.good, self.good], {})):
+            self.assertEqual(self.observe()["status"], "fallback")
+            self.assertNotIn("train", self.row["tags"])
 
     def test_unverified_weights_never_launch(self):
         with (
@@ -106,53 +92,19 @@ class Review(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
             with self.assertRaises(ValueError):
-                qr.infer(b"png", "review")
+                qr.infer([b"png"])
             run.assert_not_called()
 
-    def test_board_uses_actual_endpoints_and_bounded_columns(self):
-        import numpy as np
+    def test_lock(self):
+        for kw in [{"outline": True}, {"take": 1}]:
+            with self.assertRaisesRegex(ValueError, "qwen"):
+                director.plan(None, [], [], "discovery", qwen=True, **kw)
 
-        sequences = [draft("abcdefghi"), draft("ihgfedcba")]
-        with (
-            patch.object(director, "start_time", return_value=0),
-            patch.object(
-                director.visual,
-                "window",
-                return_value=np.ones((1, 18, 32, 3), dtype="uint8"),
-            ) as frames,
-        ):
-            image = qr.board(sequences, {c: c for c in "abcdefghi"})
-            self.assertLessEqual(image.width, 1400)
-            self.assertEqual(image.height, 320)
-            self.assertEqual(frames.call_args_list[0].args[0], "a")
-            self.assertEqual(frames.call_args_list[5].args[0], "i")
-            self.assertEqual(frames.call_count, 6)
-
-    def test_cache_cannot_follow_external_directory(self):
-        target = self.lib / "unrelated"
-        target.mkdir()
-        (self.lib / "qwen").symlink_to(target, target_is_directory=True)
-        with patch.object(
-            qr, "infer", return_value=('{"choice":2,"evidence":"Visible waves."}', {})
-        ):
-            self.assertEqual(self.review()[1]["status"], "fallback")
-        self.assertFalse(list(target.iterdir()))
-
-    def test_position_bias_preserves_director(self):
-        with patch.object(
-            qr, "infer", return_value=('{"choice":2,"evidence":"Wave."}', {})
-        ):
-            choices, meta = self.review()
-            self.assertEqual(choices, self.choices)
-            self.assertEqual(meta["status"], "unstable")
-            self.assertEqual(self.review()[1]["status"], "unstable")
-
-    def test_second_vote_missing(self):
-        with patch.object(
-            qr,
-            "infer",
-            side_effect=[('{"choice":2,"evidence":"Wave."}', {}), TimeoutError()],
-        ):
-            choices, meta = self.review()
-            self.assertEqual(choices, self.choices)
-            self.assertEqual(meta["status"], "fallback")
+    def test_director_connects_subjects_without_identity_assumptions(self):
+        a = {"framing": "wide", "visible": {"street", "person"}}
+        b = {"framing": "closeup", "visible": {"street", "sign"}}
+        c = {"framing": "medium", "visible": {"person", "food"}}
+        self.assertGreater(director.visual_link(a, b), 0)
+        self.assertLess(director.visual_link(a, a), 0)
+        self.assertEqual(director.visual_link(a, c), 0)
+        self.assertEqual(director.visual_link(a, {}), 0)

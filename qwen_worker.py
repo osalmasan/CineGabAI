@@ -1,5 +1,6 @@
 """Single offline request, run with the dedicated MLX interpreter only."""
 
+import base64
 import contextlib
 import io
 import json
@@ -9,7 +10,7 @@ import time
 from pathlib import Path
 
 
-def respond(question, png):
+def respond(question, batch):
     started = time.perf_counter()
     import mlx.core as mx
     from mlx_vlm import generate, load
@@ -20,28 +21,33 @@ def respond(question, png):
     config = json.loads((folder / "config.json").read_text())
     model, processor = load(str(folder), trust_remote_code=False)
     prompt = apply_chat_template(processor, config, question, num_images=1)
-    image = Image.open(io.BytesIO(png)).convert("RGB")
     ready = time.perf_counter()
-    answer = generate(
-        model,
-        processor,
-        prompt,
-        image=[image],
-        temperature=0.0,
-        max_tokens=80,
-        verbose=False,
-    )
+    texts = []
+    inputs = outputs = 0
+    for encoded in json.loads(batch):
+        image = Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+        answer = generate(
+            model,
+            processor,
+            prompt,
+            image=[image],
+            temperature=0.0,
+            max_tokens=40,
+            verbose=False,
+        )
+        texts.append(answer.text.strip())
+        inputs += answer.prompt_tokens
+        outputs += answer.generation_tokens
     mx.synchronize()
     stats = {
         "load_s": round(ready - started, 3),
         "inference_s": round(time.perf_counter() - ready, 3),
-        "prompt_tokens": answer.prompt_tokens,
-        "output_tokens": answer.generation_tokens,
-        "decode_tps": round(answer.generation_tps, 2),
+        "prompt_tokens": inputs,
+        "output_tokens": outputs,
         "mlx_peak_bytes": mx.get_peak_memory(),
         "rss_peak_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
     }
-    return {"text": answer.text.strip(), "stats": stats}
+    return {"texts": texts, "stats": stats}
 
 
 if __name__ == "__main__":

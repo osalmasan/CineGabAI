@@ -5,7 +5,7 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
-For requested [local MLX review](../../docs/scout.md#choose-a-draft-with-local-qwen), use `--director --qwen` on automatic edits only. Report unstable choices or fallback. Verify the suggested link in playback.
+For requested [local vision](../../docs/scout.md#label-footage-with-local-qwen), use `--director --qwen` on automatic edits. Verify labels and report gaps. CineGabAI alone directs.
 
 When the brief calls for visual associations, add [visual reasoning](../../docs/scout.md#compare-visual-connections-and-review-motion). Compare each proposed echo with the actual subjects. Reject attractive but unrelated inserts. Preserve the same option when rendering the selected direction.
 

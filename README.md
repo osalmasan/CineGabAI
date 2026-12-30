@@ -18,7 +18,7 @@
 
 ## Learn from an edit you love
 
-**[Compare drafts with Qwen3-VL](docs/scout.md#choose-a-draft-with-local-qwen)**. On Apple silicon, add `--qwen` to automatic director edits for an optional offline storyboard review.
+**[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for local subject, action and framing labels. CineGabAI directs the edit.
 
 **[Compare visual connections and review motion](docs/scout.md#compare-visual-connections-and-review-motion)**. Look for a visual thread across shots, then check every frame of each silent proof for motion problems.
 

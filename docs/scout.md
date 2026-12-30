@@ -42,7 +42,7 @@ On supported Macs, Swift runs Apple Vision locally. Each visual label needs supp
 The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
 
 
-### Choose a draft with local Qwen
+### Label footage with local Qwen
 
 On an Apple silicon Mac, the optional [Qwen3-VL 4B Instruct 4-bit checkpoint](https://huggingface.co/mlx-community/Qwen3-VL-4B-Instruct-4bit/tree/2fd8dacbdb8f1e54b8c005f081ec5bf79c56376b) runs through MLX. No API key, paid subscription or Ollama installation is required. Allow about 5 GB free for setup, including package caches. Leave memory headroom for other apps. Run these commands from the repository after normal media setup. Only installation needs internet access.
 
@@ -60,9 +60,11 @@ Verify an existing installation offline with `"$HOME/.local/share/cinegabai-mlx/
 ./cinegabai ref learn example.mp4 --story discovery --emotion wonder --director --qwen --motion-critique --seconds 8 --clips selects/*.mp4 --preview "$HOME/Movies/qwen-scene-01" --brief
 ```
 
-Try asking “Use local Qwen to compare automatic edits of my arrival. Look for the first glimpse of the sea and a payoff that changes how we see it. Check the chosen cut in motion.” The agent should translate the brief into selects, notes and intent, then verify the specific payoff itself. Qwen sees a numbered storyboard, the intent and the emotion. It receives no filenames, audio or free-form notes. It compares up to five competitive shot orders with up to six midpoint images per row. It checks the same drafts a second time with their positions shifted. Only agreement on the same edit can change the order. Two uncached reviews cost extra time. Position checks cannot guarantee a better story. It can miss action between samples or invent connections. Treat its explanation as untrusted suggestions and inspect the actual edit. The director retains timing and technical review. Use `--outline` and `--take` separately without `--qwen` for a manual decision.
+Try asking “Use local Qwen to label my footage. Let CineGabAI build a discovery sequence around the train arriving, then check motion at the cuts.” Put facts you already know in shot notes. The director uses those notes in preference to automatic labels.
 
-The brief reports `selected`, `cached`, `unstable` (the two choices disagree, so the ordinary director keeps control), `single` (no competing order) or `fallback` (ordinary director). Omit `--brief` for the proposed row, explanation and worker statistics or failure class. On a fallback, check the environment and run verification. A timed-out worker, malformed reply or missing installation cannot choose a draft. Each worker exits before the next step. Only validated row numbers and short explanations are cached under the private reference library’s `qwen/` directory. A repeat still rebuilds the storyboard to check for changes.
+Qwen receives three frames from one moment per request. It sees no filenames, notes, reference, creative brief or competing cuts. Each request starts fresh within a local worker. Only approved subject, action and framing labels reach CineGabAI. The director can connect a subject across different shot sizes and discourage repeated views. It controls story, ordering, timing, transitions and technical review. Verify labels against the source, especially on fast motion. A repeated label cannot establish identity, cause or emotion.
+
+Keep `--qwen` separate from `--outline` and `--take` to preserve manual choices. The brief reports `observed`, `cached`, `partial`, `skipped` or `fallback`. Omit `--brief` for coverage, worker statistics and accepted labels on selected shots. Invalid or missing observations leave the usual analysis in place. Validated labels are cached under `observations/` in the private reference library. Changing the pixels, prompt or model revision invalidates the corresponding entry. Older draft votes are never read.
 
 ### Compare visual connections and review motion
 

@@ -571,7 +571,7 @@ def configure(commands):
     cmd.add_argument(
         "--qwen",
         action="store_true",
-        help="Consult local Qwen3-VL via MLX for automatic draft selection",
+        help="Use local Qwen3-VL only to label visible subjects, actions and framing",
     )
     cmd.add_argument(
         "--motion-critique",
