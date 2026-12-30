@@ -437,7 +437,81 @@ def plan(style, title, detail, cues, count, fps, box):
     }
 
 
-def inspect_clip(path):
+def hyperframes(p, count, width, height):
+    """Local transparent composition. Only called on a newly directed plan."""
+    from html import escape
+
+    if not p.get("hero"):
+        raise ValueError("Use --hyperframes with an auto --hero plan.")
+    duration = count / p["fps"]
+    x, y, r, b = p["box"]
+    cx, cy = (x + r) / 2, (y + b) / 2
+    a, i, o, z = p["keys"]
+    styles, spans = [], []
+
+    def line(text, family, face, size, tracking, dx, dy, start, end):
+        name = f"line{len(spans)}"
+        weight = {"Bold": 700, "Demi Bold": 600, "Medium": 500}.get(face, 400)
+        slant = "italic" if face == "Italic" else "normal"
+        styles.append(f"""
+@font-face {{
+  font-family:"{family}"; font-style:{slant}; font-weight:{weight};
+  src:local("{family} {face}"), local("{family.replace(" ", "")}-{face.replace(" ", "")}");
+}}
+@keyframes {name} {{
+  0%, {100 * start / count}% {{ opacity:0 }}
+  {100 * end / count}%, {100 * o / count}% {{ opacity:1 }}
+  {100 * z / count}%, 100% {{ opacity:0 }}
+}}
+#{name} {{
+  left:{100 * (cx + dx)}%; top:{100 * (cy - dy)}%;
+  font:{slant} {weight} {size * width * 0.75}px/1 "{family}";
+  letter-spacing:{tracking - 1}em;
+  animation:{name} {duration}s linear both;
+}}""")
+        spans.append(f'<span id="{name}">{escape(text)}</span>')
+
+    words = p["title"].split() if "centers" in p else [p["title"]]
+    for j, word in enumerate(words):
+        dx, dy = p.get("centers", [(0, 0)])[j]
+        line(
+            word,
+            p["font"],
+            "Italic" if j else p["face"],
+            p["size"],
+            p["tracking"],
+            dx,
+            dy,
+            a + 2 * j,
+            i + 2 * j,
+        )
+    if p["detail"]:
+        line(
+            p["detail"],
+            p["secondary"],
+            p["detail_face"],
+            p["detail_size"],
+            p["detail_tracking"],
+            0,
+            p["caption_offset"],
+            i,
+            i + 8,
+        )
+    return f"""<!doctype html>
+<html><head><meta charset="utf-8"><title>Hero</title><style>
+body {{ margin:0; background:transparent }}
+main {{ position:relative; width:{width}px; height:{height}px; color:#{p["ink"]} }}
+span {{ position:absolute; transform:translate(-50%,-50%); white-space:pre }}
+{"".join(styles)}
+</style></head><body>
+<main data-composition-id="hero" data-no-timeline data-start="0" data-duration="{duration}"
+      data-width="{width}" data-height="{height}">
+{"".join(spans)}
+</main></body></html>
+"""
+
+
+def inspect_clip(path, with_size=False):
     frames = []
     with (
         path.open("rb") as handle,
@@ -460,6 +534,11 @@ def inspect_clip(path):
             t = float(f.pts * f.time_base)
             if not frames:
                 first = t
+                dims = (
+                    (f.width, f.height)
+                    if f.rotation % 180 == 0
+                    else (f.height, f.width)
+                )
             if abs((t - first) * fps - len(frames)) > 0.1:
                 raise ValueError("Use a constant frame rate proof")
             if len(frames) > fps * 60:
@@ -473,7 +552,8 @@ def inspect_clip(path):
             frames.append(np.rot90(frame, int(f.rotation / 90)))
     if not frames:
         raise ValueError("Empty clip")
-    return np.array(frames), fps, first
+    data = np.array(frames), fps, first
+    return (*data, dims) if with_size else data
 
 
 def audio_cues(path, fps, first):
@@ -781,6 +861,7 @@ def main():
     design.add_argument("--mood", choices=DIRECTIONS)
     design.add_argument("--follow", type=Path)
     design.add_argument("--hero", choices=HEROES)
+    design.add_argument("--hyperframes", action="store_true")
     design.add_argument("title")
     design.add_argument("detail")
     design.add_argument("output", type=Path)
@@ -820,7 +901,7 @@ def main():
             else None
             for name, (family, face, second, *_) in STYLES.items()
         }
-    frames, fps, first = inspect_clip(args.video)
+    frames, fps, first, dims = inspect_clip(args.video, with_size=True)
     h, w = frames.shape[1:3]
     if args.cmd == "plan":
         cues = args.cue if args.cue is not None else audio_cues(args.video, fps, first)
@@ -877,8 +958,11 @@ def main():
             available = fonts()
             if not installed(args.style, p["font"], p["face"], p["secondary"]):
                 raise ValueError("Missing face. Run type fonts.")
+        page = hyperframes(p, len(frames), *dims) if args.hyperframes else None
         folder = args.output
         folder.mkdir(parents=True, exist_ok=False, mode=0o700)
+        if page:
+            (folder / "index.html").write_text(page, encoding="utf-8")
         (folder / "Title.setting").write_text(setting(p))
         (folder / "plan.json").write_text(json.dumps(p, ensure_ascii=False))
         return p

@@ -128,3 +128,22 @@ One six-second, three-shot travel sequence at 1280 × 720, 30 fps, in a separate
 Editorial review favored Counterpoint for its distinctive silhouette and shift in emphasis. Its first draft scored 4.06 on the supporting line. We tightened the word gap, enlarged the supporting line and moved the center down three percent of frame height. Panorama had the clearest headline. Signature had the smallest supporting-line safety margin. These observations come from one edit without a blind audience test.
 
 Counts use o200k_base on compact UTF-8 JSON arrays containing one plan and its full review. The brief retains the fields listed above plus hero when present. These are handoff costs only. They exclude media, conversation and tool calls. Keep full plans for rebuilding.
+
+## HyperFrames overlays
+
+Ask CineGabAI to “Use HyperFrames for an expressive two-word hero over this shot. Follow the approved opening, keep the name legible, and deliver transparent MOV plus editable Text+.”
+
+Add `--hyperframes` to the hero command above. The planner writes a self-contained `index.html` alongside `Title.setting` and `plan.json`. No footage, font binaries or external scripts are embedded. Open the HTML in a browser to see the animation once. Reload to replay.
+
+For a transparent movie, use [HyperFrames](https://github.com/heygen-com/hyperframes) locally with Node.js, FFmpeg, ffprobe and Chrome. The first npx run downloads the free CLI. Set HYPERFRAMES_BROWSER_PATH to your Chrome executable to use an existing browser. Run in a private project directory with the approved fonts installed.
+
+```sh
+export HYPERFRAMES_NO_TELEMETRY=1
+npx --yes hyperframes@0.10.82 lint "$OUT/hero"
+npx --yes hyperframes@0.10.82 render "$OUT/hero" --strict --format mov \
+  --fps 30 --workers 2 -o "$OUT/hero-overlay.mov"
+```
+
+Replace 30 with the proof frame rate. Place the overlay above the clean shot starting at its first frame. Use either this overlay or the Fusion branch. Review the composite against the clean plate. Check actual fonts in the browser, especially italic and supporting weights. Local font warnings are expected. If a face falls back, stop and resolve the mismatch. Use the native branch for Fusion motion accents. CSS follows the reveal timing with linear fades and can differ in spacing, weight and easing.
+
+Local verification on the same three treatments produced three 180-frame alpha MOVs. Each had visible ink on frames 15–175 inclusive and transparent endpoints. All passed the line checks when composited locally over the clean plate using Pillow. These checks are separate from the native Resolve renders. Exporting HTML leaves the JSON handoff unchanged.

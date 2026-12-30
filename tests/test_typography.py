@@ -298,3 +298,18 @@ class HeroTypography(unittest.TestCase):
         for hero in ("signature", "counterpoint"):
             with self.assertRaisesRegex(ValueError, "Missing italic"):
                 self.design(hero)
+
+    def test_hyperframes_local_seekable_overlay(self):
+        for hero in ("signature", "panorama", "counterpoint"):
+            p = self.design(hero)
+            p["detail"] = "</div><script>&"
+            page = ty.hyperframes(p, 120, 1280, 720)
+            self.assertIn('data-composition-id="hero"', page)
+            self.assertIn('data-duration="4.0"', page)
+            self.assertIn("&lt;/div&gt;&lt;script&gt;&amp;", page)
+            self.assertNotIn("http", page)
+            self.assertIn("Baskerville", page)
+            self.assertIn("Avenir Next", page)
+            self.assertEqual(page.count("<span"), 3 if hero == "counterpoint" else 2)
+        with self.assertRaises(ValueError):
+            ty.hyperframes(self.design(), 120, 1280, 720)

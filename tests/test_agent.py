@@ -34,6 +34,10 @@ class AgentTest(unittest.TestCase):
         self.r.start('ordinary film','plan')
         self.assertNotIn('cinematic-reference-scout',self.r.next()['skills'])
 
+    def test_hyperframes(self):
+        self.r.start('HyperFrames overlay','plan')
+        self.assertIn('cinematic-typography-director', self.r.next()['skills'])
+
     def test_review(self):
         self.r.start('cinematic typography https://youtu.be/abc12345678?t=26','edit')
         self.assertIn('cinematic-reference-scout',self.r.next()['skills'])
