@@ -14,7 +14,35 @@ WEIGHT = {
     "unstable hold": 10,
     "clipped view": 12,
     "stray cut": 20,
+    "possible obstruction": 22,
+    "detail loss": 18,
 }
+
+
+def visibility(frames):
+    """Look for a sustained collapse of local edges relative to this shot."""
+    gray = frames.astype("f")
+    edge = abs(np.diff(gray, axis=1))[:, :, :-1] + abs(np.diff(gray, axis=2))[:, :-1, :]
+    _, h, w = edge.shape
+    center = edge[:, h // 4 : 3 * h // 4, w // 4 : 3 * w // 4].mean((1, 2))
+    field = edge.mean((1, 2))
+    count = min(5, max(2, len(gray) // 6))
+
+    def sustained(mask):
+        return (
+            len(mask) >= count
+            and np.convolve(mask, np.ones(count), "valid").max() >= count
+        )
+
+    def lost(series):
+        ref = np.percentile(series, 75)
+        return (ref > 5) & (series < 0.32 * ref)
+
+    if sustained(lost(field)):
+        return ["detail loss"]
+    if sustained(lost(center) & (field > 5)):
+        return ["possible obstruction"]
+    return []
 
 
 def inspect(gray, lengths):
@@ -24,6 +52,7 @@ def inspect(gray, lengths):
     issues = []
     means = []
     for i, part in enumerate(parts):
+        issues.extend((i, label) for label in visibility(part))
         means.append(float(part.mean()))
         delta = abs(np.diff(part, axis=0)).mean((1, 2))
         if np.median(delta) > 19:

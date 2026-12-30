@@ -79,6 +79,67 @@ def allocate(weights, caps, total, beats):
     return lengths
 
 
+def cue(tracks):
+    """A local motion change, without interpreting the subject's intention."""
+    hand = tracks.get("hand")
+    if hand and hand["before"] > 0.018:
+        if hand["after"] < 0.012 or (hand["tail"] is not None and hand["tail"] < 0.012):
+            return "gesture settles"
+        if hand["after"] > 0.018:
+            return "unfinished gesture"
+    face = tracks.get("face")
+    if face and face["before"] > 0.012 and face["after"] < 0.5 * face["before"]:
+        return "face pause"
+    return None
+
+
+def consequence(a, b):
+    left, right = a["groups"], b["groups"]
+    if (
+        {"action", "food"} <= left
+        and {"food", "detail"} <= right
+        and "action" not in right
+    ):
+        return "preparation to food"
+    if "transit" in left and "place" in right and "transit" not in right:
+        return "arrival"
+    if a.get("cue") == "gesture settles" and b.get("cue") == "face pause":
+        return "gesture to pause"
+    if (
+        "action" in left
+        and b.get("cue") == "face pause"
+        and left & right - {"people", "action"}
+    ):
+        return "activity to pause"
+    return None
+
+
+def arc(seq):
+    first, last = seq[0], seq[-1]
+    shared = (first["groups"] & last["groups"]) - {"people", "action", "detail"}
+    pivot = any(
+        ("people" in s["groups"] or s["cue"] == "gesture settles")
+        and not shared & s["groups"]
+        for s in seq[1:-1]
+    )
+    result = consequence(seq[-2], last)
+    if last["cue"] == "unfinished gesture":
+        return "unresolved", -13
+    if result:
+        return "consequence", 10
+    if shared and pivot:
+        return "return", 10
+    if last["cue"] in ("gesture settles", "face pause"):
+        return "response", 8
+    if "people" in last["groups"] and "people" not in first["groups"]:
+        return "encounter", 4
+    if "detail" in first["groups"] and "place" in last["groups"]:
+        return "reveal", 6
+    if last["groups"] == seq[-2]["groups"]:
+        return "parallel", -4
+    return "contrast", 0
+
+
 def mine(clips, supplied):
     rows = []
     samples = []
@@ -137,6 +198,8 @@ def mine(clips, supplied):
         footprint = small.mean(2)
         focus = float(max([(x2 - x) * (y2 - y) for x, y, x2, y2 in faces or []] or [0]))
         r.update(
+            cue=cue(obs["tracks"]),
+            obscured=bool(critic.visibility(frames[:, ::4, ::4].mean(3))),
             index=i,
             groups=groups,
             tags=tags,
@@ -178,10 +241,8 @@ def relation(a, b):
     if diff < 13 or (left == right and diff < 22):
         penalty += 32
         reason = "similar view"
-    elif "action" in left and right & {"food", "detail", "people"}:
-        reward, reason = 15, "action to result"
-    elif "transit" in left and "place" in right and "transit" not in right:
-        reward, reason = 13, "arrival"
+    elif outcome := consequence(a, b):
+        reward, reason = 17, outcome
     elif common and scale:
         reward, reason = 15, "scale change on " + min(common)
     elif movement:
@@ -251,6 +312,10 @@ def search(rows, intent, emotion, events, total, beats):
                     if any(q["id"] == s["id"] for q in seq):
                         continue
                     reward, beat = role(s, slot, intent, emotion)
+                    if s["obscured"]:
+                        reward -= 18
+                    if s["cue"] == "gesture settles":
+                        reward += 8
                     event = events[min(j, len(events) - 1)]
                     target = (
                         np.array(event["anchors"][int(j > 0)]).reshape(-1, 3).mean(0)
@@ -279,10 +344,33 @@ def search(rows, intent, emotion, events, total, beats):
                             reward += 14 if emotion == "nostalgia" else 5
                         if seq[-1]["groups"] == s["groups"]:
                             reward -= 8
+                    if j == count - 1:
+                        structure, bonus = arc(seq + [s])
+                        reward += bonus * count
+                        if structure == "return" and emotion == "nostalgia":
+                            reward += 5
                     options.append(
                         (score + reward, seq + [s], roles + [beat], links + link)
                     )
-            beam = sorted(options, key=lambda x: -x[0])[:32]
+            ranked = sorted(options, key=lambda x: -x[0])
+            # Reserve space for unlike openings and endings even if moments cluster.
+            seen = set()
+            beam = []
+            for candidate in ranked:
+                path = candidate[1]
+                key = (
+                    path[0]["id"],
+                    path[-1]["id"],
+                    arc(path)[0] if j == count - 1 else None,
+                )
+                if key not in seen:
+                    beam.append(candidate)
+                    seen.add(key)
+                if len(beam) == 16:
+                    break
+            reserved = {id(c) for c in beam}
+            beam.extend(c for c in ranked[:32] if id(c) not in reserved)
+            beam = beam[:32]
         for score, seq, roles, links in beam:
             weights = [
                 1 + min(0.45, s["detail"] / 55) - min(0.3, s["energy"] / 55)
@@ -318,7 +406,8 @@ def render(path, seq, lengths, sources):
                 s["lo"],
                 min(
                     s["hi"] - n / 30,
-                    s["seconds"] - (0.63 if s["settle"] > 2 else 0.5) * n / 30,
+                    s["seconds"]
+                    - (0.38 if s["cue"] else 0.63 if s["settle"] > 2 else 0.5) * n / 30,
                 ),
             )
             frames = visual.window(sources[s["id"]], s, start + np.arange(n) / 30)
@@ -345,9 +434,11 @@ def revise(folder, choices, sources):
         shots = render(path, seq, lengths, sources)
         issues = critic.review(path, lengths)
         score = float(merit) - sum(critic.WEIGHT[label] for _, label in issues)
+        structure = arc(seq)[0]
         passes.append(
             {
                 "attempt": attempt,
+                "structure": structure,
                 "issues": issues,
                 "rank": round(score, 2),
                 "shots": [s["name"] for s in shots],
@@ -364,12 +455,12 @@ def revise(folder, choices, sources):
                     "roles": roles,
                     "links": links,
                     "selected": attempt,
+                    "structure": structure,
+                    "cues": [s["cue"] for s in seq],
                     "passes": passes,
                 },
             )
-        elif attempt >= 2:
-            break
-        if not issues and attempt >= 2:
+        if attempt == 3:
             break
         # Avoid the flagged moments and try a different shot order or ending.
         bad = {seq[i]["index"] for i, _ in issues}
@@ -377,11 +468,31 @@ def revise(folder, choices, sources):
         alternatives = [
             c for c in choices if tuple(s["name"] for s in c[1]) not in orders
         ]
+        explored = {p["structure"] for p in passes}
+        endings = {p["shots"][-1] for p in passes}
+
+        def contrast(c, explored=explored, endings=endings, bad=bad):
+            other = c[1]
+            fresh = arc(other)[0] not in explored
+            new_end = other[-1]["name"] not in endings
+            return (
+                c[0]
+                + 10 * fresh
+                + 7 * new_end
+                - 12 * sum(s["index"] in bad for s in other)
+            )
+
         if not alternatives:
             break
-        choice = max(
-            alternatives, key=lambda c: c[0] - 12 * sum(s["index"] in bad for s in c[1])
-        )
+        if attempt == 2 and not issues:
+            alternatives = [
+                c
+                for c in alternatives
+                if arc(c[1])[0] not in explored and c[0] >= best[0] - 14
+            ]
+            if not alternatives:
+                break
+        choice = max(alternatives, key=contrast)
     shutil.copyfile(best[1], folder / "scene.mp4")
     return best[2]
 
@@ -466,5 +577,6 @@ def brief(result):
         "joins": [reason for reason, _ in result["links"]],
         "review": sorted({flag for _, flags in result["links"] for flag in flags}),
         "selected": selected,
+        "structure": result["structure"],
         "issues": result["passes"][selected - 1]["issues"],
     }
