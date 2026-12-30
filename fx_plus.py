@@ -66,7 +66,25 @@ def analyze(frames, fps):
     }
 
 
-def study(video, at, span):
+def region_frame(pixels, region):
+    x, y, w, h = region
+    if (
+        min(x, y) < 0
+        or min(w, h) < 3
+        or x + w > pixels.shape[1]
+        or y + h > pixels.shape[0]
+    ):
+        raise ValueError(
+            "Study region must fit the displayed frame and contain all nine cells"
+        )
+    return np.asarray(
+        Image.fromarray(pixels[y : y + h, x : x + w]).resize(
+            (216, 126), Image.Resampling.BOX
+        )
+    )
+
+
+def study(video, at, span, region=None):
     if not (0 < span <= 4 and at >= span / 2):
         raise ValueError("Use a centered window up to four seconds")
     frames = []
@@ -95,12 +113,13 @@ def study(video, at, span):
                 origin = seconds
             if abs((seconds - origin) * rate - len(frames)) > 0.1 or len(frames) >= 480:
                 raise ValueError("Use a short constant-rate reference")
-            frames.append(
-                np.rot90(
-                    f.reformat(width=216, height=126, format="rgb24").to_ndarray(),
-                    int(f.rotation / 90),
-                )
-            )
+            rotation = int(f.rotation / 90)
+            if region is not None:
+                pixels = np.rot90(f.to_ndarray(format="rgb24"), rotation)
+                frames.append(region_frame(pixels, region))
+            else:
+                small = f.reformat(width=216, height=126, format="rgb24").to_ndarray()
+                frames.append(np.rot90(small, rotation))
     if len(frames) < 4 or len(frames) < span * rate - 1:
         raise ValueError("Incomplete reference window")
     return dict(analyze(np.array(frames), rate), origin=round(origin, 5))

@@ -570,6 +570,13 @@ def main():
     study = commands.add_parser("study")
     study.add_argument("video", type=Path)
     study.add_argument("--at", type=float, required=True)
+    study.add_argument(
+        "--region",
+        nargs=4,
+        type=int,
+        metavar=("X", "Y", "W", "H"),
+        help="Study an inset using displayed pixel coordinates",
+    )
     study.add_argument("--span", type=float, default=1)
     select = commands.add_parser("select")
     variants = CUTS + LAYERS + plus.SHADERS + plus.GRAPHICS

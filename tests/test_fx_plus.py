@@ -140,3 +140,12 @@ class Advanced(unittest.TestCase):
                 np.testing.assert_array_equal(
                     plus.shader(mode, a, b, rgba, signal), expected
                 )
+
+
+class Inset(unittest.TestCase):
+    def test_crop_uses_display_coordinates(self):
+        pixels = np.zeros((90, 180, 3), np.uint8)
+        pixels[10:70, 30:150] = 180
+        self.assertTrue(np.all(plus.region_frame(pixels, [30, 10, 120, 60]) == 180))
+        for box in [[-1, 0, 20, 30], [0, 0, 2, 10], [61, 0, 120, 80], [0, 75, 36, 18]]:
+            self.assertRaises(ValueError, plus.region_frame, pixels, box)
