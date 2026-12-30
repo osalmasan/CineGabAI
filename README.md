@@ -4,9 +4,15 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.0.0** · **16 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.1.0** · **16 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
+
+## Learn from an edit you love
+
+> CineGabAI, study the transition at 0:06 in my local reference. Show me the frames, then find three different pairs in my travel folder. Explain which one deserves the effect. Keep this analysis only.
+
+[Reference intelligence](skills/cinematic-travel-director/scripts/reference.md) can bookmark social links, inspect local videos frame by frame and rank your shots offline. Bring an authorized file for precise timing. See the [real-footage benchmark](docs/reference-benchmark.md).
 
 ## One journey, three cuts
 

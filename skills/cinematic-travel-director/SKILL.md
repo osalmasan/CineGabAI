@@ -5,6 +5,8 @@ description: Use when directing travel films with CineGabAI, comparing treatment
 
 # CineGabAI
 
+For reference videos follow [reference analysis](scripts/reference.md).
+
 No agent branding. Preserve existing titles and credits.
 
 Confirm audience, feeling, duration, format, footage path and scope (analysis, edit or export). For open briefs suggest a 30–60 second proof at native cadence. Request missing footage. Keep ideas provisional and never claim unseen details.

@@ -210,3 +210,7 @@ The [music supervisor](../skills/music-supervisor/SKILL.md) spots an authorized 
 > $music-supervisor Map my supplied song to this timeline. Keep the vocal clear and save the chorus for the river reveal.
 
 > $cinematic-composer Write a new dream-pop cue over my locked cut. Leave the laugh exposed and return with a wider arrangement.
+
+## Reference analysis
+
+Enable the optional media analysis packages in `./install.sh`, then run `./cinegabai ref --help`. The same commands work from a terminal for any client. If a client cannot run shell commands, share only the relevant result. [Set a private library and test your first reference](../skills/cinematic-travel-director/scripts/reference.md).

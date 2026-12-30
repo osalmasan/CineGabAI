@@ -61,3 +61,9 @@ Use real timecodes from your proof. These examples show how to protect decisions
 > $delivery-supervisor Export only [approved project and timeline version] to [unused destination] for [platform, dimensions, fps, audio spec]. Check the rendered file for duration, opening and closing frames, sync, audible music and effects, clipping and offline media. Note what you watched and heard, remaining risks and how to reopen the approved edit. Keep all versions local.
 
 Return to [setup and verification](../README.md) or see the [role handoffs](../skills/cinematic-travel-director/SKILL.md).
+
+## Study an editing reference
+
+> CineGabAI, save this Reel as a private reference. Tell me what you can actually see. Use my authorized local copy to check the transition around six seconds. Compare the closest match and three diverse wide pairs from my selects. Show the timing and explain when a clean cut works better. Leave Resolve untouched.
+
+[Reference commands and evidence limits](../skills/cinematic-travel-director/scripts/reference.md)
