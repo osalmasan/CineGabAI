@@ -70,6 +70,33 @@ class Scenes(unittest.TestCase):
             with patch(
                 "visual_editor.rectangles", side_effect=lambda x: [None] * len(x)
             ):
+                with patch("scene_director.render", side_effect=AssertionError):
+                    plan = sc.plan(
+                        root / "lib",
+                        refs,
+                        clips,
+                        "discovery",
+                        tags,
+                        emotion="warmth",
+                        outline=True,
+                    )
+                self.assertTrue(1 <= len(plan["directions"]) <= 3)
+                selected = sc.plan(
+                    root / "lib",
+                    refs,
+                    clips,
+                    "discovery",
+                    tags,
+                    emotion="warmth",
+                    take=1,
+                )
+                self.assertEqual(
+                    [s["name"] for s in selected["shots"]],
+                    [s[0] for s in plan["directions"][0]["shots"]],
+                )
+                self.assertEqual(
+                    selected["story"]["idea"], plan["directions"][0]["idea"]
+                )
                 r = sc.plan(
                     root / "lib",
                     refs,
@@ -83,6 +110,7 @@ class Scenes(unittest.TestCase):
                     None,
                 )
                 self.assertEqual(sum(r["frames"]), 180)
+                self.assertNotIn("story", r)
                 self.assertEqual(len({s["id"] for s in r["shots"]}), len(r["shots"]))
                 self.assertGreaterEqual(len(r["passes"]), 2)
                 self.assertTrue((root / "draft" / "scene.mp4").exists())

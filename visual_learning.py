@@ -547,6 +547,22 @@ def configure(commands):
         action="store_true",
         help="Render and critique variable-length story cuts",
     )
+    cmd.add_argument(
+        "--outline",
+        action="store_true",
+        help="Compare story directions without rendering",
+    )
+    cmd.add_argument(
+        "--take",
+        type=int,
+        choices=(1, 2, 3),
+        help="Keep one numbered outline direction",
+    )
+    cmd.add_argument(
+        "--story-first",
+        action="store_true",
+        help="Rank narrative connections before editing",
+    )
     cmd.add_argument("--seconds", type=float)
     cmd.add_argument("--beats", type=Path)
     cmd.add_argument("--kind", choices=KINDS)
@@ -558,6 +574,11 @@ def configure(commands):
 
 def run(args, lib):
     director = getattr(args, "director", False)
+    outline = getattr(args, "outline", False)
+    take = getattr(args, "take", None)
+    construct = getattr(args, "story_first", False)
+    if (outline or construct or take is not None) and not director:
+        raise ValueError("--story-first, --outline and --take require --director")
     if director and not args.story:
         raise ValueError("--director needs --story")
     if not director and any(
@@ -611,6 +632,9 @@ def run(args, lib):
             options = {
                 "seconds": 6 if args.seconds is None else args.seconds,
                 "beats": args.beats,
+                "outline": outline,
+                "construct": construct,
+                "take": take,
             }
         else:
             import narrative as planner

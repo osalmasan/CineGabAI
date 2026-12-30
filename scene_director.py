@@ -12,6 +12,7 @@ import numpy as np
 import narrative
 import reference as ref
 import scene_critic as critic
+import story_first
 import visual_editor as editor
 import visual_learning as visual
 from visual_tracks import action, track
@@ -292,7 +293,7 @@ def role(s, slot, intent, emotion):
     return score, beat or "bridge"
 
 
-def search(rows, intent, emotion, events, total, beats):
+def search(rows, intent, emotion, events, total, beats, construct=False):
     edges = {}
 
     def edge(a, b):
@@ -326,6 +327,9 @@ def search(rows, intent, emotion, events, total, beats):
                     if seq:
                         value, reason, flags = edge(seq[-1], s)
                         reward += value
+                        # Keep connected middles in contention before beam pruning.
+                        if construct:
+                            reward += story_first.link(seq[-1], s)[1]
                         link = [(reason, flags)]
                     if len(seq) >= 2:
                         a, b = seq[-2:]
@@ -346,6 +350,9 @@ def search(rows, intent, emotion, events, total, beats):
                             reward -= 8
                     if j == count - 1:
                         structure, bonus = arc(seq + [s])
+                        if construct:
+                            story_score, _ = story_first.evaluate(seq + [s])
+                            bonus = 0.4 * bonus + story_score
                         reward += bonus * count
                         if structure == "return" and emotion == "nostalgia":
                             reward += 5
@@ -543,6 +550,7 @@ def revise(folder, choices, sources):
                     "links": links,
                     "selected": attempt,
                     "structure": structure,
+                    "story": story_first.evaluate(seq)[1],
                     "cues": [s["cue"] for s in seq],
                     "passes": passes,
                 },
@@ -600,7 +608,13 @@ def plan(
     emotion=None,
     seconds=6,
     beats=None,
+    outline=False,
+    take=None,
+    construct=False,
 ):
+    construct = construct or outline or take is not None
+    if outline and (preview or take is not None):
+        raise ValueError("Use --outline separately from --preview and --take")
     if not 3 <= len(paths) <= 12 or not 5 <= seconds <= 30:
         raise ValueError("Choose 3–12 selects and 5–30 seconds")
     ticks = json.loads(beats.read_text()) if beats else []
@@ -643,17 +657,32 @@ def plan(
                 events,
                 round(seconds * 30),
                 [round(30 * x) for x in ticks],
+                construct,
             )
         )
     if not choices:
         return {"status": "need more distinct same-shape shots with adequate handles"}
     choices.sort(key=lambda x: -x[0])
+    if outline or take is not None:
+        drafts = story_first.outlines(choices)
+        if outline:
+            return {
+                "status": "outline",
+                "intent": intent,
+                "directions": [draft for _, draft in drafts],
+            }
+        if not 1 <= take <= len(drafts):
+            raise ValueError("Choose a direction shown by --outline")
+        # A chosen direction may be slipped but never replaced by a different story.
+        choices = [choices[drafts[take - 1][0]]]
     if preview:
         preview.mkdir(mode=0o700, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         result = revise(
             preview or Path(tmp), choices, {i: p for i, (p, c) in indexed.items()}
         )
+    if not construct:
+        result.pop("story", None)
     return dict(reference=item["id"], intent=intent, emotion=emotion, **result)
 
 
@@ -670,6 +699,11 @@ def brief(result):
         "review": sorted({flag for _, flags in result["links"] for flag in flags}),
         **({"repair": result["repair"]} if "repair" in result else {}),
         "selected": selected,
+        **(
+            {"idea": result["story"]["idea"], "gaps": result["story"]["gaps"]}
+            if "story" in result
+            else {}
+        ),
         "structure": result["structure"],
         "issues": result["passes"][selected - 1]["issues"],
     }
