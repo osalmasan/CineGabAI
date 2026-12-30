@@ -384,7 +384,27 @@ def compact(event):
 KINDS = ("grid", "columns", "rows", "open-x", "open-y", "dip", "dissolve", "cut")
 
 
-def assess(shortlist, paths):
+def judge_shots(a, b, transition):
+    decision = editor.judge(a, b, transition)
+    seen = []
+    for kind in ("face", "hand", "motion"):
+        if kind == "motion" and seen:
+            continue
+        source = a["tracks"][kind]
+        target = b["tracks"][kind]
+        if source:
+            seen.append(kind if not target else kind + " pair")
+            cost, flags = continuity(source, target)
+            decision["penalty"] = round(decision["penalty"] + cost, 2)
+            decision["flags"].extend(flags)
+            if flags and (transition == "cut" or decision["choice"] != "clean"):
+                decision["choice"] = "review"
+    decision["tracking"] = seen
+    decision["hand_check"] = "sampled" if a["pose"] and b["pose"] else "unavailable"
+    return decision
+
+
+def assess(shortlist, paths, *, all_rows=False):
     def key(shot):
         return shot["id"], shot["seconds"]
 
@@ -413,27 +433,12 @@ def assess(shortlist, paths):
 
     def grade(row):
         rank, item, event, pair = row
-        decision = editor.judge(
-            evidence[key(pair["out"])], evidence[key(pair["in"])], event["kind"]
-        )
         a, b = [evidence[key(pair[k])] for k in ("out", "in")]
-        seen = []
-        for kind in ("face", "hand", "motion"):
-            if kind == "motion" and seen:
-                continue
-            source = a["tracks"][kind]
-            target = b["tracks"][kind]
-            if source:
-                seen.append(kind if not target else kind + " pair")
-                cost, flags = continuity(source, target)
-                decision["penalty"] = round(decision["penalty"] + cost, 2)
-                decision["flags"].extend(flags)
-                if flags and (event["kind"] == "cut" or decision["choice"] != "clean"):
-                    decision["choice"] = "review"
-        decision["tracking"] = seen
-        decision["hand_check"] = "sampled" if a["pose"] and b["pose"] else "unavailable"
+        decision = judge_shots(a, b, event["kind"])
         return ((rank[0] + decision["penalty"], *rank), item, event, pair, decision)
 
+    if all_rows:
+        return list(map(grade, shortlist)), evidence
     return min(map(grade, shortlist), key=lambda r: r[0])
 
 
@@ -526,6 +531,12 @@ def configure(commands):
     cmd.add_argument(
         "--brief", action="store_true", help="Compact shot handoff with review warnings"
     )
+    cmd.add_argument(
+        "--story",
+        choices=["discovery", "journey", "encounter"],
+        help="Build a four-shot associative scene from two reference cuts",
+    )
+    cmd.add_argument("--notes", type=Path, help="Private shot tags for --story")
     cmd.add_argument("--kind", choices=KINDS)
     cmd.add_argument("--shape", choices=["wide", "vertical", "square"])
     cmd.add_argument(
@@ -534,6 +545,10 @@ def configure(commands):
 
 
 def run(args, lib):
+    if args.notes and not args.story:
+        raise ValueError("--notes needs --story")
+    if args.story and (not args.clips or args.kind):
+        raise ValueError("--story needs --clips and chooses cuts automatically")
     if args.preview and not args.clips:
         raise ValueError("--preview needs --clips")
     if args.at is not None and not args.sample:
@@ -567,7 +582,13 @@ def run(args, lib):
             {**item, "events": [e for e in item["events"] if e["kind"] == args.kind]}
             for item in items
         ]
-    if args.clips:
+    if args.story:
+        import narrative
+
+        result = narrative.plan(
+            lib, items, args.clips, args.story, args.notes, args.shape, args.preview
+        )
+    elif args.clips:
         result = apply(lib, items, args.clips, args.preview, args.shape, args.kind)
     else:
         result = {
@@ -584,7 +605,7 @@ def run(args, lib):
             "records": len(items),
         }
     if args.brief:
-        result = handoff(result)
+        result = narrative.brief(result) if args.story else handoff(result)
     if args.sample:
         result["sample_offset"] = offset
     return result
