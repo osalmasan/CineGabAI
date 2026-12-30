@@ -45,7 +45,27 @@ An existing yt-dlp on PATH also works. With URL set to a supported public link w
 
 Only `--sample` requests media. Without `--at`, the YouTube timestamp applies, defaulting to zero. The eight-second window starts four seconds before the cue or at zero. For example, 26 seconds becomes local second 4. The reported offset is the requested start. Stream seeking and re-encoding can shift frames. Confirm exact timing against an authorized original. A null event means inspect the sample directly.
 
-Samples stay under the private reference library in samples/. Repeating the same source and window reuses the file. Cache hits do not confirm the remote content is unchanged. Use a fresh library to refresh. The scout ignores downloader configurations and plugins, strips unrelated query parameters and requests a video-only MP4 stream up to 1920 × 1080. It rejects audio tracks and files above 64 MiB after transfer. Network traffic can exceed the saved window. Links with only combined audio and video, live streams, unsupported formats and restricted posts can fail. Do not use this feature to bypass display, login or download restrictions. Use permitted playback or supply an authorized excerpt instead.
+Samples stay under the private reference library in samples/. Repeating the same source and window reuses the file. Cache hits do not confirm the remote content is unchanged. Use a fresh library to refresh. The scout ignores downloader configurations and plugins, strips unrelated query parameters and requests a video-only MP4 stream below 720p (short edge under 720 and long edge under 1280, including portrait). It rejects audio tracks and files above 64 MiB after transfer. Network traffic can exceed the saved window. Links with only combined audio and video, live streams, unsupported formats and restricted posts can fail. Do not use this feature to bypass display, login or download restrictions. Use permitted playback or supply an authorized excerpt instead.
+
+## Study an inset
+
+If a tutorial frames an example inside an interface, inspect the sampled frames and measure the picture bounds in displayed pixels. Give `fx study` the local center time, window length and left, top, width and height. The region below is an example for one 854 × 480 excerpt. Recheck the bounds for every source.
+
+```sh
+./cinegabai fx study "$COPY" --at 1.85 --span 1.3 --region 217 98 420 315
+```
+
+Compare the reported nine cell arrivals with the actual frames. The first frame is relative to the window origin. Each row-major cell value is relative to that first change. Watch for grouped column reveals, camera movement and flashes that may also register as a grid.
+
+## Below-720p field check
+
+The live test used yt-dlp with public posts. YouTube yielded eight seconds at 854 × 480. An Instagram control yielded 4.97 seconds at 472 × 840 and no detected cuts, consistent with visual inspection. The travel Reel had no eligible silent stream. The requested TikTok offered 768 × 576 with audio attached. Both of those references were inspected in public players instead. Browser observations are approximate and excluded from frame accuracy. Stream availability can change.
+
+For one manually selected grid window at 30 fps, full-frame study matched five of nine visually checked tile changes within one frame. Isolating the inset matched nine of nine. The whole-clip detector missed that grid. This is a single-case calibration with hand-selected bounds, not an automatic accuracy rate.
+
+The test ranked 18 prior camera candidates. The three diverse automatic pairs used six distinct sources. A creative review of additional camera thumbnails and moving frames produced three different applications using five shots. A foreground title, a center-first day-to-night reveal and a couple matched across locations were compared in a silent 540p proof. The creative choice was a self-review. It did not establish audience preference.
+
+The compact handoff contained the grid measurement, two player observations, three automatic suggestions and three reviewed choices. It took 175 o200k_base tokens versus 1,317 when including all 18 clip summaries, an 86.7% reduction. This measures serialized text only and excludes browser activity, images, reasoning and tool setup.
 
 ## Choosing shots
 
