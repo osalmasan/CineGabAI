@@ -397,19 +397,91 @@ def search(rows, intent, emotion, events, total, beats):
     return sorted(choices, key=lambda r: -r[0])
 
 
+def start_time(shot, n):
+    if "slip_start" in shot:
+        return shot["slip_start"]
+    lead = 0.38 if shot["cue"] else 0.63 if shot["settle"] > 2 else 0.5
+    return max(shot["lo"], min(shot["hi"] - n / 30, shot["seconds"] - lead * n / 30))
+
+
+def slips(shot, n):
+    """Keep the selected action inside the new window, including tracked context."""
+    start = start_time(shot, n)
+    center = shot["seconds"]
+    margin = 0.36 if shot["cue"] else 0.16
+    low = max(shot["lo"], center + margin - (n - 1) / 30)
+    high = min(shot["hi"] - n / 30, center - margin)
+    return [
+        start + d / 30
+        for step in range(1, min(15, n // 3) + 1)
+        for d in (-step, step)
+        if low <= start + d / 30 <= high
+    ]
+
+
+def repair(path, choice, issues, sources):
+    """Test local slips on luma proxies. The actual encode must pass a second check."""
+    merit, seq, roles, links, lengths = choice
+    if not issues:
+        return None
+    targets = {i for i, _ in issues}
+    targets.update(
+        i - 1
+        for i, label in issues
+        if i and label in {"brightness jump", "motion break", "repeated view"}
+    )
+    gray = critic.decode(path)
+    revised = list(seq)
+    remaining = set(issues)
+    for i in sorted(targets):
+        shot = seq[i]
+        n = lengths[i]
+        starts = slips(shot, n)
+        if not starts:
+            continue
+        first = min(starts)
+        count = n + round((max(starts) - first) * 30)
+        frames = visual.window(sources[shot["id"]], shot, first + np.arange(count) / 30)
+        samples = np.stack(
+            [
+                av.VideoFrame.from_ndarray(frame, "rgb24")
+                .reformat(width=96, height=54, format="gray")
+                .to_ndarray()
+                for frame in frames
+            ]
+        )
+        del frames
+        offset = sum(lengths[:i])
+        part = gray[offset : offset + n]
+        original = part.copy()
+        best = None
+        for start in starts:
+            k = round((start - first) * 30)
+            part[:] = samples[k : k + n]
+            flags = set(critic.inspect(gray, lengths))
+            if flags < remaining:
+                best = (start, part.copy())
+                remaining = flags
+                if not flags:
+                    break
+        if best is None:
+            part[:] = original
+        else:
+            revised[i] = {**shot, "slip_start": best[0]}
+            part[:] = best[1]
+        if not remaining:
+            break
+    if remaining == set(issues):
+        return None
+    return merit, revised, roles, links, lengths
+
+
 def render(path, seq, lengths, sources):
     shots = []
     with av.open(str(path), "w") as out:
         stream = out.add_stream("libx264", rate=30)
         for s, n in zip(seq, lengths):
-            start = max(
-                s["lo"],
-                min(
-                    s["hi"] - n / 30,
-                    s["seconds"]
-                    - (0.38 if s["cue"] else 0.63 if s["settle"] > 2 else 0.5) * n / 30,
-                ),
-            )
+            start = start_time(s, n)
             frames = visual.window(sources[s["id"]], s, start + np.arange(n) / 30)
             if not shots:
                 stream.cctx.height, stream.cctx.width = frames.shape[1:3]
@@ -428,6 +500,8 @@ def revise(folder, choices, sources):
     passes = []
     best = None
     choice = choices[0]
+    locked = False
+    fixed = None
     for attempt in range(1, 4):
         merit, seq, roles, links, lengths = choice
         path = folder / f"pass-{attempt}.mp4"
@@ -444,7 +518,20 @@ def revise(folder, choices, sources):
                 "shots": [s["name"] for s in shots],
             }
         )
-        if best is None or score > best[0]:
+        if attempt == 1 and issues:
+            locked = True
+            fixed = repair(path, choice, issues, sources)
+        local = choice is fixed
+        eligible = (
+            not locked
+            or attempt == 1
+            or (local and set(issues) < set(passes[0]["issues"]))
+        )
+        if locked:
+            passes[-1]["purpose"] = (
+                "original" if attempt == 1 else "slip" if local else "alternate"
+            )
+        if eligible and (best is None or score > best[0]):
             best = (
                 score,
                 path,
@@ -460,6 +547,9 @@ def revise(folder, choices, sources):
                     "passes": passes,
                 },
             )
+        if attempt == 1 and fixed is not None:
+            choice = fixed
+            continue
         if attempt == 3:
             break
         # Avoid the flagged moments and try a different shot order or ending.
@@ -493,6 +583,8 @@ def revise(folder, choices, sources):
             if not alternatives:
                 break
         choice = max(alternatives, key=contrast)
+    if locked:
+        best[2]["repair"] = "slipped" if best[2]["selected"] != 1 else "review original"
     shutil.copyfile(best[1], folder / "scene.mp4")
     return best[2]
 
@@ -576,6 +668,7 @@ def brief(result):
         ],
         "joins": [reason for reason, _ in result["links"]],
         "review": sorted({flag for _, flags in result["links"] for flag in flags}),
+        **({"repair": result["repair"]} if "repair" in result else {}),
         "selected": selected,
         "structure": result["structure"],
         "issues": result["passes"][selected - 1]["issues"],

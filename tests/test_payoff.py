@@ -38,7 +38,7 @@ class Payoff(unittest.TestCase):
         )
         self.assertFalse(sc.consequence({"groups": {"action"}}, wave))
 
-    def test_distinct_ending_and_replacement(self):
+    def test_distinct_ending_stays_an_alternate(self):
         import tempfile
         from pathlib import Path
         from unittest.mock import patch
@@ -59,13 +59,14 @@ class Payoff(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as d,
             patch.object(sc, "render", render),
+            patch.object(sc, "repair", return_value=None),
             patch.object(
                 critic, "review", side_effect=[[(2, "possible obstruction")], []]
             ),
         ):
             result = sc.revise(Path(d), choices, {})
-            self.assertEqual(result["selected"], 2)
+            self.assertEqual(result["selected"], 1)
             self.assertEqual(
                 [p["structure"] for p in result["passes"]], ["return", "encounter"]
             )
-            self.assertEqual((Path(d) / "scene.mp4").read_text(), "1")
+            self.assertEqual((Path(d) / "scene.mp4").read_text(), "2")

@@ -40,7 +40,12 @@ def visibility(frames):
 
     if sustained(lost(field)):
         return ["detail loss"]
-    if sustained(lost(center) & (field > 5)):
+    # A slip can shorten a blockage or move it inside the shot. Check every
+    # frame against the same shot, including low-texture surrounds.
+    middle = gray[:, h // 4 : 3 * h // 4, w // 4 : 3 * w // 4]
+    contrast = middle.std((1, 2))
+    blank = contrast.min() < min(2, 0.15 * np.median(contrast))
+    if blank or sustained(lost(center) & (field > 5)):
         return ["possible obstruction"]
     return []
 
@@ -78,7 +83,7 @@ def inspect(gray, lengths):
     return issues
 
 
-def review(path, lengths):
+def decode(path):
     with Path(path).open("rb") as f, ref.video(f) as c:
         if c.streams.audio:
             raise ValueError("Expected a silent preview")
@@ -89,4 +94,8 @@ def review(path, lengths):
             frames.append(
                 frame.reformat(width=96, height=54, format="gray").to_ndarray()
             )
-    return inspect(np.stack(frames), lengths)
+    return np.stack(frames)
+
+
+def review(path, lengths):
+    return inspect(decode(path), lengths)
