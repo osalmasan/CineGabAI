@@ -42,6 +42,20 @@ On supported Macs, Swift runs Apple Vision locally. Each visual label needs supp
 The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
 
 
+### Direct a short scene
+
+Give the director a local reference with at least two detected straight cuts and 3–12 short selects with distinct filenames. Use one orientation and enough usable material for 5–30 seconds. The default is six seconds. Choose a new output folder outside Git.
+
+```sh
+./cinegabai ref learn example.mp4 --story discovery --emotion wonder --director --seconds 8 --clips selects/*.mp4 --brief --preview "$HOME/Movies/arrival-01"
+```
+
+The director samples each select for movement, reveals and pauses. It tries different scene lengths, links details through color, motion, scale or subject, and penalizes repeated views and continuity breaks. The reference guides color and relative timing. Optional `--beats times.json` takes seconds like `[0.9, 2.2, 4.1]`. A cut can move up to four frames if both shots have room. Use `--notes` for subject tags when local recognition is unavailable or mistaken.
+
+Open `scene.mp4` and compare it with `pass-1.mp4` and any later passes. The critic checks every decoded frame for repeated imagery, exposure changes, motion breaks and stray cuts. The director can try up to two revisions and retain an earlier pass. Without `--preview` these silent proofs are temporary. No timeline is changed.
+
+Each brief shot lists filename, requested source start in seconds, duration in 30 fps proof frames and proposed role. Playback samples the first source frame at or after each requested time. Omit `--brief` for pass rankings, warnings and detected themes. Review the actual footage before assuming a reaction, location or cause. A bridge means the intended story beat lacked a clear match. The ranking measures heuristics only.
+
 ### Compare emotional edits
 
 > Give this outing a nostalgic feel. Let a detail from the opening return in the last shot. Keep the original and show me a surprising alternative. Use silent previews only.

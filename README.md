@@ -18,6 +18,8 @@
 
 ## Learn from an edit you love
 
+**[Direct a short scene](docs/scout.md#direct-a-short-scene)** from 3–12 selects. Set a duration, watch the silent drafts and compare the cuts the director revised.
+
 **[Compare emotional edits](docs/scout.md#compare-emotional-edits)** of the same moment. Try wonder, warmth or nostalgia, watch the original alongside the alternatives and choose the ending that feels right.
 
 **[Build a four-shot scene](docs/scout.md#build-a-four-shot-story)** from a reference and local selects. Choose discovery, journey or encounter. Review the shot order, suggested connections and missing beats in a silent draft.

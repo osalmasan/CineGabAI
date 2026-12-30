@@ -5,6 +5,8 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
+For a timed scene with 3–12 selects, use [director mode](../../docs/scout.md#direct-a-short-scene) with a cut reference. Watch the selected pass and at least one alternate when available. Check what changes from opening to ending. Treat visual echoes and face pauses as hypotheses. Reject invented causality, unmotivated repetition and premature cuts. Keep the source handles.
+
 For a local four-shot draft with a cut reference, use [story mode](../../docs/scout.md#build-a-four-shot-story) with discovery, journey or encounter. Verify visible evidence for each connection and replace unsupported beats. Keep the brief result for handoff.
 
 For an emotional brief, [compare emotional edits](../../docs/scout.md#compare-emotional-edits). Keep the original. Name the visual clue, change and payoff. Review each alternative for interrupted gestures, false reactions and a meaningful ending. Preserve ambiguity when the connection is only associative.
