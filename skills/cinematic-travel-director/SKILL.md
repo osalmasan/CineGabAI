@@ -18,7 +18,7 @@ Load only the active SKILL.md. Keep one editor. For Resolve use [scoped discover
 | Phase | Role and handoff |
 |---|---|
 | Discover | footage-intelligence produces a ledger. travel-creative-director turns it into three treatments and recommends one. |
-| Shape | cinematic-story-editor builds the selects list. visual-continuity-director tests the cuts. music-supervisor spots supplied songs or briefs cinematic-composer for original music. rhythm-editor maps pacing. |
+| Shape | cinematic-story-editor outlines selects, change and payoff. visual-continuity-director checks cuts. music-supervisor spots songs or briefs cinematic-composer. rhythm-editor sets pace. |
 | Assemble | resolve-timeline-editor validates the ranges and creates a versioned proof when editing is authorized. |
 | Effects | cinematic-effects-director compares clean cuts with purposeful FX before lock. Use cinematic-hyperframes for mattes. Protect sync, recheck retimes and log approvals. |
 | Review | cinematic-critic watches a clean proof before reading the rationale. Preserve its timecoded objections and resolve the three highest impact issues in a new version. |

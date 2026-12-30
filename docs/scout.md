@@ -42,6 +42,26 @@ On supported Macs, Swift runs Apple Vision locally. Each visual label needs supp
 The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
 
 
+### Outline a story before editing
+
+Give the director 3–12 local selects and a local reference with at least two detected straight cuts. Ask for an outline first. It analyzes clips locally and writes no preview.
+
+```sh
+./cinegabai ref learn example.mp4 --story discovery --director --seconds 8 --clips selects/*.mp4 --outline
+```
+
+Read the directions in order, starting at 1. Each proposes a setup, turning shot and ending. The planner rewards recurring subjects and supported changes, such as preparing food and showing a dish. It penalizes disconnected inserts, reversed preparation and unfinished gestures. These links suggest an edit. Confirm that the shots show the same event before implying cause and effect.
+
+Each shot lists filename, anchor time in seconds and duration in 30 fps frames. A filename in `gaps` marks a weak connection into that shot. For an open montage, look for a missing action, reaction or ending. Supply `--notes tags.json` as described above if labels are missing or mistaken.
+
+To keep the first direction, repeat the inputs and settings exactly, replacing `--outline` with `--take 1` and a fresh preview path.
+
+```sh
+./cinegabai ref learn example.mp4 --story discovery --director --seconds 8 --clips selects/*.mp4 --take 1 --preview "$HOME/Movies/market-01"
+```
+
+Up to three directions can appear. The number is recomputed from the current footage and settings. Check the returned shot list if anything changed. A chosen direction permits timing repairs while keeping the order. Use `--story-first` with `--director` for automatic selection using the outline ranking. Plain `--director` keeps the original ranking.
+
 ### Direct a short scene
 
 Give the director a local reference with at least two detected straight cuts and 3–12 short selects with distinct filenames. Use one orientation and enough usable material for 5–30 seconds. The default is six seconds. Choose a new output folder outside Git.

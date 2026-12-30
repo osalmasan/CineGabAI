@@ -18,6 +18,10 @@
 
 ## Learn from an edit you love
 
+**[Outline a story before editing](docs/scout.md#outline-a-story-before-editing)**. Ask CineGabAI to compare what opens the scene, what changes and which shot earns the ending. Choose a direction before it renders.
+
+> CineGabAI, outline my night market sequence. Start with a detail and find a payoff. Show where the footage fails to connect. Hold off on rendering.
+
 **[Direct a short scene](docs/scout.md#direct-a-short-scene)** from 3–12 selects. Set a duration, compare a reveal with a return to the opening image when the footage allows, and check the ending for an interrupted gesture or a blocked view.
 
 **[Compare emotional edits](docs/scout.md#compare-emotional-edits)** of the same moment. Try wonder, warmth or nostalgia, watch the original alongside the alternatives and choose the ending that feels right.
