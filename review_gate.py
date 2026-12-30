@@ -72,6 +72,7 @@ def evaluate(data, approved=False):
         raise ValueError("Two complete sets required")
     result = {}
     seen = set()
+    dimensions = None
     eligible = approved is True
     for split, rows in data.items():
         if not isinstance(rows, list) or not rows:
@@ -100,12 +101,15 @@ def evaluate(data, approved=False):
                     or not panel
                     or not all(
                         isinstance(v, list)
-                        and len(v) == 3
+                        and len(v) in (3, 7)
                         and all(type(x) is int and 1 <= x <= 5 for x in v)
                         for v in panel
                     )
                 ):
-                    raise ValueError("Expected complete 1–5 score triples")
+                    raise ValueError("Expected complete 1–5 triples or seven scores")
+                dimensions = dimensions or len(panel[0])
+                if any(len(v) != dimensions for v in panel):
+                    raise ValueError("Mixed scoring rubrics")
                 values.append([fmean(col) for col in zip(*panel, strict=True)])
             if len(row["control"]) != len(row["candidate"]):
                 raise ValueError("Unpaired reviewers")

@@ -576,6 +576,16 @@ def configure(commands):
     cmd.add_argument(
         "--temporal-feedback", type=Path, help="Local blind preference pairs (JSON)"
     )
+    cmd.add_argument(
+        "--cinema-profile",
+        type=Path,
+        help="Approved editing standards for automatic concept selection",
+    )
+    cmd.add_argument(
+        "--location-audio",
+        type=Path,
+        help="Directory of aligned stereo WAVs for review.mp4",
+    )
     modes = cmd.add_mutually_exclusive_group()
     modes.add_argument(
         "--craft-only",
@@ -618,9 +628,13 @@ def run(args, lib):
     craft_only = getattr(args, "craft_only", None)
     temporal = getattr(args, "temporal", False)
     feedback = getattr(args, "temporal_feedback", None)
+    profile = getattr(args, "cinema_profile", None)
+    audio = getattr(args, "location_audio", None)
+    if (profile or audio) and not director:
+        raise ValueError("Cinema and location audio require --director")
     if temporal and not director:
         raise ValueError("--temporal requires --director")
-    if feedback and not temporal:
+    if feedback and not (temporal or profile):
         raise ValueError("--temporal-feedback requires --temporal")
     if craft_only and not director:
         raise ValueError("--craft-only requires --director")
@@ -694,6 +708,8 @@ def run(args, lib):
                 "craft_only": craft_only,
                 "temporal": temporal,
                 "temporal_feedback": feedback,
+                "cinema_profile": profile,
+                "location_audio": audio,
                 "take": take,
             }
         else:

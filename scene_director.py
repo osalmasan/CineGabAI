@@ -9,6 +9,7 @@ from pathlib import Path
 import av
 import numpy as np
 
+import cinema
 import motion_critique as mc
 import narrative
 import reference as ref
@@ -711,7 +712,20 @@ def plan(
     craft_only=None,
     temporal=False,
     temporal_feedback=None,
+    cinema_profile=None,
+    location_audio=None,
 ):
+    if location_audio and (not preview or outline):
+        raise ValueError("--location-audio needs a rendered --preview")
+    if location_audio and len({p.stem for p in paths}) != len(paths):
+        raise ValueError("Distinct audio stems required")
+    if cinema_profile and (outline or take is not None):
+        raise ValueError("Cinema plans its own concepts before rendering")
+    standards = cinema.profile(cinema_profile) if cinema_profile else []
+    rejected = []
+    if standards:
+        temporal = True
+        motion = True
     if temporal_feedback and not temporal:
         raise ValueError("--temporal-feedback requires --temporal")
     weights = td.learn(temporal_feedback) if temporal else None
@@ -775,6 +789,8 @@ def plan(
         if len(group) < 3:
             continue
         rows = mine(group, supplied, semantic, observe if qwen else None, features)
+        if standards:
+            rows = cinema.screen(rows, rejected)
         if temporal:
             td.attach(rows, {c["id"]: p for p, c in group})
         choices.extend(
@@ -786,9 +802,16 @@ def plan(
                 round(seconds * 30),
                 [round(30 * x) for x in ticks],
                 construct,
-                weights,
+                None if standards else weights,
             )
         )
+    if standards:
+        choices, ideas = cinema.shortlist(choices, standards, weights)
+        if not choices:
+            return {
+                "status": "need more usable shots with motivated joins",
+                "rejected": rejected,
+            }
     if not choices:
         return {"status": "need more distinct same-shape shots with adequate handles"}
     choices.sort(key=lambda x: -x[0])
@@ -832,6 +855,14 @@ def plan(
             "signature": td.signature(result["shots"]),
             "weights": weights,
         }
+    if standards:
+        result["cinema"] = {
+            "standards": standards,
+            "concepts": ideas,
+            "rejected": rejected,
+        }
+    if location_audio:
+        cinema.soundtrack(preview, result, location_audio)
     if not construct:
         result.pop("story", None)
     return dict(reference=item["id"], intent=intent, emotion=emotion, **result)
@@ -843,6 +874,10 @@ def brief(result):
     selected = result["selected"]
     chosen = result["passes"][selected - 1]
     extra = {}
+    if "av" in result:
+        extra["review_file"] = "review.mp4"
+    if "cinema" in result:
+        extra["concepts"] = [i["concept"] for i in result["cinema"]["concepts"]]
     if "qwen" in result:
         extra["qwen"] = result["qwen"]["status"]
     if "motion" in chosen:
