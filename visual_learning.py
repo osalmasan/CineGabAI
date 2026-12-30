@@ -568,7 +568,13 @@ def configure(commands):
         action="store_true",
         help="Compare local Vision features across moments",
     )
-    cmd.add_argument(
+    modes = cmd.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--craft-only",
+        choices=("grounding", "composition", "progression", "variety"),
+        help="Try one director feature by itself",
+    )
+    modes.add_argument(
         "--craft",
         action="store_true",
         help="Try measured composition and narrative progression with the director",
@@ -601,6 +607,9 @@ def run(args, lib):
     motion = getattr(args, "motion_critique", False)
     qwen = getattr(args, "qwen", False)
     craft_mode = getattr(args, "craft", False)
+    craft_only = getattr(args, "craft_only", None)
+    if craft_only and not director:
+        raise ValueError("--craft-only requires --director")
     if craft_mode and not director:
         raise ValueError("--craft requires --director")
     if qwen and not director:
@@ -668,6 +677,7 @@ def run(args, lib):
                 "motion": motion,
                 "qwen": qwen,
                 "craft_mode": craft_mode,
+                "craft_only": craft_only,
                 "take": take,
             }
         else:

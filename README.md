@@ -18,7 +18,7 @@
 
 ## Learn from an edit you love
 
-**[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for visual labels. Try `--craft` on a separate draft for experimental composition, story and insert checks. CineGabAI directs both versions.
+**[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for visual labels. [Try one directing control](docs/scout.md#try-one-directing-control) with `--craft-only` or combine them with `--craft` on a separate draft. CineGabAI directs both versions.
 
 **[Compare visual connections and review motion](docs/scout.md#compare-visual-connections-and-review-motion)**. Look for a visual thread across shots, then check every frame of each silent proof for motion problems.
 

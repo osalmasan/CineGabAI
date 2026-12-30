@@ -193,7 +193,18 @@ def validate(raw, advanced=False):
     return list(dict.fromkeys(x for x in data if x not in FRAMING))
 
 
-def observe(lib, rows, samples, supplied, advanced=False):
+def observe_subjects(lib, rows, samples, supplied):
+    """Change only subject/action recognition. Keep standard framing when available."""
+    standard = [row.copy() for row in rows]
+    scales = observe(lib, standard, samples, supplied)
+    report = observe(lib, rows, samples, supplied, advanced=True, measure=False)
+    for row, prior in zip(rows, standard, strict=True):
+        if "framing" in prior:
+            row["framing"] = prior["framing"]
+    return {**report, "standard_framing": scales}
+
+
+def observe(lib, rows, samples, supplied, advanced=False, measure=True):
     prompt = PROMPT if advanced else STANDARD_PROMPT
     start = time.perf_counter()
     directory = lib / "observations"
@@ -207,7 +218,7 @@ def observe(lib, rows, samples, supplied, advanced=False):
         for row, frames in zip(rows, samples, strict=True):
             if row["name"] in supplied:
                 continue
-            if advanced and "framing" not in row:
+            if advanced and measure and "framing" not in row:
                 row["framing"] = craft.framing(frames, row.get("face", 0))
             png = strip(frames)
             key = hashlib.sha256((REVISION + prompt).encode() + png).hexdigest()

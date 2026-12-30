@@ -5,7 +5,7 @@ description: Use when assembling a travel selects sequence, shaping a narrative 
 
 # Build small scenes
 
-For requested [local vision](../../docs/scout.md#label-footage-with-local-qwen), use `--director --qwen` on automatic edits. CineGabAI directs. Try `--craft` only for requested experimental drafts. Verify framing, inserts and payoff against the standard cut.
+For requested [local vision](../../docs/scout.md#label-footage-with-local-qwen), use `--director --qwen` on automatic edits. CineGabAI directs. For experiments, use `--craft-only` for one control or `--craft` for all. Verify framing, inserts and payoff against the standard cut.
 
 When the brief calls for visual associations, add [visual reasoning](../../docs/scout.md#compare-visual-connections-and-review-motion). Compare each proposed echo with the actual subjects. Reject attractive but unrelated inserts. Preserve the same option when rendering the selected direction.
 

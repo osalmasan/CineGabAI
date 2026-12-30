@@ -116,17 +116,19 @@ def size_change(a, b):
 
 def join(a, b):
     """Reward motivated coverage while penalizing repeated views."""
-    if "framing" not in a or "framing" not in b:
+    if not a or not b:
         return 0
     delta = size_change(a, b)
     common = motifs(a) & motifs(b)
     if abs(a["finger"] - b["finger"]).mean() < 14:
         return -18
     if common:
+        if "framing" not in a or "framing" not in b:
+            return 0
         return 9 if delta else -8
     if connected(a, b):
         return 5 if delta else 1
-    if a["groups"] == b["groups"] and not delta:
+    if "framing" in a and "framing" in b and a["groups"] == b["groups"] and not delta:
         return -5
     return 0
 
@@ -134,13 +136,11 @@ def join(a, b):
 def progress(seq):
     """A setup needs a bridge and a changed final image to earn a payoff."""
     first, last = seq[0], seq[-1]
-    if "framing" not in first:
-        return 0
     if last["obscured"] or last["cue"] == "unfinished gesture":
         return -8
     middle = seq[1:-1]
     score = 0
-    if first["framing"] == "wide" and "place" in first["groups"]:
+    if first.get("framing") == "wide" and "place" in first["groups"]:
         score += 2
     bridges = [m for m in middle if connected(first, m) and connected(m, last)]
     if bridges:
@@ -168,7 +168,7 @@ def progress(seq):
         and any(not motifs(first) & motifs(m) for m in middle)
     ):
         score += 4
-    if len({s["framing"] for s in seq}) == 1:
+    if all("framing" in s for s in seq) and len({s["framing"] for s in seq}) == 1:
         score -= 3
     if len(seq) > 3 and any(
         not connected(a, b) and not connected(b, c)

@@ -76,6 +76,24 @@ The experimental director rewards a middle shot that connects the opening to a c
 
 Keep `--qwen` separate from `--outline` and `--take` to preserve manual choices. The brief reports `observed`, `cached`, `partial`, `skipped` or `fallback`. Omit `--brief` for coverage, worker statistics and accepted labels on selected shots. Invalid or missing observations leave the usual analysis in place. Validated labels are cached under `observations/` in the private reference library. Changing the pixels, prompt or model revision invalidates the corresponding entry. Older draft votes are never read.
 
+### Try one directing control
+
+Use `--craft-only` with one of the names below and `--director`. Omit `--craft` when using a single control. Keep the same clips, reference, intent and duration, and give each draft a new preview folder.
+
+| Control | What changes |
+|---|---|
+| `grounding` | Uses the expanded subject and action vocabulary. Requires `--qwen`. Preserves available standard framing labels with a separate observation pass, which can add time. |
+| `composition` | Uses face area and image contrast for framing. Leaves subject and action labels unchanged. |
+| `progression` | Favors a middle shot connecting the opening and ending. Check that the final image shows a meaningful change. |
+| `variety` | Changes how neighboring shots are scored for repetition and related changes of scale. Check whether an insert interrupts the action. |
+
+```sh
+./cinegabai ref learn example.mp4 --director --story discovery --seconds 8 --clips selects/*.mp4 --preview "$HOME/Movies/standard-01" --brief
+./cinegabai ref learn example.mp4 --director --story discovery --seconds 8 --clips selects/*.mp4 --craft-only variety --preview "$HOME/Movies/variety-01" --brief
+```
+
+For local visual labels, add `--qwen` to both commands. Qwen never sees candidate edits or selects a winner. For manual selection without Qwen, keep the same control on `--outline` and `--take`. Leave both experimental switches off to use the standard director.
+
 ### Compare visual connections and review motion
 
 Use either option separately or combine them with the director. The original ranking remains the default.

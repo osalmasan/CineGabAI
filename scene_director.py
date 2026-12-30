@@ -144,7 +144,18 @@ def arc(seq):
     return "contrast", 0
 
 
-def mine(clips, supplied, semantic=False, observe=None, craft_mode=False):
+CRAFT_FEATURES = frozenset({"composition", "progression", "grounding", "variety"})
+
+
+def craft_features(combined, only):
+    if only is None:
+        return CRAFT_FEATURES if combined else frozenset()
+    if combined or only not in CRAFT_FEATURES:
+        raise ValueError("Select either --craft or one valid --craft-only mode")
+    return frozenset([only])
+
+
+def mine(clips, supplied, semantic=False, observe=None, features=frozenset()):
     rows = []
     samples = []
     for path, clip in clips:
@@ -215,11 +226,13 @@ def mine(clips, supplied, semantic=False, observe=None, craft_mode=False):
             face=focus,
             cap=int(30 * (r["hi"] - r["lo"])),
         )
-        if craft_mode:
-            r["measured"] = True
-            r["framing"] = craft.framing(frames, focus)
+        if features:
+            r["craft_features"] = features
     if observe is not None:
         observe(rows, samples)
+    if "composition" in features:
+        for row, frames in zip(rows, samples, strict=True):
+            row["framing"] = craft.framing(frames, row["face"])
     if semantic:
         vr.attach(rows, samples)
     return rows
@@ -242,7 +255,7 @@ def visual_link(a, b):
         "cooking",
         "pouring",
     }
-    if not shared:
+    if not shared or "framing" not in a or "framing" not in b:
         return 0
     if a["framing"] != b["framing"]:
         return 6
@@ -296,7 +309,7 @@ def relation(a, b):
         reward, reason = 5, "shared setting"
     if left == right and not scale:
         penalty += 10
-    if a.get("measured"):
+    if "variety" in a.get("craft_features", ()):
         reward += craft.join(a, b)
     elif "visible" in a and "visible" in b:
         reward += visual_link(a, b)
@@ -395,7 +408,7 @@ def search(rows, intent, emotion, events, total, beats, construct=False):
                             bonus = 0.4 * bonus + story_score
                         if "context" in s:
                             bonus += vr.evaluate(seq + [s])[0]
-                        if s.get("measured"):
+                        if "progression" in s.get("craft_features", ()):
                             bonus += craft.progress(seq + [s])
                         reward += bonus * count
                         if structure == "return" and emotion == "nostalgia":
@@ -679,7 +692,11 @@ def plan(
     motion=False,
     qwen=False,
     craft_mode=False,
+    craft_only=None,
 ):
+    features = craft_features(craft_mode, craft_only)
+    if craft_only == "grounding" and not qwen:
+        raise ValueError("--craft-only grounding needs --qwen")
     if qwen and (outline or take is not None):
         raise ValueError(
             "--qwen is for automatic edits only, omit --outline and --take"
@@ -722,16 +739,21 @@ def plan(
     def observe(rows, samples):
         import qwen_review
 
-        reports.append(
-            qwen_review.observe(lib, rows, samples, supplied, advanced=craft_mode)
-        )
+        if craft_only == "grounding":
+            reports.append(qwen_review.observe_subjects(lib, rows, samples, supplied))
+        else:
+            reports.append(
+                qwen_review.observe(
+                    lib, rows, samples, supplied, advanced=craft_mode, measure=False
+                )
+            )
 
     choices = []
     for orient in sorted({c["shape"] for _, c in indexed.values()}):
         group = [(p, c) for p, c in indexed.values() if c["shape"] == orient]
         if len(group) < 3:
             continue
-        rows = mine(group, supplied, semantic, observe if qwen else None, craft_mode)
+        rows = mine(group, supplied, semantic, observe if qwen else None, features)
         choices.extend(
             search(
                 rows,
