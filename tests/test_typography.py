@@ -205,3 +205,96 @@ class Typography(unittest.TestCase):
         self.assertEqual(plan["detail_face"], "Demi Bold")
         self.assertIn("Demi Bold", ty.setting(plan))
         self.assertGreaterEqual(plan["size"], 2 * plan["detail_size"])
+
+
+@unittest.skipUnless(av, "media analysis")
+class HeroTypography(unittest.TestCase):
+    def design(self, hero=None, role="opening", title="Hong Kong", avoid=()):
+        prior = ty.direct(
+            self.frames,
+            30,
+            title,
+            "Postcards from",
+            [],
+            "opening",
+            "nostalgic",
+            None,
+            [],
+            None,
+            self.measure,
+        )
+        return ty.direct(
+            self.frames,
+            30,
+            title,
+            "Postcards from",
+            [],
+            role,
+            None,
+            prior,
+            avoid,
+            None,
+            self.measure,
+            hero=hero,
+        )
+
+    def setUp(self):
+        self.frames = np.zeros((120, 54, 96, 3), dtype=np.uint8)
+        self.measure = lambda family, face, text: len(text) * 0.5
+
+    def test_family_and_hierarchy(self):
+        base = self.design()
+        self.assertNotIn("hero", base)
+        for mode in ("signature", "panorama", "counterpoint"):
+            p = self.design(mode)
+            for key in ("system", "ink", "secondary", "detail_face", "keys"):
+                self.assertEqual(p[key], base[key])
+            self.assertGreaterEqual(p["size"], 2 * p["detail_size"])
+            self.assertNotEqual(ty.setting(p), ty.setting(base))
+            self.assertEqual("SecondWord" in ty.setting(p), mode == "counterpoint")
+        self.assertIn("Italic", ty.setting(self.design("signature", "closing")))
+        stepped = self.design("counterpoint")
+        self.assertGreater(stepped["detail_size"], base["detail_size"])
+        self.assertLess(
+            stepped["centers"][1][0] - stepped["centers"][0][0], 2 * stepped["size"]
+        )
+        self.assertIn("Italic", ty.setting(stepped))
+
+    def test_protect(self):
+        for role in ("chapter", "location"):
+            with self.assertRaises(ValueError):
+                self.design("signature", role)
+        for title in ("Island", "New York City", "Hong  Kong"):
+            with self.assertRaises(ValueError):
+                self.design("counterpoint", title=title)
+        with self.assertRaises(ValueError):
+            self.design("panorama", avoid=[[0, 0, 1, 1]])
+        with self.assertRaises(ValueError):
+            self.design("signature", title="Island " * 10)
+
+    def test_require_approved_pair_and_real_italic(self):
+        with self.assertRaisesRegex(ValueError, "follow"):
+            ty.direct(
+                self.frames,
+                30,
+                "Island",
+                "",
+                [],
+                "opening",
+                "nostalgic",
+                None,
+                [],
+                None,
+                self.measure,
+                hero="signature",
+            )
+
+        def regular_only(family, face, text):
+            if face == "Italic":
+                raise ValueError("Missing italic")
+            return len(text) * 0.5
+
+        self.measure = regular_only
+        for hero in ("signature", "counterpoint"):
+            with self.assertRaisesRegex(ValueError, "Missing italic"):
+                self.design(hero)

@@ -121,7 +121,31 @@ def font_measure():
     return width
 
 
-def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, measure):
+HEROES = {
+    "signature": "Use the display family's italic for a handwritten inflection.",
+    "panorama": "Stretch the title across the horizon with open spacing.",
+    "counterpoint": "Step down into an italic second word on the same reading path.",
+}
+
+
+def direct(
+    frames,
+    fps,
+    title,
+    detail,
+    cues,
+    role,
+    mood,
+    previous,
+    avoid,
+    box,
+    measure,
+    hero=None,
+):
+    if hero and (
+        hero not in HEROES or role not in ("opening", "closing") or previous is None
+    ):
+        raise ValueError("Hero titles require an opening or closing and --follow.")
     if previous is not None:
         prior = previous.get("system", {})
         if mood and mood != prior.get("mood"):
@@ -155,13 +179,28 @@ def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, m
     def units(f, s, text, spacing):
         return measure(f, s, text) + max(0, len(text) - 1) * (spacing - 1)
 
-    width = units(family, face, title, tracking)
+    if hero == "signature":
+        face = "Italic"
+        tracking = 1
+    if hero == "panorama":
+        tracking = 1.14 if title.isupper() else 1.075
+    if hero == "counterpoint":
+        parts = title.split()
+        if len(parts) != 2 or " ".join(parts) != title:
+            raise ValueError("Counterpoint needs two words separated by one space.")
+        first = units(family, face, parts[0], tracking)
+        last = units(family, "Italic", parts[1], tracking)
+        width = first + last + 0.24
+    else:
+        width = units(family, face, title, tracking)
     detail_face = "Demi Bold" if second == "Avenir Next" else "Regular"
     small = units(second, detail_face, detail, detail_tracking) if detail else 0
     h, w = frames.shape[1:3]
-    size = min(ROLES[role], 0.76 / max(width, 1))
+    size = min(0.155 if hero else ROLES[role], 0.76 / max(width, 1))
     detail_size = min(
-        0.046 if role == "opening" else 0.040, size * 0.50, 0.76 / max(small, 1)
+        0.054 if hero == "counterpoint" else (0.046 if role == "opening" else 0.040),
+        size * 0.50,
+        0.76 / max(small, 1),
     )
     if size < 0.053 or (detail and detail_size < 0.026):
         raise ValueError(
@@ -173,6 +212,11 @@ def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, m
         max(0.61 * size * w / h, offset + 0.5 * detail_size * w / h if detail else 0)
         + 0.012
     )
+
+    if hero == "counterpoint":
+        step = 0.21 * size * w / h
+        offset += step
+        half += step
 
     def luminance(rgb):
         v = np.asarray(rgb, dtype=np.float32) / 255
@@ -280,6 +324,16 @@ def direct(frames, fps, title, detail, cues, role, mood, previous, avoid, box, m
             ),
         ],
     )
+    if hero:
+        p["hero"] = hero
+        p["why"][1] = HEROES[hero]
+        if hero == "counterpoint":
+            # Text+ rendered advances are about three quarters of the em
+            # widths in the reference pair. Keep the larger safety envelope.
+            p["centers"] = [
+                [-(last * 0.75 + 0.19) * size / 2, step],
+                [(first * 0.75 + 0.19) * size / 2, -step],
+            ]
     return p
 
 
@@ -620,11 +674,14 @@ def setting(p):
 
     layout = p["style"]
     words = p["title"].split(maxsplit=1)
-    split = layout in ("kinetic", "dream") and len(words) == 2
+    stepped = p.get("hero") == "counterpoint"
+    split = stepped or (layout in ("kinetic", "dream") and len(words) == 2)
     for j, word in enumerate(words if split else [p["title"]]):
         dx, dy = 0, 0
         if split:
-            if layout == "kinetic":
+            if stepped:
+                dx, dy = p["centers"][j]
+            elif layout == "kinetic":
                 dx = (-0.218, 0.218)[j]
             else:
                 dy = (0.065, -0.054)[j]
@@ -650,7 +707,7 @@ def setting(p):
                 ("Headline", "SecondWord")[j],
                 word,
                 p["font"],
-                p["face"],
+                "Italic" if stepped and j else p["face"],
                 size,
                 cx + dx,
                 cy + dy,
@@ -723,6 +780,7 @@ def main():
     design.add_argument("--role", choices=ROLES)
     design.add_argument("--mood", choices=DIRECTIONS)
     design.add_argument("--follow", type=Path)
+    design.add_argument("--hero", choices=HEROES)
     design.add_argument("title")
     design.add_argument("detail")
     design.add_argument("output", type=Path)
@@ -782,6 +840,7 @@ def main():
                 args.avoid,
                 args.box,
                 font_measure(),
+                hero=args.hero,
             )
             if args.lead:
                 p["caption_offset"] = abs(p["caption_offset"])
@@ -789,7 +848,7 @@ def main():
                     "Keep the introductory phrase above the destination to preserve reading order."
                 )
         else:
-            if args.mood or args.follow or args.role or args.lead:
+            if args.mood or args.follow or args.role or args.lead or args.hero:
                 raise ValueError("Use auto for film direction.")
             if args.box and args.avoid:
                 raise ValueError("Choose either manual placement or protected regions")
