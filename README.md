@@ -43,7 +43,7 @@ These are fictional shot notes. Try them with `./cinegabai demo`. No account, fo
 | [Find the story](skills/cinematic-travel-director/SKILL.md) | Compare three treatments, identify the decisive moment and build a timecoded shortlist. Reuse earlier notes and cached previews. |
 | [Edit for motion](skills/resolve-timeline-editor/SKILL.md) | Check source ranges, continuity and pacing. Compare a clean cut with [motivated transitions and speed changes](docs/effects.md). |
 | [Shape the color](docs/looks.md) | Choose among ten looks, test a neutral alternative and protect skin tones, highlights and shot matching. |
-| [Build the soundtrack](skills/cinematic-sound-designer/SKILL.md) | Spot a cleared track or [compose an original cue](skills/cinematic-composer/SKILL.md). Layer Foley and atmosphere, duck music under speech and check repeated sounds. |
+| [Build the soundtrack](skills/cinematic-sound-designer/SKILL.md) | Spot a cleared track or [compose an original cue](skills/cinematic-composer/SKILL.md). [Search your own SFX first](docs/library-sfx.md). Real SFX and Earshot help spot cues, audition sounds and compare editable stems offline. |
 | [Review and learn](docs/av-review.md) | Inspect picture and sound timing, compare alternate edits blind and remember your explicit A/B choices across projects. |
 | [Deliver safely](skills/delivery-supervisor/SKILL.md) | Work in a separate project when authorized, verify exports and keep your own opening, ending and credits. No agent branding on the film. |
 

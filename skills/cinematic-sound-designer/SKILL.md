@@ -5,6 +5,8 @@ description: Use when a travel cut needs Foley, atmospheric layers, cinematic tr
 
 # Design around a protected moment
 
+Start with `./cinegabai sound status`. If first use or tools are absent, ask whether the editor has sound libraries and which SFX folders are cleared. Remember the answer locally. If offline, reconnect or ask before substituting. Search saved libraries first. Audition up to three candidates. Use location detail or Earshot only for a documented gap. See [library workflow](../../docs/library-sfx.md) for setup, Real SFX, HyperFrames cues and A/B review. Keep music packs with music-supervisor.
+
 Listen blind. Map audible action, voices, wind, music and perspective. Confirm rights and picture lock. Save the clean mix. Use [spotting and scoring](references/design.md) for new layers and [delivery](references/check.md) for testing.
 
 1. Log exact fps, frame count and relative cue ranges. Preserve sync. Keep unclear music out, even under dialogue. If inseparable, flag it and build an alternate with cleared room tone. Never fabricate speech.
