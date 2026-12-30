@@ -22,11 +22,11 @@
 
 **[Learn a transition from video](docs/scout.md#autonomous-visual-learning)** with `./cinegabai ref learn example.mp4`. Compare cuts, dissolves, dips through black, center openings and staggered panels on your footage. [Editorial review](docs/scout.md#editorial-review) checks eye trace, motion continuity, composition and face seams before you choose.
 
-[Reference Scout](docs/scout.md) remembers social video cues, guides a browser-capable agent through visible playback and suggests shot pairs from your footage. For permitted downloads, [sample eight seconds with yt-dlp](docs/scout.md#sample-a-video-with-yt-dlp) and inspect the cut frame by frame. [Setup and benchmark](docs/scout.md#field-test)
+[Reference Scout](docs/scout.md) remembers social video cues, guides a browser-capable agent through visible playback and suggests shot pairs from your footage. For permitted downloads, [sample eight seconds with yt-dlp](docs/scout.md#sample-a-video-with-yt-dlp) and inspect the cut frame by frame.
 
 > CineGabAI, study the transition at 0:06 in my local reference. Show me the frames, then find three different pairs in my travel folder. Explain which one deserves the effect. Keep this analysis only.
 
-[Reference intelligence](skills/cinematic-travel-director/scripts/reference.md) can bookmark social links, inspect local videos frame by frame and rank your shots offline. Bring an authorized file for precise timing. See the [real-footage benchmark](docs/reference-benchmark.md).
+[Reference intelligence](skills/cinematic-travel-director/scripts/reference.md) can bookmark social links, inspect local videos frame by frame and rank your shots offline. Bring an authorized file for precise timing.
 
 ## One journey, three cuts
 
@@ -46,12 +46,11 @@ These are fictional shot notes. Try them with `./cinegabai demo`. No account, fo
 |---|---|
 | [Find the story](skills/cinematic-travel-director/SKILL.md) | Compare three treatments, identify the decisive moment and build a timecoded shortlist. Reuse earlier notes and cached previews. |
 | [Edit for motion](skills/resolve-timeline-editor/SKILL.md) | Check source ranges, continuity and pacing. Compare a clean cut with [motivated transitions and speed changes](docs/effects.md). |
-| [Shape the color](docs/looks.md) | Choose among ten looks, test a neutral alternative and protect skin tones, highlights and shot matching. |
+| [Shape the color](skills/cinematic-look-director/SKILL.md) | Choose among ten looks, test a neutral alternative and protect skin tones, highlights and shot matching. |
 | [Build the soundtrack](skills/cinematic-sound-designer/SKILL.md) | Spot a cleared track or [compose an original cue](skills/cinematic-composer/SKILL.md). [Search your own SFX first](docs/library-sfx.md). Real SFX and Earshot help spot cues, audition sounds and compare editable stems offline. |
 | [Review and learn](docs/av-review.md) | Inspect picture and sound timing, compare alternate edits blind and remember your explicit A/B choices across projects. |
 | [Deliver safely](skills/delivery-supervisor/SKILL.md) | Work in a separate project when authorized, verify exports and keep your own opening, ending and credits. No agent branding on the film. |
 
-**Efficient on repeat edits.** In our [synthetic benchmark](docs/benchmark.md), retrieving ten annotated shots used 709 tokens instead of 6,371. Comparing two timeline changes after a baseline used 65 instead of 4,059. These measurements cover individual requests. Full-session usage varies.
 
 **No sound packs?** [Start with camera audio](docs/zero-sfx.md), use 12 built-in procedural effects and optionally discover credited recordings from Freesound and Wikimedia Commons.
 

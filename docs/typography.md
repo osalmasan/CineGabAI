@@ -63,42 +63,6 @@ The planner uses audio energy changes for entrance and exit candidates. Add repe
 
 The checker samples every hold frame at a 320-pixel long edge. It flags changed pixels above a 32-level channel difference and compares relative luminance with the clean frame. The reported contrast is the lowest per-frame 75th percentile over those pixels. The heuristic gate requires 4.5 or higher, 5% edge clearance, changed area above 0.2% and a scan-line gap near the expected caption. Small lettering may still be unreadable. This is neither an accessibility certification nor a substitute for viewing the render.
 
-Three six-second 30 fps treatments used identical footage and audio in an isolated Resolve Studio 21.2.1 project. No paid plug-ins or cloud services were used. The Free edition was not independently tested.
-
-| Treatment | Hold frames | Contrast proxy | Minimum margin | Editorial use |
-|---|---:|---:|---:|---|
-| Gold serif and script | 136 | 9.73 | 25.9% | Nostalgic chapter opening |
-| Split red sans | 148 | 4.95 | 16.9% | High-energy cut |
-| Staggered white pairing | 69 | 11.26 | 27.8% | Intimate diary entry |
-
-The spacing test flagged an earlier descender collision and passed the corrected versions. Two supplied references informed these three layouts. The second reference's bright text entrances were detected at frames 31 and 70. These are observations on one example. Creativity was self-reviewed across type hierarchy, composition and reveal timing. No audience preference test was run.
-
-Three compact plans with QC results measured 419 o200k_base tokens. Adding the three generated graphs produced 2,432 tokens. Keeping graphs local saved 82.8% of this handoff. Video, prompts, tools and session costs are excluded.
-
-## Matched comparison of film-wide typography
-
-See the [screen review](../skills/cinematic-typography-director/screen-review.md) for the research behind these decisions. Add `--lead` to an automatic opening for introductory copy above the main line. Run the stricter check on final proofs.
-
-```sh
-./cinegabai type check "$CLEAN" "$TITLED" "$OUT/open/plan.json" --review
-```
-
-The optional check isolates a band around the expected detail baseline from other changed title pixels. It takes the 75th percentile of contrast in each group on each fully visible frame and reports each group's minimum and frame index. Both must reach 4.5 alongside the existing checks. The 320-pixel review is a proxy for readability. Possible cuts are frames with mean absolute channel change above 17 on the 8-bit control. Check the edit list too.
-
-Three previous alternatives were compared to a coordinated opening, chapter and location. Each pair used matching copy and the same six-second 30 fps travel proof. The controls matched across all 180 frames at review resolution. Audio export codecs differed. The updated system uses a common serif and sans pairing, warm ink and restrained fades.
-
-| Role | Old headline / detail | Final headline / detail | Fully revealed frames, old → final |
-|---|---|---|---|
-| Opening | 10.23 / 2.67 | 8.64 / 4.84 | 136 → 136 |
-| Chapter | 5.09 / 1.89 | 6.42 / 5.25 | 148 → 136 |
-| Location | 11.43 / 4.69 | 6.25 / 5.30 | 69 → 136 |
-
-One previous treatment and all three final ones passed the stricter check. The initial automatic location scored 3.81 overall. Enlarging it raised that to 4.84 but isolated detail still scored only 2.64. Stronger supporting type corrected it. Final aggregate contrast proxies were 7.08, 5.69 and 5.61. These results describe this sample only.
-
-**Harmony and variety.** Distinct font combinations, inks and entrance types each went from three to one. The new set feels more coherent. The previous split lettering and staggered mixed-face reveal had more individual character. The originals were intentional alternatives. Comparing them as a sequence is a stress test. This was a self-review without audience preference ratings.
-
-**Text usage.** With the same detailed QC fields, three compact JSON plan and check records measured 514 tokens before and 961 after with o200k_base. Retaining only style, font, face, secondary, ink, keys, size, motion, title, detail and the complete check took 379 in both sets. That reduced handoff omits rationale and cannot reconstruct the layout. Keep full plans locally. Counts exclude images, tools and conversation overhead.
-
 ## Give a hero title room
 
 For an opening or closing, keep the approved film system and vary the shape of the headline. Ordinary titles stay unchanged. Use a fresh output folder for each proof.
@@ -113,21 +77,6 @@ For an opening or closing, keep the approved film system and vary the shape of t
 - **Counterpoint** steps from an upright first word to an italic second word. Use exactly two words with one space and a left-to-right reading order. Keep a proper name together unless the split is intentional. Check both words at phone size. The gap is calibrated on one font pair and can vary across fonts.
 
 Pass lowercase mode names. Signature and Counterpoint require an installed Italic face. If unavailable, reconsider the treatment. The planner measures the new footprint and keeps the existing protection rules. Apply the same clean-plate review to the render. Omit `--hero` on subsequent cards.
-
-### Matched opening benchmark
-
-One six-second, three-shot travel sequence at 1280 × 720, 30 fps, in a separate Resolve Studio project using native Text+ and Merge. All versions shared copy, palette, Baskerville, Avenir Next, audio and fade boundaries. Each passed spacing, margins and line contrast across 136 held frames. The two contrast columns are the weakest 320-pixel proxy values. Higher is better. The threshold is 4.5.
-
-| Treatment | Headline | Supporting line | Full tokens | Brief tokens |
-|---|---:|---:|---:|---:|
-| Previous opening | 8.64 | 4.84 | 320 | 122 |
-| Signature | 9.87 | 4.58 | 323 | 126 |
-| Panorama | 10.12 | 4.69 | 333 | 132 |
-| Counterpoint revised | 9.73 | 4.76 | 367 | 127 |
-
-Editorial review favored Counterpoint for its distinctive silhouette and shift in emphasis. Its first draft scored 4.06 on the supporting line. We tightened the word gap, enlarged the supporting line and moved the center down three percent of frame height. Panorama had the clearest headline. Signature had the smallest supporting-line safety margin. These observations come from one edit without a blind audience test.
-
-Counts use o200k_base on compact UTF-8 JSON arrays containing one plan and its full review. The brief retains the fields listed above plus hero when present. These are handoff costs only. They exclude media, conversation and tool calls. Keep full plans for rebuilding.
 
 ## HyperFrames overlays
 
@@ -145,5 +94,3 @@ npx --yes hyperframes@0.10.82 render "$OUT/hero" --strict --format mov \
 ```
 
 Replace 30 with the proof frame rate. Place the overlay above the clean shot starting at its first frame. Use either this overlay or the Fusion branch. Review the composite against the clean plate. Check actual fonts in the browser, especially italic and supporting weights. Local font warnings are expected. If a face falls back, stop and resolve the mismatch. Use the native branch for Fusion motion accents. CSS follows the reveal timing with linear fades and can differ in spacing, weight and easing.
-
-Local verification on the same three treatments produced three 180-frame alpha MOVs. Each had visible ink on frames 15–175 inclusive and transparent endpoints. All passed the line checks when composited locally over the clean plate using Pillow. These checks are separate from the native Resolve renders. Exporting HTML leaves the JSON handoff unchanged.

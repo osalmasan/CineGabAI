@@ -65,15 +65,6 @@ Export matched short controls with identical render settings. Run the comparison
 
 The checker uses 320-pixel proxies. It reports the maximum mean absolute RGB step inside the window, maximum brightness step and largest mean deviation outside. A brightness step over 45 or outside deviation over 3 triggers hold. Almost invisible changes or no reduction in peak step favor clean. Otherwise review the candidate. This conservative heuristic often favors clean on quiet overlay shots. It does not assess photosensitivity or judge the story. Review rhythm, subject visibility and geometry in motion before approval.
 
-## Travel proof benchmark
-
-A private Resolve Studio 21.2.1 project compared 12 transitions over the same moving shot pair and eight overlays over a third shot. Each 37-frame excerpt contained one 21-frame effect at frame 20. Matched 720p30 exports ran 740 frames per reel. All 20 final inserts had the planned duration. The 320-pixel decoded frames outside the windows matched exactly. The first direct-alpha reel was rejected and the eight precomposited overlays were retested.
-
-- **Editing.** Median peak RGB step fell from 17.83 to 3.28 across transitions. Nine warranted review, burn and leak favored clean, and flash triggered a hold. A separate 180-frame music proof snapped from 53 to 55, with peak step 18.10 to 2.50. Decoded audio matched between Resolve exports.
-- **Creative range.** Over local frames 13–27 inclusive, 60 of 66 transition pairs and 26 of 28 overlay pairs exceeded a mean absolute RGB difference of 3 on a 0–255 scale. Repeated controls scored zero. This measures visual variation. Editorial self-review favored grid for a change of place and split for the skyline. The amber accent was restrained enough to keep the building readable. Dust was difficult to see. No audience study was run.
-- **Time.** HyperFrames reported 116.7 s total and 5.9 s median for 20 uncached 21-frame assets. These renderer times exclude queueing and interrupted jobs. Revalidating all 20 cached assets took 0.694 s. Mixing 12 transitions took 7.49 s combined. A separate cold grid CLI build took 5.636 s versus 0.041 s cached, measured inside the command.
-- **Tokens.** The o200k_base count for 20 compact JSON arrays of cue settings plus review was 1,192. Including the HTML string in each array took 12,180, a 90.2% reduction when kept local. This excludes images, tool calls and chat context.
-
 ## Advanced workflow
 
 Ask CineGabAI to “Study this short wipe, carry its reveal order into my travel shots and compare it with the original grid. Check the last six effects, keep faces clear and propose a clean cut if the pattern repeats.”
@@ -133,25 +124,3 @@ Use the returned build folder as ROUTE. Supply two to eight distinct normalized 
 ```
 
 Use the returned folder as ALBUM. Align all three moving sources to the plate clock and extend them through the full cue. Check the center crops before showing anyone's face. The side cards arrive at different times and hold together over a dimmed background.
-
-### P1 local benchmark
-
-The silent 468-frame comparison used private travel edits at 1280 × 720, 30 fps. The four equal-length transition tests shared a day-to-night shot pair. A second comparison used the same flare with and without person protection. The final two examples used an illustrative route and a moving triptych. The table reports the local ProRes and HyperFrames measurements. A separate Resolve verification follows.
-
-| Measure | Result |
-|---|---|
-| Largest frame step, 320-pixel proxy | Clean 87.11, original grid 12.61, studied grid 11.09, tides 16.83, ember 25.10 |
-| Visual range | All six pairs of transition windows differed by 8.33–17.75 mean absolute RGB levels across 21 frames |
-| Mean change inside one fixed face region | 7.05 without protection and 1.18 with protection |
-| Outside cue windows | Largest frame mean deviation 1.28 out of 255 after local re-encoding |
-| Uncached HyperFrames build | Original grid 4.14 s, studied grid 3.10 s, tides 2.69 s, ember 2.67 s, route 4.18 s, album 4.07 s |
-| Additional local mix time | Original grid 0.42 s, studied grid 0.44 s, tides 1.81 s, ember 1.42 s, person protection 3.43 s, route 1.78 s, collage 2.47 s |
-| Handoff tokens | 536 for eight compact cue and review records, 5,112 with HTML included, using o200k_base |
-
-Times are single runs, include validation in builds, and vary with caching. The first shader mix took 5.78 s before warm-up. Route and collage occupied 81 frames each. Other windows occupied 21. Token counts exclude media, code, conversation and tool calls. Diversity measures visual difference. Editorial self-review favored the measured grid for its rhythm and the wave for keeping the skyline continuous. The checker favored clean on overlay shots because the graphics added motion. Use them only when they tell the viewer something.
-
-### Resolve verification
-
-Resolve Studio 21.2.1 imported the clean and treated timelines as separate FCPXML files in a dedicated test project. Both 720p30 ProRes LT exports contained 468 frames. All eight V2 clips matched their intended start and duration. Resolve reported 0.730 s for the clean render and 0.752 s for the treated render, excluding effect generation and import.
-
-At 320-pixel review width, all 180 frames outside the effect windows matched exactly. The largest mean absolute RGB step was 87.53 for the cut, 12.60 for the original grid and 11.06 for the reference-timed grid. The mean change in one fixed face region fell from 8.25 to 0.25 with person protection. This measures one shot. Inspect mask edges on new footage. The four transition treatments differed by 8.36–17.96 RGB levels across the six pairs. The compact review still measured 536 tokens versus 5,112 with HTML included. Resolve Free was not tested.

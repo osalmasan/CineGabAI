@@ -53,19 +53,3 @@ Write cues.json beside your film. Adjust frame count, frame rate, zero-based pea
 Use a new draft and output folder on every revision. Each cue checks approved camera recordings first, then accepted free effects. Gaps use locally synthesized variations of pulse, click, wood, step, whoosh, rise, air, rain, crackle, wash, rustle or impact. Motor and traffic require recordings. Unsupported intents stay silent. A supported HyperFrames origin such as whip or album can supply a default intent. Ordinary picture cuts stay quiet. Changed selections require a fresh plan.
 
 Keep the original on A1, Recordings.wav on A2 and Design.wav on A3. Mix.wav is the combined preview. Check protected intervals, meter the render and audition against Clean.wav. If Earshot is installed, run `./cinegabai sound review "$film/proof" "soft wind and rain"` once for level-matched comparisons. Keep the simpler version on a tie.
-
-## Three-treatment verification
-
-We compared nine cue windows against the original travel mixes. No registered library was accessed. All masters were re-created offline from the reviewed cache with identical PCM output. Each 30 fps Resolve Studio proof had the exact expected frame and sample counts. The added tracks had zero signal during protected intervals. Correlation of the rendered difference with the planned stems was at least 0.99999. Free-edition Resolve automation was not tested.
-
-| Cut | Frames | LUFS-I before → render | Render dBTP | Full → compact tokens |
-|---|---:|---:|---:|---:|
-| Closer | 1,030 | −20.85 → −20.84 | −2.68 | 401 → 78 |
-| Heat | 1,057 | −19.36 → −19.32 | −1.85 | 365 → 77 |
-| Afterlight | 1,079 | −19.76 → −19.75 | −3.30 | 291 → 82 |
-
-Three camera extracts, two online recordings and four synthesized sounds produced nine distinct cues. The paired self-review found the clock accent in Heat the clearest change. Closer used rain, gravel and a pulse. Afterlight used crackle, street air and a soft rising texture. Earshot favored the revised rhythmic prompt in one Heat window. Eight results were inconclusive. This measures prompt fit, not a blind listening panel or a claim of superior quality.
-
-Counted with o200k_base on the same nine selections serialized as compact JSON. Full cached records used 1,057 tokens and plan responses used 237, down 77.6%. This excludes setup, searches, chat and rendering. The earlier library-first benchmark counted candidate lists and is not directly comparable.
-
-Private audition sources included [Footstep on Gravel by Gravity Sound](https://commons.wikimedia.org/wiki/File:Footstep_on_Gravel_(Gravity_Sound).mp3) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [Clock ticking by olver](https://freesound.org/people/olver/sounds/130388/) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Excerpts were trimmed, faded and mixed. No media is bundled.

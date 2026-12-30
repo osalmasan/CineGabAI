@@ -35,7 +35,6 @@ export PYTHONPATH="/Library/Application Support/Blackmagic Design/DaVinci Resolv
 export RESOLVE_SCRIPT_LIB="/Applications/DaVinci Resolve Studio.app/Contents/Libraries/Fusion/fusionscript.so"
 python3.12 resolve_pass.py "$ACTIVE_PROJECT_UUID" "Trip Agent 01" "$SOURCE/Trip.drp" "$PLAN" "$DEST"
 travel_python tests/agent_proofs.py "$SOURCE" "$DEST" "$PLAN"
-travel_python tests/agent_benchmark.py "$HOME/Movies/TravelAgent/island01/journal.json"
 ```
 
 Set the shell variables to the verified current project ID, source directory, plan path and unused output directory. Define travel_python as in the README. The adapter imports a copy, checks V2 after reopening, renders ProRes MOVs, exports a DRP and attempts view restoration. If interrupted, consult before.json and check the actual project before retrying. Never run it concurrently with other edits. For new assemblies or other formats the agent uses the timeline editor workflow.

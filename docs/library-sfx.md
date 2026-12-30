@@ -33,7 +33,7 @@ Run once from the checkout. If already installed, skip to doctor.
 ./cinegabai sound status
 ```
 
-Check for Real SFX, FFmpeg and both cached models. If setup is unavailable, keep using manual library auditions and the existing [sound checks](sound.md).
+Check for Real SFX, FFmpeg and both cached models. If setup is unavailable, keep using manual library auditions and the existing [sound checks](../skills/cinematic-sound-designer/SKILL.md).
 
 ## Choose a library
 
@@ -71,5 +71,3 @@ Search narrows by filename and tags to 12 candidates per query. Real SFX measure
 ```
 
 Frame zero is the first image. Protection uses half-open intervals. The trimmed effect peak aligns to frame. Gain is peak dBFS before protection and headroom. The mixer rejects changed selections, repeated recordings and overlapping events on the same stem. Use fresh output directories. Check ledger.json for fully suppressed cues. The original stays on A1. Import Library.wav on A2 and Details.wav on A3 at timeline start. All stems are 48 kHz stereo. Mix.wav is a preview. Never stack it with the original. Review writes loudness-matched A.wav and B.wav once and compares local event windows. Listen in context, check mono, true peak and the rendered file. Keep the simpler mix on a tie.
-
-See the [three-treatment test](sound-library-benchmark.md).

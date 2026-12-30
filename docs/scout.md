@@ -41,7 +41,6 @@ On supported Macs, Swift runs Apple Vision locally. Each visual label needs supp
 
 The planner needs recognizable themes on at least three shots. See [theme vocabulary](../narrative.py). In brief output, each shot gives filename, anchor seconds and proposed role. `review` lists one-based positions with no expected role. `links` suggests connections across each cut. A null link needs editorial attention. Omit `--brief` to inspect tags, their source and continuity checks. Verify time, geography, identity, actual reactions and cause before describing a real event. A visual association alone cannot establish them.
 
-[Blind storytelling benchmark](story-benchmark.md)
 
 ### Editorial review
 
@@ -59,16 +58,6 @@ Pairs require distinct IDs, matching orientation and handles away from other cut
 `tracking` reports reliable outgoing tracks on the chosen pair. A pair suffix means both sides have that type of track. It does not establish identity. Empty tracking means insufficient evidence. `hand_check` and `face_check` report whether detectors ran. On other systems or when observations are missing, a concentrated moving area can supply a motion cue. It cannot verify gestures. Review the full interval, especially when subjects overlap or move rapidly. Rescan original files to update older detections.
 
 Pass `--brief` for a compact handoff. Keep the preview path with it. Omit this option for component costs. Review `clean.mp4` and `learned.mp4` at 30 fps without audio. Spatial verification compares switch times against both sources within one frame. Continuous effects are checked against the intended frame pixels across nine regions. For a straight cut both proofs show the same edit. A technical pass says nothing about narrative fit. On a missed pattern inspect manually. On a weak match widen the selects.
-
-### Visual learning field test
-
-[Latest P0 blind comparison](visual-p0-results.md) compares the published editor with gesture, tracking and layered detection enabled. Both versions recognized the same 12 cuts. Controlled grid recovery was less reliable.
-
-[Held-out blind A/B results](visual-blind-results.md) cover two new references and 48 travel clips. The detector recovered 14 of 22 events. The previous development comparison follows.
-
-A local development comparison used a cached grid tutorial excerpt, a social-video control and 32 seconds of a travel edit. Counted 17 cuts, two center openings, one grid and one column reveal. A correct detection needed the same type and onset within one frame. Two collage updates were negatives. Previous detection found 19 of 21 with two false positives. The new run found 21 of 21 with none. These examples informed tuning. They do not measure generalization. Two additional controlled transitions used held travel frames to validate a dissolve and a black dip separately.
-
-With five moving travel selects, the previous workflow transferred two of seven requested treatments. The extension transferred all seven across six ordered shot pairs. This measures creative range only. In a separate two-shot challenge the proposed grid split faces, and the review favored the cut. For the two directly comparable treatments, serialized JSON measured 585 tokens previously, 646 in full and 150 with `--brief`. Across seven new results the totals were 1,986 full and 553 brief using o200k_base. Counts exclude video, prompts and model reasoning.
 
 ## What the client does
 
@@ -123,24 +112,6 @@ If a tutorial frames an example inside an interface, inspect the sampled frames 
 
 Compare the reported nine cell arrivals with the actual frames. The first frame is relative to the window origin. Each row-major cell value is relative to that first change. Watch for grouped column reveals, camera movement and flashes that may also register as a grid.
 
-## Below-720p field check
-
-The live test used yt-dlp with public posts. YouTube yielded eight seconds at 854 × 480. An Instagram control yielded 4.97 seconds at 472 × 840 and no detected cuts, consistent with visual inspection. The travel Reel had no eligible silent stream. The requested TikTok offered 768 × 576 with audio attached. Both of those references were inspected in public players instead. Browser observations are approximate and excluded from frame accuracy. Stream availability can change.
-
-For one manually selected grid window at 30 fps, full-frame study matched five of nine visually checked tile changes within one frame. Isolating the inset matched nine of nine. The whole-clip detector missed that grid. This is a single-case calibration with hand-selected bounds, not an automatic accuracy rate.
-
-The test ranked 18 prior camera candidates. The three diverse automatic pairs used six distinct sources. A creative review of additional camera thumbnails and moving frames produced three different applications using five shots. A foreground title, a center-first day-to-night reveal and a couple matched across locations were compared in a silent 540p proof. The creative choice was a self-review. It did not establish audience preference.
-
-The compact handoff contained the grid measurement, two player observations, three automatic suggestions and three reviewed choices. It took 175 o200k_base tokens versus 1,317 when including all 18 clip summaries, an 86.7% reduction. This measures serialized text only and excludes browser activity, images, reasoning and tool setup.
-
 ## Choosing shots
 
 Use `split` for strong left-to-right brightness differences and low motion, `blur` for high frame change, or `overlay` for a quiet upper region and low motion. Each ranks eligible local samples independently, skips detected events and reserves 400 ms of handles. The six strongest distinct sources are paired in order. These are visual proxies. They do not measure mask quality, motion direction, facial placement or similarity to unseen video. Check the actual frames. For a decoded reference with a detected transition, use `ref match` for source similarity.
-
-## Field test
-
-Three real links and 18 camera files were tested. The browser showed changing frames on Instagram and TikTok. YouTube returned title metadata and preserved the 26-second cue, but the account could not play the video. This gives two of three playable references in one session. Visual accuracy at the YouTube cue is unknown.
-
-The three wide queries returned nine pair suggestions, seven distinct unordered pairs across seven eligible clips. All 18 suggested frame positions were decoded and inspected. Two pairs repeated across techniques. A promising opening was checked at five frames on each side. This was a creative self-review of possible edits. No audience scoring, rendering or blind comparison was performed.
-
-Using o200k_base on compact JSON, the three results together used 858 text tokens. Including all 18 candidate summaries alongside the same results used 2,000. That saved 57.1% of the handoff. This excludes screenshots, skill prompts, browser activity and conversation usage. It is not a total session benchmark.

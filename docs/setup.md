@@ -156,10 +156,9 @@ travel_python() {
 travel_python -m unittest discover -s tests -p 'test_*.py'
 python3.12 tests/check.py skills media
 node tests/bridge.mjs
-travel_python tests/benchmark.py
 ```
 
-The benchmarks use generated media, mock timelines and a synthetic catalog. See [results and methodology](benchmark.md). Keep project data in a private directory outside source media and version control. Scans rehash files and reuse matching previews. Old versions of notes, thumbnails and decisions can remain on disk. They are private working data. A project cache should never be the only copy of important creative notes.
+Keep project data in a private directory outside source media and version control. Scans rehash files and reuse matching previews. Old versions of notes, thumbnails and decisions can remain on disk. They are private working data. A project cache should never be the only copy of important creative notes.
 
 ### Usage monitoring
 
@@ -201,7 +200,7 @@ python3 "$LOOK" show tropical
 python3 "$LOOK" build tropical "$HOME/Movies/MyTropicalPreview"
 ```
 
-See [pipeline and match input](../skills/cinematic-look-director/references/pipeline.md), [application and review](../skills/cinematic-look-director/references/acceptance.md) and [the ten-look live benchmark](looks.md). These are creative SDR transforms. Confirm a bounded Rec.709 gamma 2.4 stage first. Retain the original media and installed LUT paths when reopening QA projects.
+See [pipeline and match input](../skills/cinematic-look-director/references/pipeline.md) and [application and review](../skills/cinematic-look-director/references/acceptance.md). These are creative SDR transforms. Confirm a bounded Rec.709 gamma 2.4 stage first. Retain the original media and installed LUT paths when reopening QA projects.
 
 ## Music-led edits
 
