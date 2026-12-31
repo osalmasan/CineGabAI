@@ -51,7 +51,9 @@ def render(p, t, dest, codec='ProRes422'):
             and (dest/(t.GetName()+'.mov')).is_file(), 'Render incomplete')
 
 
-def execute(resolve, uid, name, archive, plan, dest):
+def execute(resolve, uid, name, archive, plan, dest, *, approved_insert=False):
+    if approved_insert is not True:
+        raise ValueError("Proof inserts require explicit insert approval")
     with live_access("Isolated Resolve proof pass", write=True) as checkpoint:
         return _execute(resolve, uid, name, archive, plan, dest, checkpoint)
 
@@ -138,6 +140,8 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for field in ('uid','name','archive','plan','dest'):
         parser.add_argument(field)
+    parser.add_argument('--approved-insert', action='store_true', required=True,
+                        help='Confirm explicit approval for baked inserts on the QA copy')
     a=parser.parse_args()
     with live_access("Isolated Resolve proof pass", write=True) as checkpoint:
         import DaVinciResolveScript as d

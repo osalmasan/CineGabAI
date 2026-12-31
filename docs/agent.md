@@ -28,12 +28,14 @@ Project evidence lives under `~/Movies/TravelAgent/SLUG/`. The shared `preferenc
 
 ## Resolve picture pass
 
+Use this adapter only after explicit user approval for rendered QA inserts. Build editorial transitions with editable Resolve controls or Fusion nodes.
+
 The optional adapter targets 30 fps, single-video-track projects with locked mixes, a trusted DRP and a matching TIMELINE-proof.mov beside it for every timeline. Save your active work before switching projects. Supply a JSON map of timeline names to lists of [record frame, proof source frame, duration, zoom]. For example `{"Trip":[[0,420,30,1.1]]}` overlays one second from frame 420 on V2. Empty lists preserve the original. Only use unique names and new destinations. Keep original media and proof files mounted. The DRP references media externally.
 
 ```sh
 export PYTHONPATH="/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
 export RESOLVE_SCRIPT_LIB="/Applications/DaVinci Resolve Studio.app/Contents/Libraries/Fusion/fusionscript.so"
-python3.12 resolve_pass.py "$ACTIVE_PROJECT_UUID" "Trip Agent 01" "$SOURCE/Trip.drp" "$PLAN" "$DEST"
+python3.12 resolve_pass.py --approved-insert "$ACTIVE_PROJECT_UUID" "Trip Agent 01" "$SOURCE/Trip.drp" "$PLAN" "$DEST"
 travel_python tests/agent_proofs.py "$SOURCE" "$DEST" "$PLAN"
 ```
 

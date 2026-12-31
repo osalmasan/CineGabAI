@@ -62,7 +62,8 @@ class AgentTest(unittest.TestCase):
 
     def test_grid_transition(self):
         self.r.start('staggered grid transition','plan')
-        self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
+        self.assertIn('cinematic-fusion-director', self.r.next()['skills'])
+        self.assertNotIn('cinematic-hyperframes', self.r.next()['skills'])
         self.assertNotIn('cinematic-typography-director', self.r.next()['skills'])
 
     def test_finish_matches_before_styling(self):
@@ -152,3 +153,16 @@ class AgentTest(unittest.TestCase):
             self.assertIn('protect the last look',command[1])
             self.assertIn('"scope": "plan"',command[1])
             self.assertEqual(launch.call_args.kwargs['cwd'], ROOT)
+
+
+class EditRouting(unittest.TestCase):
+    def test_resume_uses_native_transitions_without_keywords(self):
+        with tempfile.TemporaryDirectory() as folder:
+            r=Run(folder,'film')
+            r.start('travel diary','edit')
+            for phase in ('brief','discover','shape','spot'):
+                r.step(phase,'evidence')
+            packet=Run(folder,'film').next()
+            self.assertIn('cinematic-fusion-director',packet['skills'])
+            self.assertIn('editable',packet['goal'])
+            self.assertIn('explicit approval',packet['goal'])

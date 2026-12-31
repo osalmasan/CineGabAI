@@ -5,7 +5,7 @@ description: Use when directing native Resolve Fusion transitions, building edit
 
 # Direct a transition in Fusion
 
-Start with a clean cut. Identify the eye trace, gesture or scene change the effect should carry. Use a free Fusion graph when the editor needs adjustable motion, masks or timing. Use cinematic-hyperframes for a separate rendered comparison or web animation. Keep the clean cut on a tie. Keep the soundtrack and source frames fixed.
+Start with a clean cut. Identify the eye trace, gesture or scene change the effect should carry. Prefer Edit controls for simple transitions. For custom transitions use an editable Fusion graph with timeline MediaIn sources and live masks, motion and keyframes. Loader sequences are prototypes until relinked and verified. Use cinematic-hyperframes for a separate rendered comparison or web animation. Keep the clean cut on a tie. Keep the soundtrack and source frames fixed.
 
 | Recipe | Frames at 30 fps | Extra moving sequences in order | Subject alpha | Motivation |
 |---|---:|---|---|---|

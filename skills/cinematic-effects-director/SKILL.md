@@ -3,7 +3,7 @@ name: cinematic-effects-director
 description: Use when selecting, planning or checking travel effects, Fusion composites, transitions, retimes or optical treatments in Resolve.
 ---
 
-For a motivated tile wipe, optical accent or music cue, use cinematic-hyperframes with a clean control and local tools. Hand off effect, protected action, available handles and record frame.
+Use editable Edit tools first, then cinematic-fusion-director for custom transitions and tile wipes. Reserve cinematic-hyperframes for comparisons or explicitly approved inserts. Protect handles and sync.
 
 # Direct the effect
 

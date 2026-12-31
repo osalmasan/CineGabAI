@@ -49,9 +49,9 @@ def select(labels, default):
 
 def skill_paths():
     names = {name for roles, _ in PHASES.values() for name in roles.split()}
-    if len(names) != 16:
-        raise ValueError('Expected all 16 roles in travel_agent.py')
-    names.update(('cinematic-reference-scout','cinematic-typography-director','cinematic-hyperframes','cinematic-fusion-director'))
+    names.update(('cinematic-reference-scout','cinematic-typography-director','cinematic-hyperframes'))
+    if len(names) != 20 or 'cinematic-fusion-director' not in PHASES['edit'][0].split():
+        raise ValueError('Expected 20 skills including Fusion in the edit phase')
     for name in sorted(names):
         path = SKILLS/name
         if not (path/'SKILL.md').read_text().startswith(f'---\nname: {name}\ndescription: Use when '):

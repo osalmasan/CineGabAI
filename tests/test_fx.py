@@ -68,6 +68,9 @@ class Effects(unittest.TestCase):
             str(Path(fx.__file__).parent / "skills/cinematic-hyperframes/place.py")
         )["place"]
         project = Mock()
+        with self.assertRaisesRegex(ValueError, "approval"):
+            place(project, "qa", "cut", "/test.mov", 45, 21)
+        project.GetCurrentTimeline.assert_not_called()
         project.GetUniqueId.return_value = "qa"
         project.IsRenderingInProgress.return_value = False
         timeline = project.GetCurrentTimeline.return_value
@@ -86,16 +89,16 @@ class Effects(unittest.TestCase):
         pool.AppendToTimeline.return_value = [item]
         timeline.GetItemListInTrack.return_value = [item]
         with self.assertRaises(ValueError):
-            place(project, "other", "cut", "/test.mov", 45, 21)
+            place(project, "other", "cut", "/test.mov", 45, 21, approved_insert=True)
         with self.assertRaises(ValueError):
-            place(project, "qa", "cut", "/test.mov", 45, 21)
+            place(project, "qa", "cut", "/test.mov", 45, 21, approved_insert=True)
         pool.ImportMedia.assert_not_called()
         timeline.GetItemListInTrack.return_value = []
-        self.assertEqual(place(project, "qa", "cut", "/test.mov", 45, 21), (45, 66))
+        self.assertEqual(place(project, "qa", "cut", "/test.mov", 45, 21, approved_insert=True), (45, 66))
         self.assertEqual(pool.AppendToTimeline.call_args.args[0][0]["endFrame"], 21)
         item.GetEnd.return_value = 165
         with self.assertRaises(RuntimeError):
-            place(project, "qa", "cut", "/test.mov", 45, 21)
+            place(project, "qa", "cut", "/test.mov", 45, 21, approved_insert=True)
 
     def test_local_renderer(self):
         from unittest.mock import patch

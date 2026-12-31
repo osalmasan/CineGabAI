@@ -1,8 +1,10 @@
 """Call explicitly in a Resolve scripting session on an authorized QA timeline."""
 
 
-def place(project, project_id, timeline_id, path, start, frames):
+def place(project, project_id, timeline_id, path, start, frames, *, approved_insert=False):
     """Place a complete silent movie in an empty V2 range. Never retry a write."""
+    if approved_insert is not True:
+        raise ValueError("Rendered V2 placement requires explicit insert approval")
     timeline = project.GetCurrentTimeline()
     if (
         not timeline

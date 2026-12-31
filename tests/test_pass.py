@@ -1,8 +1,12 @@
 import unittest
 from types import SimpleNamespace
-from resolve_pass import preflight
+from resolve_pass import execute, preflight
 
 class GuardTest(unittest.TestCase):
+    def test_rendered_proof_requires_approval(self):
+        with self.assertRaisesRegex(ValueError, "approval"):
+            execute(None, "id", "copy", None, {}, None)
+
     def test_guards(self):
         pm=SimpleNamespace(GetProjectListInCurrentFolder=lambda:['used'])
         p=SimpleNamespace(GetUniqueId=lambda:'id',IsRenderingInProgress=lambda:False)

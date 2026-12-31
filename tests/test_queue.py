@@ -169,7 +169,7 @@ class Scheduling(unittest.TestCase):
             with self.assertRaises(ValueError):
                 onboarding.live("fake")
             with self.assertRaises(ValueError):
-                resolve_pass.execute(None, "id", "copy", None, {}, None)
+                resolve_pass.execute(None, "id", "copy", None, {}, None, approved_insert=True)
             read.assert_not_called()
             pre.assert_not_called()
 
