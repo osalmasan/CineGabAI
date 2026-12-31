@@ -4,6 +4,8 @@ description: Use when evaluating skin tones on a vectorscope, tracking face Powe
 ---
 
 # Carry a look across locations
+
+For CineGabAI grading, follow the [controller](../../docs/color-controller.md) and resume from `./cinegabai SLUG color status`. Record each pass or hold. Never skip balance, exposure or independent review.
 Use the current creative packet or ask for the intended lighting and palette when working independently. Keep blind review independent. Treat approved color measurements as reference ranges specific to the footage. Validate the current subject and light before choosing any adjustments.
 
 Default to [scene-referred DaVinci Wide Gamut / Intermediate](references/pipeline.md#scene-referred-grade). Start every grade with the [default camera and scope workflow](references/pipeline.md). Detect each original, verify its transform path and stop on conflicting evidence. Use the local CST writer only within authorized lab scope.

@@ -56,6 +56,10 @@ Keep the checkout in place for skill links. Registration never launches Resolve.
 
 Only `run` launches Codex. Registering MCP gives a client access to Resolve tools, not automatic access to skill files. Review settings before granting access. Share only authorized material with AI providers.
 
+## Resume a color grade
+
+Run `./cinegabai coast color status` with your project slug to see the next shot, completed checks and blockers. The [Color Pipeline Controller](docs/color-controller.md) checks exposure and white balance before creative grading, compares each lighting group against its anchor and requires independent QC and full-sequence playback before finishing. It works with local evidence and leaves the editor untouched.
+
 ## Keep several sessions in sync
 
 CineGabAI automatically queues findings and delegates up to three independent offline reviews across participating sessions. Try “My highlights clip, the title feels generic and the soundtrack needs space. Leave Resolve alone.” Say “work solo” to opt out. Native subagents require an active supported client. Other clients can review sequentially. Run `./cinegabai queue status` to see owners, priorities and blockers. The [shared local queue](docs/queue.md) coordinates offline workers and reserves Resolve for one participating operator across projects.

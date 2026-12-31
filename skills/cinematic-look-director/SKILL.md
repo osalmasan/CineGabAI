@@ -4,6 +4,8 @@ description: Use when choosing, comparing or testing travel color grades, film p
 ---
 
 # Direct the palette
+
+Before applying a look, confirm every shot passed technical signoff in the [controller](../../docs/color-controller.md). Record post-look evidence before QC.
 Follow the resolve-colorist scope checks by default before and after each pass. Require numeric waveform levels for exposure, RGB parade values on credible neutrals for white balance and vectorscope hue and chroma for skin. Mark missing evidence unverified. Require the [post-look check](../resolve-colorist/references/pipeline.md#post-look-check) on the full edit after each creative change, including film LUTs and their mix adjustments.
 
 
