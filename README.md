@@ -8,6 +8,54 @@
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
+## Getting started
+
+**Start with a Mac and Git.** If `git --version` fails, run `xcode-select --install` and complete Apple's setup. The launcher needs Python 3.12. Bring [Python 3.12](https://www.python.org/downloads/macos/), [uv](https://docs.astral.sh/uv/getting-started/installation/) or [Homebrew](https://brew.sh/). When Python is missing, the launcher can offer to install uv through Homebrew and download Python through uv.
+
+Open Terminal and use an unused destination. If you already cloned the repo, run just `./install.sh` from its root.
+
+```sh
+git clone -b main https://github.com/osalmasan/CineGabAI.git "$HOME/CineGabAI"
+cd "$HOME/CineGabAI"
+./install.sh
+```
+
+**First time?** Choose **7 · Local only** and **1 · Essential**. The wizard runs a short fictional film through the planning journal and specialist queue, then offers to save a first project. Leave the footage folder blank to practice. No Resolve, AI account or real footage is needed.
+
+### Choose an installation profile
+
+| Profile | Good for | What the wizard offers |
+|---|---|---|
+| **1 · Essential** | Planning, skills and offline coordination | Verifies 20 skills, exercises three review slots and offers the guided project. No additional packages after Python setup. |
+| **2 · Full Cinematic** | Footage analysis, references and motion graphics | Offers media packages, FFmpeg, Node.js, Chrome, HyperFrames, yt-dlp and eligible MLX vision setup. Approve each download separately. |
+| **3 · Custom** | Existing setups or limited disk space | Pick component groups individually. Rerun to add tools later. |
+
+The wizard reports Mac architecture, RAM and free space. It suggests optional Qwen3-VL 4B on Apple silicon with at least 16 GiB RAM and 5 GiB free. This is a conservative recommendation. Keep extra room for footage and renders. Standard analysis works without model weights.
+
+| Component | Setup route |
+|---|---|
+| Local media and zero-library sound | Choose media analysis. uv installs Python packages and caches the tokenizer. |
+| [Video sampling](docs/scout.md#sample-a-video-with-yt-dlp) | Choose reference sampling, FFmpeg and Node.js. Use only permitted media. |
+| [HyperFrames](docs/hyperframes.md) | Choose media analysis, FFmpeg, Node.js and HyperFrames. Homebrew can supply Chrome. |
+| [Local vision](docs/scout.md#label-footage-with-local-qwen) | Choose media analysis and local vision. Model verification is available separately. |
+| [Earshot and Real SFX](docs/library-sfx.md) | Separate optional installation after reviewing third-party terms. |
+| AI clients, Resolve and Swift tools | Install separately when needed. The wizard can link skills and register an existing supported MCP bridge with permission. |
+
+Keep the checkout in place for skill links. Registration never launches Resolve. The local walkthrough makes no paid calls. AI sessions use your client's allowance.
+
+## Choose your client
+
+| Client | Wizard option | After setup |
+|---|---|---|
+| [Codex](docs/setup.md#codex) | **1** · Link skills and optionally register Resolve via Codex CLI | Restart Codex. Open the repo and address CineGabAI by name. Full journal workflow. |
+| [Claude Desktop](docs/setup.md#claude-desktop) | **2** · Optional local MCP registration | Reopen Claude. Share the director instructions and your brief manually. |
+| [Claude Code](docs/setup.md#manual-handoff) | **3** · Manual handoff | Open the checkout and ask it to read the director and requested role files. |
+| [Cursor](docs/setup.md#other-ai-clients) | **4** · Optional local MCP registration | Open the repo and point the assistant to the director file. |
+| [VS Code and other clients](docs/setup.md#other-ai-clients) | **5–6** · Manual setup | Use local stdio if supported, or paste approved shot notes and instructions. |
+| Local only | **7** · No client changes | Use sample treatments, the journal, analysis helpers and tests. |
+
+Only `run` launches Codex. Registering MCP gives a client access to Resolve tools, not automatic access to skill files. Review settings before granting access. Share only authorized material with AI providers.
+
 ## Keep several sessions in sync
 
 CineGabAI automatically queues findings and delegates up to three independent offline reviews across participating sessions. Try “My highlights clip, the title feels generic and the soundtrack needs space. Leave Resolve alone.” Say “work solo” to opt out. Native subagents require an active supported client. Other clients can review sequentially. Run `./cinegabai queue status` to see owners, priorities and blockers. The [shared local queue](docs/queue.md) coordinates offline workers and reserves Resolve for one participating operator across projects.
@@ -79,35 +127,6 @@ These are fictional shot notes. Try them with `./cinegabai demo`. No account, fo
 
 **No sound packs?** [Start with camera audio](docs/zero-sfx.md), use 12 built-in procedural effects and optionally discover credited recordings from Freesound and Wikimedia Commons.
 
-## Getting started
-
-Use a Mac with [Git](https://git-scm.com/downloads/mac) and Python 3.12 or [uv](https://docs.astral.sh/uv/getting-started/installation/). If Git is missing, run `xcode-select --install` and finish Apple's setup first. With Homebrew installed, the wizard can offer to install uv. With uv it can offer to install Python 3.12.
-
-Open Terminal and use an unused destination. If you already cloned the repo, run just `./install.sh` from its root.
-
-```sh
-git clone -b main https://github.com/osalmasan/CineGabAI.git "$HOME/CineGabAI"
-cd "$HOME/CineGabAI"
-./install.sh
-```
-
-**Want to try it first?** Choose **7 · Local only**, decline downloads and live access, then choose the guided project. Press Enter at the footage prompt to use the sample. Or run `./cinegabai demo` directly with Python 3.12.
-
-The wizard checks all 20 skills, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
-
-## Choose your client
-
-| Client | Wizard option | After setup |
-|---|---|---|
-| [Codex](docs/setup.md#codex) | **1** · Link skills and optionally register Resolve via Codex CLI | Restart Codex. Open the repo and address CineGabAI by name. Full journal workflow. |
-| [Claude Desktop](docs/setup.md#claude-desktop) | **2** · Optional local MCP registration | Reopen Claude. Share the director instructions and your brief manually. |
-| [Claude Code](docs/setup.md#manual-handoff) | **3** · Manual handoff | Open the checkout and ask it to read the director and requested role files. |
-| [Cursor](docs/setup.md#other-ai-clients) | **4** · Optional local MCP registration | Open the repo and point the assistant to the director file. |
-| [VS Code and other clients](docs/setup.md#other-ai-clients) | **5–6** · Manual setup | Use local stdio if supported, or paste approved shot notes and instructions. |
-| Local only | **7** · No client changes | Use sample treatments, the journal, analysis helpers and tests. |
-
-Only `run` launches Codex. Registering MCP gives a client access to Resolve tools, not automatic access to skill files. Review settings before granting access. Share only authorized material with AI providers.
-
 ## Your first film
 
 ```sh
@@ -126,15 +145,19 @@ The wizard saves a **plan**, without scanning media, calling a model or changing
 
 ## Diagnostics
 
+Run these offline. The smoke test uses a disposable journal and database. Doctor also checks the shared queue read-only when present. Neither command starts an AI session.
+
 ```sh
+./cinegabai smoke
 ./cinegabai doctor
 ./cinegabai doctor --client codex
-./cinegabai doctor --live
 ```
 
 - **Local** checks skill files, routes, optional programs and cached analysis. Missing optional tools leave planning available.
 - **Client** checks Codex links and optional server settings. Use `--client claude` or `--client cursor` for their JSON entries. A matching config still needs a [test from the actual client](docs/setup.md#verify-the-live-session).
-- **Live** runs the local ResolveMCP executable and reads the project, timeline, frame rate and playhead. Open a timeline first. If auto-detection misses the server, set `CINEGABAI_MCP` to the absolute path of the trusted executable. Keep diagnostic output private.
+- **Optional model check** with `./cinegabai doctor --verify-model` hashes installed Qwen weights offline.
+- **Native subagents** require a supported active client. The smoke test checks packet routing and capacity. Confirm actual delegation with the [client exercise](docs/setup.md#verify-your-client).
+- **Live** with `./cinegabai doctor --live` runs the local ResolveMCP executable and reads the project, timeline, frame rate and playhead. Open a timeline first. If auto-detection misses the server, set `CINEGABAI_MCP` to the absolute path of the trusted executable. Keep diagnostic output private.
 
 Tested with an existing Resolve Studio 21.2.1 installation on macOS. Resolve Free live control is unverified. Without a bridge, use planning mode. Live grade changes also require the separate `resolve-post-production` safety skill.
 

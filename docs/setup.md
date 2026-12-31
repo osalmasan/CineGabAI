@@ -4,6 +4,30 @@
 
 Use this guide to inspect the setup steps or configure a client yourself. Run Terminal commands from the repository root.
 
+## Installation shortcuts
+
+Run one command from the checkout. Client and profile flags skip their respective menus. Prompts for downloads and configuration changes remain interactive.
+
+```sh
+./install.sh --client local --profile essential
+./install.sh --client codex --profile full
+./install.sh --client claude --profile custom
+```
+
+Client IDs are `codex`, `claude`, `claude-code`, `cursor`, `vscode`, `manual` and `local`. Full and Custom offer free components individually. Homebrew provides system tools if available. Declining or failing an optional step leaves basic planning available. Rerun Custom after correcting a missing prerequisite. The launcher always needs Python 3.12, even for Local only.
+
+Install locations under `~/.local/share/` include `cinegabai-hf`, `cinegabai-scout` and `cinegabai-mlx`. Check the displayed npm prefix before approval if you already set HF_HOME. Python packages use uv caches or dedicated environments. The wizard does not install desktop clients, edit shell startup files or download footage. See the [diagnostic commands](../README.md#diagnostics).
+
+## Verify your client
+
+Run `./cinegabai doctor --client codex` after linking, or use your chosen client ID. Codex verifies the 20 skill links. Claude Desktop and Cursor check the optional server registration. Manual clients get local checks only. Tool paths indicate detection. They do not prove that a browser can render, that a model fits memory or that a chat can delegate.
+
+Restart the client and open this checkout. For a client without folder access, supply only approved notes and the director skill. In a supported agent session try this prompt.
+
+> CineGabAI, use project onboarding-demo. Review title placement and sound design independently for a fictional boat leaving at dusk. Work offline and leave Resolve alone. Show which specialists actually ran and summarize their evidence.
+
+Look for two independent specialist runs in the client. Check `./cinegabai queue status --project onboarding-demo` for their results. If delegation is unavailable, expect a labeled sequential review. This prompt creates queue records and can use your client's allowance. It also pauses shared Resolve access. The standalone smoke test uses temporary storage and leaves shared policy unchanged.
+
 ## If setup stops
 
 - **Python or uv missing** — Install Python 3.12 or uv, reopen Terminal and rerun `./install.sh`. Node and Swift support extra tests. The sample only needs Python 3.12.
