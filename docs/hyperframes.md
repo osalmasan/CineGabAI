@@ -51,6 +51,43 @@ Omit --render to generate local HTML and cue JSON only. The cache key covers the
 
 The optional music input is a video proof with audio, up to one minute. The closest detected attack within the requested radius wins. Review it by ear. Without --music the cue is exact. The center of an even-length window is the later middle frame. A 21-frame cue at 55 occupies zero-based [45,66). Add --bars 88 only for matching 88-pixel top and bottom bars. Use the reported range when inserting. The short silent ProRes result leaves the original timeline audio in place. These are display-referred review composites, with 8-bit RGB processing. Use a color-managed finishing path for HDR or scene-linear material.
 
+## Travel transitions
+
+These nine recipes use HyperFrames to animate a matte or timing signal. CineGabAI combines moving source images locally and writes a silent ProRes insert. The result can be placed over a clean timeline. It is a rendered clip, not a draggable Fusion transition. Use Resolve for trimming, location audio, manual masks and final color. The rapid montages also return cut lists so the shots can stay independently editable.
+
+| Recipe | Frames at 30 fps | Extra plates in order | Treatment |
+|---|---:|---|---|
+| `triptych` | 63 | 2 | Reveal left, center and right about six frames apart, then expand the center. Use the first extra on the left, B in the center and the second extra on the right. |
+| `mosaic` | 54 | 20 | Four columns by five rows in reading order. Moving tiles fill around the subject from A, then the subject travels up as B rises. |
+| `silhouette` | 12 | 0 | A soft warm silhouette from B anticipates the incoming portrait without a full-screen white flash. |
+| `smear` | 12 | 0 | A horizontal streak hides the overlap under warm light. Pair with horizontal action. |
+| `burst` | 52 | 9 | A red frame links nine short moving inserts. Reserve for details and avoid rapid cutting for sensitive viewers. |
+| `carry` | 14 | 0 | Hold the outgoing person from A over B, then release. |
+| `inset` | 18 | 1 | A bordered moving window grows over A. B opens from its center. |
+| `prelap` | 14 | 0 | Bring in the subject from B before changing the background. This is a picture effect and leaves audio alone. |
+| `landing` | 48 | 5 | Five short memories settle on B. Choose a calm moving shot and allow it to continue past the insert. |
+
+Set the output rate to match the timeline. Defaults scale with rate, with a minimum of 11 frames. Override with `--frames`. Check `frames`, `memories` and `matte_source` in the build result. A and B are the outgoing and incoming plates. All inputs, including the optional mask and the ordered `--memories` clips, need the same dimensions, constant rate and aligned record clock through the exclusive end. Preframe faces before center cropping. Use short matched proxies to avoid decoding twenty full-size originals simultaneously.
+
+```sh
+# Use the setup above. These examples assume 30 fps, 1280 × 720 inputs.
+./cinegabai fx build triptych "$OUT/cache" --render
+# Set TRIPTYCH to the folder printed above. Cue 31 spans frames [0, 63).
+./cinegabai fx mix "$TRIPTYCH" "$A" "$B" "$OUT/panels.mov" --cue 31 \
+  --memories "$LEFT" "$RIGHT"
+
+./cinegabai fx build carry "$OUT/cache" --render
+# Set CARRY to the returned folder. Omit --matte to run local Apple Vision.
+./cinegabai fx mix "$CARRY" "$A" "$B" "$OUT/carry.mov" --cue 7 --matte "$MASK"
+
+# Print an editable shot schedule without launching the renderer.
+./cinegabai fx build burst "$OUT/cache" --fps 30
+```
+
+For `mosaic` and `carry`, mask A. For `silhouette` and `prelap`, mask B. Supply an opaque grayscale video with a white subject on black, for example a tracked mask rendered from Fusion. The compositor reads the red channel, not embedded alpha. Without that file, the macOS Vision worker needs Swift and detects people in the indicated shot. It may include bystanders. Missing or extreme coverage stops the render. Check hair, hands, edges and other faces through the entire interval. Replace a poor mask or keep the clean cut.
+
+The `cuts` arrays for `burst` and `landing` use `[source, start, end_exclusive]`. Numbers identify memory clips starting at 1. Build reports local frame ranges. Mix reports positions on the aligned plate clock after any cue adjustment. In Resolve, trim the corresponding source tracks to those intervals and leave the audio tracks continuous. Apply a border separately if desired. Keep scene-linear and HDR work in the native color-managed pipeline.
+
 ## Resolve and comparison
 
 In an approved separate project create a matching timeline with the clean video and audio, then a copy with V2 available. Put the silent mix or overlay result at the returned start on V2. An overlay's alpha.mov can also be tried directly. Check it over footage first. Our direct alpha export showed black backgrounds despite Straight alpha metadata. The overlay command composites over the actual shot and was verified in Resolve.

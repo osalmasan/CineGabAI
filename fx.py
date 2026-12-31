@@ -16,6 +16,7 @@ import av
 import numpy as np
 from PIL import Image, ImageFilter
 
+import fx_memory as kit
 import fx_plus as plus
 
 CUTS = [
@@ -33,12 +34,13 @@ CUTS = [
     "shutter",
 ]
 LAYERS = ["amber", "prism", "dust", "vignette", "mist", "streak", "bloom", "frame"]
+TRANSITIONS = CUTS + plus.SHADERS + list(kit.RECIPES)
 RATES = (24, 25, 30, 50, 60)
 
 
 def page(effect, frames, fps, width, height, study=None, points=None):
     if (
-        effect not in CUTS + LAYERS + plus.SHADERS + plus.GRAPHICS
+        effect not in TRANSITIONS + LAYERS + plus.GRAPHICS
         or fps not in RATES
         or not 11 <= frames <= fps * 10
     ):
@@ -49,6 +51,8 @@ def page(effect, frames, fps, width, height, study=None, points=None):
         raise ValueError("Reference timing requires grid")
     if points is not None and effect != "route":
         raise ValueError("Waypoints require route")
+    if effect in kit.RECIPES:
+        return kit.page(effect, frames, fps, width, height)
     duration = frames / fps
     if effect == "route":
         return plus.route(points, duration, frames, width, height)
@@ -213,7 +217,7 @@ def validate(path, spec):
         for f in c.decode(video=0):
             m = f.to_ndarray(format="rgba")[:, :, 3]
             alpha.append((int(m.min()), int(m.max())))
-    last = 255 if spec["effect"] in CUTS + plus.SHADERS else 0
+    last = 255 if spec["effect"] in TRANSITIONS else 0
     if (
         len(alpha) != spec["frames"]
         or alpha[0][1] > 1
@@ -254,7 +258,7 @@ def render_env():
 def build(
     root,
     effect,
-    frames=21,
+    frames=None,
     fps=30,
     width=1280,
     height=720,
@@ -262,6 +266,8 @@ def build(
     study=None,
     points=None,
 ):
+    if frames is None:
+        frames = kit.duration(effect, fps) if effect in kit.RECIPES else 21
     html = page(effect, frames, fps, width, height, study, points)
     key = hashlib.sha256(html.encode()).hexdigest()[:16]
     folder = root / (effect + "-" + key)
@@ -309,7 +315,14 @@ def build(
                 validate(pending, spec)
         else:
             validate(movie, spec)
+    details = {}
+    if effect in kit.RECIPES:
+        _, count, side = kit.RECIPES[effect]
+        details = {"frames": frames, "memories": count, "matte_source": side}
+        if effect in ("burst", "landing"):
+            details["cuts"] = kit.ranges(effect, frames, 0)
     return {
+        **details,
         "folder": str(folder),
         "cached": cached,
         "seconds": round(time.monotonic() - start, 3),
@@ -442,7 +455,7 @@ def critique(clean, treated, cue, frames):
     }
 
 
-def read_plate(path, spec):
+def read_plate(path, spec, *, tiled=False):
     with av.open(str(path)) as src:
         v = src.streams.video[0]
         if (v.cctx.width, v.cctx.height, v.average_rate) != (
@@ -451,11 +464,20 @@ def read_plate(path, spec):
             spec["fps"],
         ):
             raise ValueError("Match both source sizes and rates to the composition")
+        if tiled:
+            # Twenty simultaneous tiles should not each allocate a decoder thread pool.
+            v.cctx.thread_count = 1
         for i, f in enumerate(src.decode(video=0)):
             if i == 0:
                 first = f.pts
             if abs((f.pts - first) * f.time_base * spec["fps"] - i) > 0.1:
                 raise ValueError("Use constant frame rate plates")
+            if tiled and spec["width"] >= 1280:
+                f = f.reformat(
+                    width=(spec["width"] + 3) // 4,
+                    height=(spec["height"] + 3) // 4,
+                    format="rgb24",
+                )
             yield f.to_ndarray(format="rgb24")
 
 
@@ -468,17 +490,24 @@ def overlay(plate, rgba, bars=0):
     return np.asarray(base)
 
 
-def mix(folder, a, b, out, cue, bars=0, protect=False, memories=None, chart=None):
+def mix(
+    folder, a, b, out, cue, bars=0, protect=False, memories=None, chart=None, matte=None
+):
     spec = json.loads((folder / "cue.json").read_text())
     name = spec["effect"]
     if (b is None and name not in LAYERS + plus.GRAPHICS) or (
-        b is not None and name not in CUTS + plus.SHADERS
+        b is not None and name not in TRANSITIONS
     ):
         raise ValueError(
             "Use mix with two plates for transitions or overlay with one plate"
         )
-    if bool(memories) != (name == "album"):
-        raise ValueError("Use --memories with three aligned plates for album only")
+    subject = None
+    if name in kit.RECIPES:
+        subject = kit.inputs(name, memories or [], matte)
+    elif matte or len(memories or []) != (3 if name == "album" else 0):
+        raise ValueError(
+            "Use three memory plates for album. Subject mattes require a subject transition."
+        )
     if protect and b is not None:
         raise ValueError("Protect people on overlays only")
     if chart is not None:
@@ -486,12 +515,22 @@ def mix(folder, a, b, out, cue, bars=0, protect=False, memories=None, chart=None
             raise ValueError("Only route supports a map image")
         with Image.open(chart) as image:
             chart = np.asarray(image.convert("RGB"))
-    sources = [read_plate(path, spec) for path in (memories or [])]
-    mode = "people" if protect else name if name in plus.SHADERS else None
+    sources = [
+        read_plate(path, spec, tiled=name == "mosaic") for path in (memories or [])
+    ]
+    mode = (
+        "people"
+        if protect or (subject and not matte)
+        else name
+        if name in plus.SHADERS
+        else None
+    )
+    supplied = read_plate(matte, spec) if matte else None
     coverage = []
     validate(folder / "alpha.mov", spec)
     n = spec["frames"]
     start, end = window(n, cue, 10**8)
+    cuts = kit.ranges(name, n, start) if name in ("burst", "landing") else []
     if bars < 0 or 2 * bars >= spec["height"]:
         raise ValueError("Invalid letterbox")
     if out.suffix.lower() != ".mov":
@@ -520,10 +559,26 @@ def mix(folder, a, b, out, cue, bars=0, protect=False, memories=None, chart=None
             pictures = [next(source, None) for source in sources]
             if any(pic is None for pic in pictures):
                 raise ValueError("Insufficient memory clip handles")
+            custom = next(supplied, None) if supplied is not None else None
+            if supplied is not None and custom is None:
+                raise ValueError("Insufficient matte handles")
             if i < start:
                 continue
             rgba = next(stream).to_ndarray(format="rgba")
-            if name in plus.SHADERS:
+            if name in kit.RECIPES:
+                mask = None
+                if subject and rgba[:, :, 3].max() > 1 and rgba[:, :, 3].min() < 254:
+                    mask = (
+                        custom[:, :, 0]
+                        if custom is not None
+                        else field((left if subject == "a" else right).tobytes())
+                    )
+                    coverage.append(kit.check_mask(mask))
+                insert = next((label for label, lo, hi in cuts if lo <= i < hi), None)
+                rgb = kit.compose(
+                    name, left, right, rgba[:, :, 3], pictures, mask, insert
+                )
+            elif name in plus.SHADERS:
                 rgb = plus.shader(name, left, right, rgba, field)
             elif pictures:
                 rgb = plus.album(left, rgba, pictures, bars)
@@ -558,6 +613,8 @@ def mix(folder, a, b, out, cue, bars=0, protect=False, memories=None, chart=None
             raise ValueError("Insufficient source handles")
         dest.mux(v.encode())
     report = {"effect": name, "start": start, "end": end, "cue": cue, "silent": True}
+    if cuts:
+        report["cuts"] = cuts
     if coverage:
         report["person_fraction"] = [round(min(coverage), 4), round(max(coverage), 4)]
     return report
@@ -579,7 +636,7 @@ def main():
     )
     study.add_argument("--span", type=float, default=1)
     select = commands.add_parser("select")
-    variants = CUTS + LAYERS + plus.SHADERS + plus.GRAPHICS
+    variants = TRANSITIONS + LAYERS + plus.GRAPHICS
     select.add_argument("candidates", nargs="+", choices=variants)
     select.add_argument("--history", type=Path)
     select.add_argument("--recent", nargs="*", choices=variants + ["clean"], default=[])
@@ -591,12 +648,20 @@ def main():
     d.add_argument("root", type=Path)
     d.add_argument("--study", type=Path)
     d.add_argument("--point", dest="points", type=float, nargs=2, action="append")
-    for key, value in {"width": 1280, "height": 720, "fps": 30, "frames": 21}.items():
+    for key, value in {"width": 1280, "height": 720, "fps": 30, "frames": None}.items():
         d.add_argument("--" + key, type=int, default=value)
     d.add_argument("--render", action="store_true")
     m = commands.add_parser("mix")
     for key in ("folder", "a", "b", "out"):
         m.add_argument(key, type=Path)
+    m.add_argument(
+        "--matte",
+        type=Path,
+        help="Aligned white-on-black person mask instead of local Vision",
+    )
+    m.add_argument(
+        "--memories", type=Path, nargs="+", help="Ordered, aligned insert clips"
+    )
     layer = commands.add_parser("overlay")
     for key in ("folder", "a", "out"):
         layer.add_argument(key, type=Path)
@@ -617,7 +682,7 @@ def main():
     args = vars(parser.parse_args())
     cmd = args.pop("cmd")
     if cmd == "list":
-        return {"transitions": CUTS + plus.SHADERS, "overlays": LAYERS + plus.GRAPHICS}
+        return {"transitions": TRANSITIONS, "overlays": LAYERS + plus.GRAPHICS}
     if cmd == "study":
         return plus.study(**args)
     if cmd == "select":

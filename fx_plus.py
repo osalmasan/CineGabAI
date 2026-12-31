@@ -150,10 +150,12 @@ def select(candidates, recent, home):
         if pref["over"] in weights:
             weights[pref["over"]] -= pref["margin"]
     families = [
-        {"grid", "shutter", "split"},
+        {"grid", "shutter", "split", "triptych", "mosaic", "inset"},
         {"burn", "leak", "flash", "ember"},
         {"tides", "ripple", "morph"},
-        {"whip", "zoom"},
+        {"whip", "zoom", "smear"},
+        {"silhouette", "carry", "prelap"},
+        {"burst", "landing"},
     ]
     family = lambda key: next((f for f in families if key in f), {key})
     history = recent[-6:]
