@@ -15,3 +15,7 @@ Separate sky, foliage and water with luma and hue qualifiers constrained by trac
 ## Approval
 
 Compare the same action in clean, restrained and full variants. Use waveform for black texture and highlight separation, parade for neutral drift and clipping, vectorscope for chroma. Inspect at full quality and playback speed. Reopen and verify the grade. Record output codec, frame count, measured changes, recovery and outstanding issues. For ten looks render one clean reference plus all variants on identical sources. Hold release on failed frames, missing rights or unsupported assumptions. Synthetic charts test behavior. Real scenes and independent review decide taste.
+
+For multiple cameras follow the resolve-colorist shared look check. Keep the
+styled reference unchanged, measure each other shot against a single application
+of the look and record skin samples or a specific limitation for every camera.

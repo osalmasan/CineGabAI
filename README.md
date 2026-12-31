@@ -10,7 +10,7 @@
 
 ## Design a title from a reference
 
-[Fusion Director](skills/cinematic-fusion-director/SKILL.md) builds nine editable transition graphs from aligned image sequences. Try “Design a native Fusion triptych from the airport, street and skyline clips. Show the center reveal and keep my timeline untouched.” Verify the generated settings in a scratch composition before use.
+[Fusion Director](skills/cinematic-fusion-director/SKILL.md) builds 14 editable transition graphs from aligned image sequences. Use `./cinegabai fusion --help` for frozen cutouts, subject flicker, speed ramps, synchronized tile wipes and vertical strip reveals. Try “Design a native Fusion triptych from the airport, street and skyline clips. Show the center reveal and keep my timeline untouched.” Verify the generated settings in a scratch composition before use.
 
 [HyperFrames effects](docs/hyperframes.md) builds 14 transitions and 10 overlay recipes locally. Study a reference wipe, animate a route, protect people from flares and compare against clean cuts. [Advanced workflow](docs/hyperframes.md#advanced-workflow) covers Metal, Vision and transition preferences.
 
@@ -66,6 +66,7 @@ These are fictional shot notes. Try them with `./cinegabai demo`. No account, fo
 |---|---|
 | [Find the story](skills/cinematic-travel-director/SKILL.md) | Compare three treatments, identify the decisive moment and build a timecoded shortlist. Reuse earlier notes and cached previews. |
 | [Edit for motion](skills/resolve-timeline-editor/SKILL.md) | Check source ranges, continuity and pacing. Compare a clean cut with [motivated transitions and speed changes](docs/effects.md). |
+| [Check exposure and match shots](skills/resolve-colorist/SKILL.md) | Compare subject brightness across cuts, flag lost detail and check whether a look preserves deliberate lighting. See the [tonal review guide](skills/resolve-colorist/references/tonal.md). |
 | [Shape the color](skills/cinematic-look-director/SKILL.md) | Choose among ten looks, test a neutral alternative and protect skin tones, highlights and shot matching. |
 | [Build the soundtrack](skills/cinematic-sound-designer/SKILL.md) | Spot a cleared track or [compose an original cue](skills/cinematic-composer/SKILL.md). [Search your own SFX first](docs/library-sfx.md). Real SFX and Earshot help spot cues, audition sounds and compare editable stems offline. |
 | [Review and learn](docs/av-review.md) | Inspect picture and sound timing, compare alternate edits blind and remember your explicit A/B choices across projects. |

@@ -187,6 +187,10 @@ The [two optional assets and research notes](effects.md) include limitations, co
 
 ## Cinematic look director
 
+For grading, follow the [camera and scope workflow](../skills/resolve-colorist/references/pipeline.md). Use the offline Python environment above for profile detection and render checks. Compare matched video-range SDR Rec.709 proofs with the same timing, crop and display transform. Record [subject references](../skills/resolve-colorist/references/grade.md#subject-exposure-and-shot-matching) and [tonal intent](../skills/resolve-colorist/references/tonal.md) before applying a look.
+
+The release excludes personal Resolve stills, timelines, LUTs and presets. Automatic transforms require verified local assets. Without those assets, use manual setup and offline proof checks. Live work still requires the separate resolve-post-production skill and authorization.
+
 The [look director](../skills/cinematic-look-director/SKILL.md) coordinates palette selection with the colorist, effects director and blind reviewer. It adds an optional look phase to the existing local handoff. Use it after technical balance and before final delivery.
 
 > $cinematic-look-director Compare tropical and natural treatments for a beach reunion. Keep the first smile natural, preserve detail in bright water and hold any shots with unknown encoding. Planning only.
