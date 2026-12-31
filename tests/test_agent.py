@@ -34,6 +34,10 @@ class AgentTest(unittest.TestCase):
         self.r.start('ordinary film','plan')
         self.assertNotIn('cinematic-reference-scout',self.r.next()['skills'])
 
+    def test_native(self):
+        self.r.start('Native Fusion transitions','plan')
+        self.assertIn('cinematic-fusion-director', self.r.next()['skills'])
+
     def test_hyperframes(self):
         self.r.start('HyperFrames title overlay','plan')
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
@@ -53,7 +57,7 @@ class AgentTest(unittest.TestCase):
         self.assertNotIn('cinematic-typography-director', self.r.next()['skills'])
 
     def test_review(self):
-        self.r.start('HyperFrames cinematic typography https://youtu.be/abc12345678?t=26','edit')
+        self.r.start('Fusion and HyperFrames cinematic typography https://youtu.be/abc12345678?t=26','edit')
         self.assertIn('cinematic-reference-scout',self.r.next()['skills'])
         self.assertIn('cinematic-typography-director', self.r.next()['skills'])
         roles = set()

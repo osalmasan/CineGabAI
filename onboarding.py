@@ -50,7 +50,7 @@ def skill_paths():
     names = {name for roles, _ in PHASES.values() for name in roles.split()}
     if len(names) != 16:
         raise ValueError('Expected all 16 roles in travel_agent.py')
-    names.update(('cinematic-reference-scout','cinematic-typography-director','cinematic-hyperframes'))
+    names.update(('cinematic-reference-scout','cinematic-typography-director','cinematic-hyperframes','cinematic-fusion-director'))
     for name in sorted(names):
         path = SKILLS/name
         if not (path/'SKILL.md').read_text().startswith(f'---\nname: {name}\ndescription: Use when '):
@@ -224,7 +224,7 @@ def prepare():
 
 def doctor(client='local', check_live=False):
     skills = list(skill_paths())
-    print(f'Python {sys.version.split()[0]} · {len(skills)}/19 skill files and routes verified')
+    print(f'Python {sys.version.split()[0]} · {len(skills)}/20 skill files and routes verified')
     for tool in ('git','uv','node','swiftc','codex'):
         print(f'{tool:8} {shutil.which(tool) or "optional, see README prerequisites"}')
     if shutil.which('uv'):
@@ -245,7 +245,7 @@ def doctor(client='local', check_live=False):
         links = missing_links(skills)
         if links:
             raise ValueError(f'{len(links)} missing skill links. Run ./install.sh and select Codex.')
-        print('19/19 Codex links verified')
+        print('20/20 Codex links verified')
     path = config_path(client)
     if path:
         if client == 'codex':
@@ -312,7 +312,7 @@ def install():
     print('Select your client. Local only works without an AI account.')
     client = CLIENTS[select(LABELS,7)]
     linked = False
-    if client == 'codex' and yes('Link 19 skills in ~/.agents/skills without replacing existing names?'):
+    if client == 'codex' and yes('Link 20 skills in ~/.agents/skills without replacing existing names?'):
         link_skills(skills)
         linked = True
     if client != 'local':

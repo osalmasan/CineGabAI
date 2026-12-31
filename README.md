@@ -4,11 +4,13 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.3.0** · **19 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.3.0** · **20 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
 ## Design a title from a reference
+
+[Fusion Director](skills/cinematic-fusion-director/SKILL.md) builds nine editable transition graphs from aligned image sequences. Try “Design a native Fusion triptych from the airport, street and skyline clips. Show the center reveal and keep my timeline untouched.” Verify the generated settings in a scratch composition before use.
 
 [HyperFrames effects](docs/hyperframes.md) builds 14 transitions and 10 overlay recipes locally. Study a reference wipe, animate a route, protect people from flares and compare against clean cuts. [Advanced workflow](docs/hyperframes.md#advanced-workflow) covers Metal, Vision and transition preferences.
 
@@ -86,7 +88,7 @@ cd "$HOME/CineGabAI"
 
 **Want to try it first?** Choose **7 · Local only**, decline downloads and live access, then choose the guided project. Press Enter at the footage prompt to use the sample. Or run `./cinegabai demo` directly with Python 3.12.
 
-The wizard checks all 19 skills, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
+The wizard checks all 20 skills, offers optional free analysis downloads, and asks before linking skills or registering Resolve. Keep the checkout in place. The local walkthrough makes no AI requests. Chat and agent sessions use your client’s allowance. No paid plugin or subscription is needed for the walkthrough.
 
 ## Choose your client
 

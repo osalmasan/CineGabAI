@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 
 # Nominal 30 fps duration, auxiliary plate count and person matte source.
+MOSAIC_WAVE = (0, 3, 4, 0, 2, 6, 7, 2, 5, 9, 9, 5, 3, 8, 8, 3, 1, 4, 5, 1)
 RECIPES = {
     "triptych": (63, 2, None),
     "mosaic": (54, 20, "a"),
@@ -43,7 +44,7 @@ def page(name, n, fps, w, h):
             keys = [(start, 0), (start + 2 / 63, 0.7), (0.86, 0.7), (1, 1)]
         elif name == "mosaic":
             # Fill the perimeter before crossing behind the subject.
-            wave = (0, 3, 4, 0, 2, 6, 7, 2, 5, 9, 9, 5, 3, 8, 8, 3, 1, 4, 5, 1)[i]
+            wave = MOSAIC_WAVE[i]
             start = wave * 0.075
             keys = [(start, 0), (start + 0.05, 0.7), (0.86, 0.7), (1, 1)]
         else:
