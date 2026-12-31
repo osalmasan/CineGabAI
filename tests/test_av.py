@@ -94,3 +94,25 @@ class ReviewTest(unittest.TestCase):
         self.assertIn('still',str(result))
         self.assertIn('quiet',str(result))
         self.assertIn('accent',str(result))
+
+    def test_picture_only(self):
+        import av
+        from av_critic import compact, inspect
+        path=self.home/'silent.mov'
+        with av.open(str(path),'w') as movie:
+            track=movie.add_stream('png',rate=24)
+            track.cctx.width=64
+            track.cctx.height=32
+            track.cctx.pix_fmt='rgb24'
+            for i in range(12):
+                frame=av.VideoFrame.from_ndarray(np.full((32,64,3),255*(i>=6),np.uint8),format='rgb24')
+                for packet in track.encode(frame):
+                    movie.mux(packet)
+            for packet in track.encode():
+                movie.mux(packet)
+        with self.assertRaises(ValueError):
+            inspect(path)
+        report=inspect(path,picture_only=True)
+        self.assertEqual(report['cuts'],[6])
+        self.assertEqual(compact(report)['sound'],'no audio stream')
+        self.assertNotIn('loudest',str(compact(report)))

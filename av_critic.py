@@ -22,17 +22,32 @@ def spans(mask, minimum):
     return [[int(a), int(b)] for a, b in edges.reshape(-1, 2) if b-a >= minimum]
 
 
-def analyze(y, x, fps):
-    n = len(y)
-    bounds = np.rint(np.arange(n+1)*RATE/fps).astype(int)
-    if n < 2 or x.shape != (2, bounds[-1]) or not np.isfinite(x).all():
-        raise ValueError('Expected aligned stereo for the entire picture')
+def picture_stats(y, fps):
+    n=len(y)
+    if n<2:
+        raise ValueError('Need at least two frames')
     delta = np.zeros(n)
     for i in range(1, n):
         delta[i] = np.mean(np.abs(y[i].astype(float)-y[i-1]))
     # Local contrast rejects most fast pans. A cut remains a candidate.
     cuts = [i for i in range(1,n) if delta[i] >= 18 and
             delta[i] > 2.5*np.median(delta[max(0,i-5):i+6])]
+    groups = np.diff([0]+cuts+[n])/fps
+    return dict(frames=n, fps=str(fps), cuts=cuts,
+                median_shot_s=round(float(np.median(groups)),2),
+                longest_s=round(float(max(groups)),2),
+                still=spans(delta < .12, float(fps)*.5),
+                strongest_change=int(np.argmax(delta)),
+                motion=[round(float(v),2) for v in delta])
+
+
+def analyze(y, x, fps):
+    n = len(y)
+    bounds = np.rint(np.arange(n+1)*RATE/fps).astype(int)
+    if n < 2 or x.shape != (2, bounds[-1]) or not np.isfinite(x).all():
+        raise ValueError('Expected aligned stereo for the entire picture')
+    picture=picture_stats(y,fps)
+    cuts=picture['cuts']
     power = np.add.reduceat(np.mean(x.astype(float)**2, axis=0), bounds[:-1])/np.diff(bounds)
     db = 10*np.log10(np.maximum(power, 1e-12))
     # Spectral flux across adjacent short windows catches hits over sustained music.
@@ -44,26 +59,22 @@ def analyze(y, x, fps):
                          (flux >= np.roll(flux, 1)) & (flux > np.roll(flux, -1)))
     hits = np.unique(np.rint((idx+2)*fps/100).astype(int)).tolist()
     accents = [i for i in cuts if any(abs(h-i)/fps <= .08 for h in hits)]
-    groups = np.diff([0]+cuts+[n])/fps
-    peak = int(np.argmax(delta))
-    return dict(frames=n, fps=str(fps), samples=int(bounds[-1]), cuts=cuts, accented=accents,
-                median_shot_s=round(float(np.median(groups)),2),
-                longest_s=round(float(max(groups)),2), hits=hits,
-                still=spans(delta < .12, float(fps)*.5),
-                quiet=spans(db < -60, float(fps)*.4),
-                strongest_change=peak, loudest=int(np.argmax(db)),
-                motion=[round(float(v),2) for v in delta],
+    return dict(picture, samples=int(bounds[-1]), accented=accents, hits=hits,
+                quiet=spans(db < -60, float(fps)*.4), loudest=int(np.argmax(db)),
                 rms_db=[round(float(v),1) for v in db])
 
 
-def inspect(path):
+def inspect(path, picture_only=False):
     path = Path(path).resolve()
     stamp = path.stat()
     with av.open(str(path)) as c:
-        if len(c.streams.video)!=1 or len(c.streams.audio)!=1:
+        if picture_only and (len(c.streams.video)!=1 or c.streams.audio):
+            raise ValueError('Picture-only review needs one video and no audio streams')
+        if not picture_only and (len(c.streams.video)!=1 or len(c.streams.audio)!=1):
             raise ValueError('One video and one audio stream required')
-        v, a = c.streams.video[0], c.streams.audio[0]
-        if a.cctx.sample_rate!=RATE or a.cctx.channels!=2:
+        v=c.streams.video[0]
+        a=None if picture_only else c.streams.audio[0]
+        if a is not None and (a.cctx.sample_rate!=RATE or a.cctx.channels!=2):
             raise ValueError('Use 48 kHz stereo')
         fps = v.average_rate
         if not fps or not 1 <= fps <= 120:
@@ -71,7 +82,7 @@ def inspect(path):
         v.cctx.thread_count=6
         y, samples, cursor = [], [], 0
         rs = av.AudioResampler(format='fltp', layout='stereo', rate=RATE)
-        for f in c.decode(v,a):
+        for f in (c.decode(v) if picture_only else c.decode(v,a)):
             if isinstance(f,av.VideoFrame):
                 check_time(f.time,len(y),fps)
                 y.append(f.reformat(width=96,height=54,format='gray').to_ndarray())
@@ -79,16 +90,21 @@ def inspect(path):
                 check_time(f.time,cursor,RATE)
                 cursor += f.samples
                 samples.extend(z.to_ndarray() for z in rs.resample(f))
-        samples.extend(z.to_ndarray() for z in rs.resample(None))
-        if not samples or not y or (v.frames and len(y)!=v.frames):
+        if not picture_only:
+            samples.extend(z.to_ndarray() for z in rs.resample(None))
+        if (not picture_only and not samples) or not y or (v.frames and len(y)!=v.frames):
             raise ValueError('Incomplete decode')
-    count = round(len(y)*RATE/fps)
-    x = np.hstack(samples)
-    if not 0 <= x.shape[1]-count <= 4096:
-        raise ValueError('Audio duration mismatch')
-    x = x[:,:count]
-    report = analyze(y,x,float(fps))
-    report.update(fps=str(fps), sound=measure(x,count), file=str(path))
+    if picture_only:
+        report=picture_stats(y,float(fps))
+        report.update(fps=str(fps),file=str(path),sound='no audio stream',picture_only=True)
+    else:
+        count = round(len(y)*RATE/fps)
+        x = np.hstack(samples)
+        if not 0 <= x.shape[1]-count <= 4096:
+            raise ValueError('Audio duration mismatch')
+        x = x[:,:count]
+        report = analyze(y,x,float(fps))
+        report.update(fps=str(fps), sound=measure(x,count), file=str(path))
     with path.open('rb') as f:
         report['sha256'] = hashlib.file_digest(f,'sha256').hexdigest()
     # Reading a newly rendered file may update atime.
@@ -123,6 +139,8 @@ def notes(report):
 
 
 def compact(report):
+    if report.get('picture_only'):
+        return {k:report[k] for k in ('frames','fps','sound','cuts','still','strongest_change')}
     out = {k:report[k] for k in ('frames','fps','median_shot_s','longest_s','strongest_change',
                                  'loudest','sound')}
     out.update(cuts=len(report['cuts']), accented=len(report['accented']))

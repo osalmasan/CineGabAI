@@ -2,6 +2,10 @@
 
 From the [agent workflow](agent.md), tell Codex to compare alternate versions, inspect all audio and picture, and log your choices. Keep the originals and the current proofs available. Use the offline travel_python shell function from the [setup guide](../README.md).
 
+## Review silent grading proofs
+
+For a video-only comparison at the journal review step, use `travel_python cinegabai.py mytrip scan --picture-only control.mov grade.mov`. Both files must be silent video streams without audio tracks. Follow the [colorist workflow](../skills/resolve-colorist/references/pipeline.md) for measured scope checks. Use the normal audiovisual scan for a finished film.
+
 ## Review an edit
 
 At review, supply every proof together. A rescan replaces this revision's complete evidence set. Check the file count before passing. For a standalone read-only report, use the second command.

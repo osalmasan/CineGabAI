@@ -111,12 +111,12 @@ class Run:
                 for (t,a,b),n in sorted(scores.items(), key=lambda z:-abs(z[1]))
                 if abs(n)>=2][:6]
 
-    def scan(self, paths):
+    def scan(self, paths, picture_only=False):
         from av_critic import inspect, compact
         packet = self.next()
         if packet['phase']!='review' or not paths:
             raise ValueError('Scan all proofs at review')
-        reports = [inspect(p) for p in paths]
+        reports = [inspect(p, picture_only=picture_only) for p in paths]
         if len({r['file'] for r in reports}) != len(paths):
             raise ValueError('Duplicate proof')
         save(self.dir/f"av-{packet['revision']}.json", reports)
@@ -204,7 +204,9 @@ def main():
     sub.add_parser('next')
     sub.add_parser('run')
     sub.add_parser('prefer').add_argument('preference')
-    sub.add_parser('scan').add_argument('proofs',nargs='+')
+    scan=sub.add_parser('scan')
+    scan.add_argument('--picture-only',action='store_true',help='Require silent video-only grading proofs')
+    scan.add_argument('proofs',nargs='+')
     offer=sub.add_parser('offer')
     for field in ('pair','feature','a','b'):
         offer.add_argument(field)
@@ -228,7 +230,7 @@ def main():
     if args.action=='prefer':
         run.prefer(args.preference)
     if args.action=='scan':
-        print(json.dumps(run.scan(args.proofs)))
+        print(json.dumps(run.scan(args.proofs,args.picture_only)))
         return 0
     if args.action=='offer':
         run.offer(args.pair,args.feature,args.a,args.b)
