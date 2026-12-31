@@ -10,7 +10,7 @@
 
 ## Keep several sessions in sync
 
-Tell CineGabAI “Queue these findings, prioritize clipped highlights and keep Resolve paused while we research transitions.” Run `./cinegabai queue status` to see owners, priorities and blockers. The [shared local queue](docs/queue.md) coordinates offline workers and reserves Resolve for one participating operator across projects.
+CineGabAI automatically queues findings and delegates up to three independent offline reviews across participating sessions. Try “My highlights clip, the title feels generic and the soundtrack needs space. Leave Resolve alone.” Say “work solo” to opt out. Native subagents require an active supported client. Other clients can review sequentially. Run `./cinegabai queue status` to see owners, priorities and blockers. The [shared local queue](docs/queue.md) coordinates offline workers and reserves Resolve for one participating operator across projects.
 
 ## Design a title from a reference
 

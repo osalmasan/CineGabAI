@@ -2,6 +2,23 @@
 
 Try “Queue my findings for island. Check blown highlights first, research the transition in parallel and keep Resolve paused. Show blockers.” The director translates actionable requests into tasks while a chat is active. There is no background chat listener or paid service. A project journal still tracks creative phases and approvals.
 
+## Automatic review is the default
+
+While CineGabAI is active, the director captures actionable findings, assigns offline specialists and combines their evidence. You can say “work solo” to keep new work manual. A specialist only reviews approved local inputs. Questions, status checks, casual remarks and read-only conversations do not start jobs. The agent never starts another desktop chat or watches inactive chats.
+
+The director uses the following interface. Use one project slug per film and a different worker label in each active session.
+
+```sh
+./cinegabai queue auto island "Assess highlight clipping" "Review title spacing" --worker session-a
+./cinegabai queue auto island --worker session-b
+```
+
+These commands reserve real slots. Only run them as a coordinator prepared to complete the work. The second form picks up pending automatic reviews for that project. Use `--slots 0` to collect without claiming now. Use `queue add` for tasks that must stay manual. Normalize feedback into short review briefs before intake. Existing manual tasks stay manual even on matching submissions. Generic claim and dispatch commands skip automatic reviews. Review verbs such as assess, review, compare and study are eligible. Action requests, links and ambiguous briefs require director review. Classification is a heuristic. Check scope before delegation.
+
+Each assignment includes a director-only token, a packet and isolated native spawn arguments. Pass only the spawn object to the host subagent tool. Never paste the complete response into chat or logs. The CLI reserves work and the active AI client performs the spawn under its own permissions. If delegation is unavailable, the director can review assigned items sequentially with one slot. No external model API or additional service is required. Host usage limits still apply.
+
+All participating offline claims share three slots per local account, including manual and command workers. Smaller resource limits still apply. Recovery holds count toward the limit. An idle session does not poll for more work. The next active director turn refills free slots. Sessions on older builds must upgrade before relying on the shared limit. For a single operator use one checkout and one active client.
+
 ## Collect, order and inspect
 
 Run these from the checkout. Use one short action per line or argument. Apply restrictions first.
