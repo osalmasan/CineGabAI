@@ -16,7 +16,7 @@ PHASES = {
     'shape': ('cinematic-story-editor visual-continuity-director', 'Choose and explain the story, source ranges, geography and continuity risks.'),
     'spot': ('music-supervisor cinematic-composer rhythm-editor', 'Map licensed music or an original score, phrase anchors, voice windows and protected frames.'),
     'edit': ('resolve-timeline-editor cinematic-effects-director', 'Build an isolated version. Compare clean and motivated changes. Verify cuts and timing.'),
-    'finish': ('cinematic-look-director resolve-colorist travel-motion-designer cinematic-sound-designer', 'Check palette, matching, need for titles and sound on the locked picture. Make a proof.'),
+    'finish': ('resolve-colorist cinematic-look-director travel-motion-designer cinematic-sound-designer', 'On locked picture follow pipeline.md. Detect camera profiles, verify CSTs, balance, expose and match to a lighting anchor before styling. Require pipeline.py check --batch look against the matched control after each LUT, look or trim. Recheck exposure, shadows, highlights, neutral RGB, skin and shot matching across all cuts and returning scenes. Hold unresolved flags. Record timecodes and a playback verdict across cuts. Check titles and sound. Make a proof.'),
     'review': ('cinematic-critic', 'Review without rationale. Cite timecodes, defects and evidence. Revise, pass or stop.'),
     'deliver': ('delivery-supervisor', 'Inspect actual outputs, report recovery path, remaining limitations and restore the user view.'),
 }

@@ -61,6 +61,16 @@ class AgentTest(unittest.TestCase):
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
         self.assertNotIn('cinematic-typography-director', self.r.next()['skills'])
 
+    def test_finish_matches_before_styling(self):
+        self.r.start('mixed cameras', 'edit')
+        for phase in ('brief', 'discover', 'shape', 'spot', 'edit'):
+            self.r.step(phase, 'evidence')
+        packet = Run(self.home, 'film').next()
+        self.assertEqual(packet['phase'], 'finish')
+        self.assertEqual(packet['skills'][:2], ['resolve-colorist', 'cinematic-look-director'])
+        self.assertIn('anchor', packet['goal'])
+        self.assertIn('playback', packet['goal'])
+
     def test_review(self):
         self.r.start('Fusion and HyperFrames cinematic typography https://youtu.be/abc12345678?t=26','edit')
         self.assertIn('cinematic-reference-scout',self.r.next()['skills'])
