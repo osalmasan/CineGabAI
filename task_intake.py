@@ -77,3 +77,19 @@ def resource_key(name):
     if name == "git":
         return "git:" + str(Path(__file__).resolve().parent)
     return name
+
+
+def review_only(text):
+    """Only the director supplies normalized review briefs. No action-taking tools."""
+    return bool(
+        re.match(
+            r"^(?:review|assess|analy[sz]e|study|research|compare|evaluate|inspect|check|suggest|propose|critique)\b",
+            text,
+            re.I,
+        )
+        and not re.search(
+            r"\b(?:edit|write|save|rename|move|create|change|delete|remove|overwrite|erase|publish|push|commit|release|export|upload|send|install|download|render|run|execute|apply|modify|replace|deploy|purchase|post)\b|https?://",
+            text,
+            re.I,
+        )
+    )

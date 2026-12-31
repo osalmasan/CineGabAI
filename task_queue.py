@@ -9,8 +9,16 @@ import re
 import secrets
 import sqlite3
 import time
-from task_intake import CAPACITY, ROLES, classify, pause_request, resource_key
+from task_intake import (
+    review_only,
+    CAPACITY,
+    ROLES,
+    classify,
+    pause_request,
+    resource_key,
+)
 
+OFFLINE_LIMIT = 3
 STALE = 120
 
 
@@ -21,6 +29,7 @@ class Queue:
         self.path = self.root / "queue.sqlite3"
         self.path.touch(mode=0o600, exist_ok=True)
         with self.transaction() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY)")
             db.execute("""CREATE TABLE IF NOT EXISTS tasks(
               id INTEGER PRIMARY KEY, project TEXT, text TEXT, norm TEXT, role TEXT,
               priority INTEGER, resources TEXT, deps TEXT, state TEXT DEFAULT 'queued',
@@ -51,7 +60,17 @@ class Queue:
             )
         return {"paused": value}
 
-    def add(self, project, text, *, priority=None, role=None, resources=(), after=()):
+    def add(
+        self,
+        project,
+        text,
+        *,
+        priority=None,
+        role=None,
+        resources=(),
+        after=(),
+        auto=False,
+    ):
         text = " ".join(text.split())
         if not text or len(text) > 2000 or not re.fullmatch(r"[\w-]{1,80}", project):
             raise ValueError("Supply a project slug and short task")
@@ -59,9 +78,11 @@ class Queue:
             self.pause(True)
             return None
         with self.transaction() as db:
-            return self._insert(db, project, text, priority, role, resources, after)
+            return self._insert(
+                db, project, text, priority, role, resources, after, auto
+            )
 
-    def _insert(self, db, project, text, priority, role, resources, after):
+    def _insert(self, db, project, text, priority, role, resources, after, auto=False):
         default, p, required = classify(text)
         if priority is not None and priority not in range(5):
             raise ValueError("Use P0 through P4")
@@ -100,7 +121,7 @@ class Queue:
                     "UPDATE tasks SET priority=? WHERE id=?", (priority, existing["id"])
                 )
             return existing["id"]
-        return db.execute(
+        task = db.execute(
             """INSERT INTO tasks(project,text,norm,role,priority,resources,deps,created)
             VALUES(?,?,?,?,?,?,?,?)""",
             (
@@ -114,19 +135,26 @@ class Queue:
                 time.time(),
             ),
         ).lastrowid
+        if auto and review_only(text) and not required.intersection({"resolve", "git"}):
+            db.execute("INSERT INTO reviews VALUES (?)", (task,))
+        return task
 
     def _view(self, db):
         paused = self.paused(db)
         rows = [dict(r) for r in db.execute("SELECT * FROM tasks ORDER BY priority,id")]
+        reviews = {r[0] for r in db.execute("SELECT id FROM reviews")}
         states = {r["id"]: r["state"] for r in rows}
         used = {}
         for row in rows:
+            row["auto"] = row["id"] in reviews
             del row["norm"], row["token"]
             for key in ("resources", "deps"):
                 row[key] = json.loads(row[key])
             if row["state"] in ("running", "recovery"):
                 if time.time() - row["heartbeat"] > STALE:
                     row["state"] = "recovery"
+                if "resolve" not in row["resources"]:
+                    used.setdefault("offline", []).append(row["id"])
                 for key in row["resources"]:
                     used.setdefault(key, []).append(row["id"])
         for row in rows:
@@ -139,6 +167,11 @@ class Queue:
                 reasons.append("Resolve paused")
             if row["state"] != "queued":
                 continue
+            if (
+                "resolve" not in row["resources"]
+                and len(used.get("offline", [])) >= OFFLINE_LIMIT
+            ):
+                reasons.append("All offline slots occupied")
             for dep in row["deps"]:
                 if states[dep] != "done":
                     reasons.append(f"#{dep} {states[dep]}")
@@ -165,7 +198,12 @@ class Queue:
         task=None,
         authorize=False,
         direct=None,
+        auto=False,
     ):
+        if auto and (
+            not project or authorize or direct or os.getenv("CINEGABAI_OFFLINE_WORKER")
+        ):
+            raise ValueError("Automatic claims require an offline project coordinator")
         if authorize and os.getenv("CINEGABAI_OFFLINE_WORKER"):
             raise ValueError("Offline worker cannot authorize Resolve")
         if not worker.strip() or (authorize and not (task or direct)):
@@ -178,6 +216,7 @@ class Queue:
                 if (
                     row["state"] != "queued"
                     or row["blocked_by"]
+                    or auto != row["auto"]
                     or (project and row["project"] != project)
                     or (role and row["role"] != role)
                     or (task is not None and row["id"] != task)
