@@ -8,6 +8,10 @@
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
+## Keep several sessions in sync
+
+Tell CineGabAI “Queue these findings, prioritize clipped highlights and keep Resolve paused while we research transitions.” Run `./cinegabai queue status` to see owners, priorities and blockers. The [shared local queue](docs/queue.md) coordinates offline workers and reserves Resolve for one participating operator across projects.
+
 ## Design a title from a reference
 
 [Fusion Director](skills/cinematic-fusion-director/SKILL.md) builds 14 editable transition graphs from aligned image sequences. Use `./cinegabai fusion --help` for frozen cutouts, subject flicker, speed ramps, synchronized tile wipes and vertical strip reveals. Try “Design a native Fusion triptych from the airport, street and skyline clips. Show the center reveal and keep my timeline untouched.” Verify the generated settings in a scratch composition before use.

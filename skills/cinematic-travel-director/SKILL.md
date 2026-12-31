@@ -13,7 +13,7 @@ Preserve titles and credits. No branding.
 
 Confirm audience, feeling, duration, format, footage path and scope (analysis, edit or export). For open briefs suggest a 30–60 second proof at native cadence. Request missing footage. Label unverified ideas. Never invent details.
 
-Load only the active SKILL.md. Keep one editor. For Resolve use [scoped discovery](scripts/discovery.md) before any bin dump. For media or repeat sessions follow [local handoffs](scripts/workflow.md). Carry approved choices, protected moments and open questions. Expand evidence to preserve alternatives, warnings and safety checks.
+Load active SKILL.md only. [Queue](../../docs/queue.md) tasks. One editor. Use [scoped discovery](scripts/discovery.md) before bin dumps. For media or repeats use [handoffs](scripts/workflow.md). Carry approved choices, protected moments and open questions. Preserve alternatives, warnings and safety checks.
 
 | Phase | Role and handoff |
 |---|---|
