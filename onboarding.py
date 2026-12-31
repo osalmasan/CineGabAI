@@ -9,6 +9,7 @@ import sys
 import tempfile
 import tomllib
 
+import setup_profiles as setup
 from travel_agent import PHASES, ROOT, Run
 
 VERSION = '1.3.0'
@@ -231,14 +232,18 @@ def prepare():
 def doctor(client='local', check_live=False):
     skills = list(skill_paths())
     print(f'Python {sys.version.split()[0]} · {len(skills)}/20 skill files and routes verified')
-    for tool in ('git','uv','node','swiftc','codex'):
+    setup.diagnostics()
+    for tool in ('git','uv','brew','node','npm','swiftc','ffmpeg','ffprobe','codex'):
         print(f'{tool:8} {shutil.which(tool) or "optional, see README prerequisites"}')
     if shutil.which('uv'):
         cmd = analysis_cmd()
         cmd.insert(2,'--offline')
         cmd[-1] += '; import travel; travel.encoding()'
-        ok = subprocess.run(cmd,cwd=SCRIPTS,stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,timeout=60).returncode == 0
+        try:
+            ok = subprocess.run(cmd,cwd=SCRIPTS,stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL,timeout=15).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
         print('Offline analysis ready' if ok else 'Optional analysis unavailable. Run ./install.sh and prepare media tools.')
     executable = mcp_path()
     available = executable and executable.is_file() and os.access(executable,os.X_OK)
@@ -265,6 +270,7 @@ def doctor(client='local', check_live=False):
             raise ValueError(f'Check {SERVER} in {path}. Disabled or different executable.')
         else:
             print('Client configuration matches. Verify tool access inside the client.')
+    setup.smoke(SAMPLE)
     print('Local planning ready. Try ./cinegabai demo or ./cinegabai first')
 
 
@@ -313,21 +319,28 @@ def first():
           'Other clients: open start-here.md for your handoff.')
 
 
-def install():
+def install(profile=None, client=None):
     skills = list(skill_paths())
-    print('Select your client. Local only works without an AI account.')
-    client = CLIENTS[select(LABELS,7)]
+    if not client:
+        print('Select your client. Local only works without an AI account.')
+        client = CLIENTS[select(LABELS,7)]
     linked = False
     if client == 'codex' and yes('Link 20 skills in ~/.agents/skills without replacing existing names?'):
         link_skills(skills)
         linked = True
-    if client != 'local':
-        print('Open README.md for client setup. Share only approved notes and the director file.')
-        if client in ('claude-code','vscode','manual'):
-            print('Manual handoff. Open this checkout, read skills/cinematic-travel-director/SKILL.md '
-                  'and give the client the project brief. The run command is for Codex only.')
-    if yes('Download free analysis packages and tokenizer using uv?'):
-        prepare()
+    host = setup.machine()
+    host.show()
+    if not profile:
+        print("1  Essential · planning and queue, no extra downloads")
+        print("2  Full Cinematic · offer each optional tool")
+        print("3  Custom · select components individually")
+        while True:
+            choice = ask("Profile", "1").lower()
+            if choice in ("1","2","3","n","no"):
+                profile = {"2":"full","3":"custom"}.get(choice,"essential")
+                break
+    print("Selected", profile)
+    setup.provision(profile, host, yes, prepare)
     executable = mcp_path()
     if executable and executable.is_file() and os.access(executable,os.X_OK):
         path = config_path(client)
@@ -337,9 +350,8 @@ def install():
                 configure(client,str(executable))
         elif client != 'local':
             print('Manual MCP setup if supported: stdio, command',executable,'with no arguments.')
-        if yes('Read the open Resolve project, timeline, frame rate and playhead now?'):
-            live(executable)
-    doctor('codex' if linked else 'local')
+    doctor('local' if client == 'codex' and not linked else client)
+    print('Next step ·', setup.NEXT[client])
     if yes('Start a guided first project?'):
         first()
 
@@ -386,7 +398,9 @@ def main():
     commands = parser.add_subparsers(dest='action',required=True)
     check = commands.add_parser('doctor',help='Check installation and optional live connection')
     check.add_argument('--live',action='store_true')
-    check.add_argument('--client', choices=('codex','claude','cursor'),default='local')
+    check.add_argument('--client', choices=CLIENTS,default='local')
+    check.add_argument('--verify-model',action='store_true',help='Hash local MLX model files offline')
+    commands.add_parser('smoke',help='Exercise sample planning and queue in a temporary folder')
     commands.add_parser('queue',help='Prioritize tasks and coordinate offline workers')
     commands.add_parser('sound',help='Check local libraries, spot cues and review SFX')
     commands.add_parser('fx',help='Build HyperFrames masks, mix transitions and check cuts')
@@ -394,14 +408,25 @@ def main():
     commands.add_parser('fusion',help='Build editable native Fusion settings')
     commands.add_parser('broll',help='Search local footage and prepare Resolve auditions')
     commands.add_parser('ref',help='Reference scout, local library and shot matching')
-    commands.add_parser('install',help='Interactive setup')
+    wizard = commands.add_parser('install',help='Interactive setup')
+    wizard.add_argument('--profile',choices=setup.PROFILES)
+    wizard.add_argument('--client',choices=CLIENTS)
     commands.add_parser('first',help='Plan a first film')
     commands.add_parser('demo',help='Try three treatments without footage')
     args = parser.parse_args()
     if args.action=='doctor':
         doctor(args.client,args.live)
+        if args.verify_model:
+            import qwen_model
+            qwen_model.verify(qwen_model.HOME/'model')
+            print('Local Qwen checkpoint verified')
+    elif args.action=='install':
+        install(args.profile,args.client)
+    elif args.action=='smoke':
+        list(skill_paths())
+        setup.smoke(SAMPLE)
     else:
-        {'install':install,'demo':demo,'first':first}[args.action]()
+        {'demo':demo,'first':first}[args.action]()
 
 
 if __name__=='__main__':
