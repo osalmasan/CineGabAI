@@ -1,3 +1,7 @@
+if __package__:
+    from .test_color_controller import complete
+else:
+    from test_color_controller import complete
 import json
 import tempfile
 from pathlib import Path
@@ -54,6 +58,8 @@ class ReviewTest(unittest.TestCase):
         r = self.run
         r.prefer('quiet')
         while r.next()['phase'] != 'review':
+            if r.next()['phase']=='finish':
+                complete(r)
             r.step(r.next()['phase'],'test')
         self.assertEqual(r.next()['taste'],[])
         with self.assertRaises(ValueError):

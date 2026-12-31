@@ -1,5 +1,6 @@
 """CineGabAI • Cinematic travel editing and project review in Codex."""
 import argparse
+import color_pipeline
 import fcntl
 import json
 import os
@@ -161,6 +162,9 @@ class Run:
                 s['phase'] in ('brief','spot') and (self.dir/'nomination.json').exists()):
             from nomination import packet
             s['nominations'] = packet(self.dir,s['brief'])
+        if s['phase']=='finish':
+            s['color']=color_pipeline.summary(self)
+            goal += ' Follow docs/color-controller.md. Resume from color.next and verify every clip before recording finish.'
         return dict(s, skills=roles.split(), goal=goal, taste=[] if s['phase']=='review' else self.taste(),
                     learned=[] if s['phase']=='review' else self.learned(),
                     last=log[-1:] if s['phase']!='review' else [],
@@ -173,6 +177,8 @@ class Run:
             if (s['phase']!=phase or phase in TERMINAL or not note.strip() or
                     checkpoint is not None and checkpoint!=len(s['log'])):
                 raise ValueError('Stale phase, terminal state or empty evidence')
+            if phase in ('finish','deliver') or (phase=='review' and decision=='pass'):
+                color_pipeline.require_ready(self)
             if phase=='review':
                 if decision not in ('pass','revise','stop'):
                     raise ValueError('Explicit review decision required')
@@ -223,8 +229,18 @@ def main():
     step.add_argument('phase',choices=PHASES)
     step.add_argument('note')
     step.add_argument('decision',nargs='?',default='')
+    color=sub.add_parser('color', help='Offline grading evidence and resume dashboard')
+    color.add_argument('operation',choices=color_pipeline.ACTIONS)
+    color.add_argument('file',type=Path,nargs='?')
+    color.add_argument('--at',help='REVISION:VERSION from color status')
     args=parser.parse_args()
     run=Run(Path.home()/'Movies'/'TravelAgent',args.project)
+    if args.action=='color':
+        try:
+            print(json.dumps(color_pipeline.command(run,args)))
+        except (KeyError,ValueError,OSError,TypeError) as error:
+            parser.error(str(error))
+        return 0
     if args.action=='start':
         run.start(args.brief,'edit' if args.edit else 'plan')
     if args.action=='prefer':

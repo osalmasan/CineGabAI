@@ -356,6 +356,8 @@ if __name__ == '__main__':
         report = proof(args.stage, args.base, args.grade, marks, batch=args.batch)
         if args.batch:
             add_review(report, marks)
+            if args.stage == 'look':
+                report['render_sha256'] = digest(args.grade)
         print(json.dumps(report))
         raise SystemExit(int(bool(report['issues'])))
     if args.cmd == 'detect':

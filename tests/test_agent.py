@@ -1,3 +1,7 @@
+if __package__:
+    from .test_color_controller import complete
+else:
+    from test_color_controller import complete
 import json
 from pathlib import Path
 import tempfile
@@ -81,12 +85,16 @@ class AgentTest(unittest.TestCase):
             roles.update(q['skills'])
             if q['phase']=='review':
                 break
+            if q['phase']=='finish':
+                complete(self.r)
             self.r.step(q['phase'],'evidence')
         with self.assertRaises(ValueError):
             self.r.step('review','untested')
         self.r.step('review','bad cut','revise')
         self.assertEqual(self.r.next()['phase'],'edit')
         while self.r.next()['phase']!='review':
+            if self.r.next()['phase']=='finish':
+                complete(self.r)
             self.r.step(self.r.next()['phase'],'fixed')
         from unittest.mock import patch
         with patch.object(self.r,'verify_scan',return_value='av-1.json'):
@@ -107,6 +115,8 @@ class AgentTest(unittest.TestCase):
             phase=self.r.next()['phase']
             if phase=='blocked':
                 break
+            if phase=='finish':
+                complete(self.r)
             self.r.step(phase,'unresolved','revise' if phase=='review' else '')
         self.assertEqual(self.r.next()['phase'],'blocked')
 
