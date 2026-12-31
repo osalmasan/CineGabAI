@@ -5,18 +5,24 @@ from fusion_director import build, RECIPES
 
 class FusionTest(unittest.TestCase):
     def test_all(self):
-        self.assertEqual(len(RECIPES), 9)
+        self.assertEqual(len(RECIPES), 14)
         for name, (n, count, side) in RECIPES.items():
             graph = build(
                 name,
-                [f"/tmp/s{i}/p0000.png" for i in range(count + 2)],
+                [
+                    f"/tmp/s{i}/p0000.png"
+                    for i in range(1 if name == "subject-flicker" else count + 2)
+                ],
                 "/tmp/m0000.png" if side else None,
                 640,
                 360,
                 30,
             )
             self.assertIn("TravelResult = Merge", graph)
-            self.assertEqual(graph.count(" = Loader {"), count + 2 + bool(side))
+            self.assertEqual(
+                graph.count(" = Loader {"),
+                count + 2 + bool(side) - (name == "subject-flicker"),
+            )
             self.assertEqual("BitmapMask" in graph, bool(side))
             self.assertIn("BezierSpline", graph)
             self.assertFalse(
