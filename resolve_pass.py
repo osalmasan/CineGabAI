@@ -5,6 +5,7 @@ from pathlib import Path
 import time
 
 from travel_agent import validate
+from resolve_guard import live_access
 
 
 def require(ok, what):
@@ -51,6 +52,11 @@ def render(p, t, dest, codec='ProRes422'):
 
 
 def execute(resolve, uid, name, archive, plan, dest):
+    with live_access("Isolated Resolve proof pass", write=True) as checkpoint:
+        return _execute(resolve, uid, name, archive, plan, dest, checkpoint)
+
+
+def _execute(resolve, uid, name, archive, plan, dest, checkpoint):
     pm=resolve.GetProjectManager()
     original=pm.GetCurrentProject()
     preflight(pm,original,name,uid)
@@ -62,6 +68,7 @@ def execute(resolve, uid, name, archive, plan, dest):
     dest.mkdir(mode=0o700)
     (dest/'before.json').write_text(json.dumps(before))
     try:
+        checkpoint()
         require(pm.ImportProject(str(archive),name), 'Import')
         p=pm.LoadProject(name)
         require(p and p.GetName()==name and p.GetUniqueId()!=uid, 'Imported identity')
@@ -69,6 +76,7 @@ def execute(resolve, uid, name, archive, plan, dest):
         ts=timelines(p)
         require(len(ts)==len(plan) and {x.GetName() for x in ts}==set(plan), 'Timeline mismatch')
         for t in ts:
+            checkpoint()
             k=t.GetName()
             rows=plan[k]
             require(p.SetCurrentTimeline(t) and float(t.GetSetting('timelineFrameRate'))==30
@@ -85,19 +93,23 @@ def execute(resolve, uid, name, archive, plan, dest):
                     'Wrong proof length or rate')
             require(t.AddTrack('video') and t.SetTrackName('video',2,'Agent inserts'), 'New track')
             for rec,src,length,zoom in rows:
+                checkpoint()
                 item=pool.AppendToTimeline([dict(mediaPoolItem=media,startFrame=src,
                     endFrame=src+length,recordFrame=t.GetStartFrame()+rec,mediaType=1,trackIndex=2)])[0]
                 require(item.SetProperty('ZoomX',zoom) and item.SetProperty('ZoomY',zoom), 'Zoom')
             check(t,rows,proofs[k])
             require(pm.SaveProject(), 'Save')
+        checkpoint()
         require(pm.CloseProject(p), 'Close test project')
         p=pm.LoadProject(name)
         require(p and p.GetName()==name and p.GetUniqueId()!=uid,'Reopen')
         for t in timelines(p):
             require(p.SetCurrentTimeline(t),'Select on reopen')
             check(t,plan[t.GetName()],proofs[t.GetName()])
+            checkpoint()
             render(p,t,dest)
             print('Rendered',t.GetName(),flush=True)
+        checkpoint()
         require(pm.SaveProject() and pm.ExportProject(name,str(dest/'Agent.drp'),True),'Backup')
     finally:
         restore(resolve,pm,uid,name,before)
@@ -123,10 +135,11 @@ def restore(resolve,pm,uid,name,before):
     print('Restored',before[0],before[3:])
 
 if __name__=='__main__':
-    import DaVinciResolveScript as d
     parser=argparse.ArgumentParser(description=__doc__)
     for field in ('uid','name','archive','plan','dest'):
         parser.add_argument(field)
     a=parser.parse_args()
-    execute(d.scriptapp('Resolve'),a.uid,a.name,Path(a.archive).resolve(),
-            json.loads(Path(a.plan).read_text()),Path(a.dest).resolve())
+    with live_access("Isolated Resolve proof pass", write=True) as checkpoint:
+        import DaVinciResolveScript as d
+        _execute(d.scriptapp('Resolve'),a.uid,a.name,Path(a.archive).resolve(),
+                 json.loads(Path(a.plan).read_text()),Path(a.dest).resolve(),checkpoint)

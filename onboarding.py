@@ -157,6 +157,12 @@ def configure(client, executable):
 
 
 def live(executable):
+    from resolve_guard import live_access
+    with live_access("Read Resolve status"):
+        return _live(executable)
+
+
+def _live(executable):
     # Fixed local MCP requests only. No arbitrary scripts or project writes.
     with subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, text=True) as server:
@@ -340,6 +346,9 @@ def install():
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ['queue']:
+        from orchestrator import main as queue_main
+        return queue_main(sys.argv[2:])
     if sys.argv[1:2] == ['sound']:
         home = Path(os.getenv('CINEGABAI_AUDIO_HOME', Path.home()/'.local/share/cinegabai-audio/current'))
         py = home/'.venv/bin/python'
@@ -378,6 +387,7 @@ def main():
     check = commands.add_parser('doctor',help='Check installation and optional live connection')
     check.add_argument('--live',action='store_true')
     check.add_argument('--client', choices=('codex','claude','cursor'),default='local')
+    commands.add_parser('queue',help='Prioritize tasks and coordinate offline workers')
     commands.add_parser('sound',help='Check local libraries, spot cues and review SFX')
     commands.add_parser('fx',help='Build HyperFrames masks, mix transitions and check cuts')
     commands.add_parser('type',help='Study typography, plan Text+ titles and check proofs')

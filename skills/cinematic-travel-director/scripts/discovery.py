@@ -64,6 +64,14 @@ def main():
     scan.add_argument('dest', type=Path)
     scan.add_argument('bins', nargs='+')
     args = parser.parse_args()
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from resolve_guard import live_access
+    with live_access("Read project inventory"):
+        _discover(args)
+
+
+def _discover(args):
     import DaVinciResolveScript
     pm = DaVinciResolveScript.scriptapp('Resolve').GetProjectManager()
     if args.action == 'lookup':
