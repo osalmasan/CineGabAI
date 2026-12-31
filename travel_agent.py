@@ -154,7 +154,7 @@ class Run:
         if s['phase']=='brief' and re.search(r'\b(hyperframes|(?:tile|grid) (?:wipes?|transitions?)|film burns?|light leaks?|memory collages?|animated (?:routes?|maps?)|procedural shaders?|subject masks?|transition preferences?|effect repetition)\b',s['brief'],re.I):
             roles += ' cinematic-hyperframes'
         if s['phase']=='brief' and re.search(
-                r'\b(?:fusion|native (?:effects?|transitions?)|triptych|memory mosaic|subject (?:carry|prelap)|silhouette reveal|motion smear|nested window|nine-shot burst|burst to stillness)\b',
+                r'\b(?:fusion|frozen[- ]cutouts?|subject[- ]flicker|speed[- ]ramps?|(?:vertical[- ])?strip[- ]reveals?|(?:synchronized )?tile[- ]wipes?|native (?:effects?|transitions?)|triptych|memory mosaic|subject (?:carry|prelap)|silhouette reveal|motion smear|nested window|nine-shot burst|burst to stillness)\b',
                 s['brief'],re.I):
             roles += ' cinematic-fusion-director'
         if s['phase'] in ('discover','shape','edit') or (

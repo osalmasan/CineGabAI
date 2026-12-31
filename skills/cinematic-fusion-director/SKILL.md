@@ -18,15 +18,35 @@ Start with a clean cut. Identify the eye trace, gesture or scene change the effe
 | inset | 18 | 1 | — | Turn a small memory into the next view |
 | prelap | 14 | 0 | B | Let a person arrive just before their location |
 | landing | 48 | 5 | — | Resolve a burst into a sustained shot |
+| frozen-cutout | 18 | 0 | B | Announce a landmark or face four frames early |
+| subject-flicker | 18 | A only | A | Accent one detail within a continuous shot |
+| speed-ramp | 36 | 0 | — | Carry matching action through a fast cut |
+| tile-wipe | 42 | 0 | — | Reassemble one incoming scene in staggered cells |
+| strip-reveal | 18 | 0 | — | Open two vertical windows along architectural lines |
 
 ## Build outside Resolve
 
 Use the [media environment](../../docs/setup.md) with NumPy and Pillow. From the checkout run the following with a new private output path. Replace folders with approved, aligned PNG sequences starting at p0000.png. Keep the same resolution, color interpretation, frame rate and start moment for every sequence. Include every frame even when the source is initially hidden.
 
 ```sh
-python3.12 fusion_director.py triptych /tmp/example.setting A B left right --size 1920 1080 --fps 30
-python3.12 fusion_director.py carry /tmp/carry.setting A B --matte personA --size 1920 1080 --fps 30
+./cinegabai fusion frozen-cutout cutout.setting A B --matte personB
+./cinegabai fusion subject-flicker pulse.setting A --matte towerA
+./cinegabai fusion speed-ramp walk.setting A B
+./cinegabai fusion tile-wipe grid.setting A B --columns 5 --cadence 2
+./cinegabai fusion strip-reveal street.setting A B
 ```
+
+Defaults are 1920 × 1080 at 30 fps. Set --size 3840 2160 --fps 29.97 for matching UHD material. Use the offline media environment. Direct invocation via python3.12 fusion_director.py also works with NumPy and Pillow installed.
+
+## Direct the five native variants
+
+- **Frozen cutout** freezes B and its alpha at the midpoint. Four output frames before that cut, a single additive accent leads into three held frames. Inspect highlight clipping. Remove the accent by setting Accent Blend to zero.
+- **Subject flicker** needs only A and its matte. Two one-frame white pulses highlight a detail at three frames before and one after the midpoint. The second is weaker. Avoid flashes around faces or large bright areas. Use a steady hold for flash-sensitive audiences.
+- **Speed ramp** uses two TimeStretcher curves. A accelerates from normal speed toward 3× and B settles back to normal. Select enough continuous motion on both sides. Review the pose at the actual sampled frames. To finish on the Edit page, add speed points across the final 55% of A’s output and first 55% of B’s output, ease the speed curves toward the join and match the midpoint cut. Keep audio independent.
+- **Tile wipe** defaults to five columns by three rows, scattered, with one frame between arrivals. Use --columns 3 for a center-first grid and --cadence 2 for a slower reveal. A single incoming plate stays synchronized across every cell.
+- **Strip reveal** opens two narrow masks over B, then widens them to fill the screen. Align the windows with doorways or street signs. Avoid bisecting a face.
+
+## Prepare the matte
 
 Supply a straight RGBA matte sequence with opacity for the specified person. Use a checked roto export or local segmentation. Inspect hair, hands and crossing objects. Reject a slipping edge. Replace Subject with a keyed Polygon mask in Fusion if necessary. These graphs composite supplied masks. They do not generate tracking data. No Studio-only tools are required by design.
 

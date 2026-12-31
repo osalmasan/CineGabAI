@@ -38,6 +38,11 @@ class AgentTest(unittest.TestCase):
         self.r.start('Native Fusion transitions','plan')
         self.assertIn('cinematic-fusion-director', self.r.next()['skills'])
 
+    def test_native_recipe(self):
+        self.r.start('Use a speed ramp to join two walks','plan')
+        self.assertIn('cinematic-fusion-director',self.r.next()['skills'])
+        self.assertNotIn('cinematic-hyperframes',self.r.next()['skills'])
+
     def test_hyperframes(self):
         self.r.start('HyperFrames title overlay','plan')
         self.assertIn('cinematic-hyperframes', self.r.next()['skills'])
