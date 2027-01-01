@@ -102,7 +102,7 @@ class AgentTest(unittest.TestCase):
             self.r.step('review','checked','pass')
         roles.update(self.r.next()['skills'])
         self.assertEqual(roles,{p.name for p in (Path(__file__).resolve().parents[1]/'skills').iterdir() if (p/'SKILL.md').exists()})
-        with patch.object(self.r,'verify_review',return_value='av-1.json'):
+        with patch.object(self.r,'verify_delivery',return_value='playback-1.json'):
             self.r.step('deliver','verified')
         self.assertEqual(self.r.next()['phase'],'done')
 

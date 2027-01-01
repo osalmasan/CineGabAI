@@ -19,7 +19,7 @@ PHASES = {
     'edit': ('resolve-timeline-editor cinematic-effects-director cinematic-fusion-director', 'Build an isolated version. Compare clean and motivated changes. Verify cuts and timing. Keep transitions editable with Edit tools or source-linked Fusion nodes. Rendered inserts require explicit approval.'),
     'finish': ('resolve-colorist cinematic-look-director travel-motion-designer cinematic-sound-designer', 'On locked picture follow pipeline.md. Detect camera profiles, verify CSTs, balance, expose and match to a lighting anchor before styling. Require pipeline.py check --batch look against the matched control after each LUT, look or trim. Recheck exposure, shadows, highlights, neutral RGB, skin and shot matching across all cuts and returning scenes. Hold unresolved flags. Record timecodes and a playback verdict across cuts. Check titles and sound. Make a proof.'),
     'review': ('cinematic-critic', 'Scan all proofs. For stereo, run critic then verdict per docs/av-review.md. Require independent monitored playback. Cite timecodes, defects and evidence. Revise, pass or stop.'),
-    'deliver': ('delivery-supervisor', 'Inspect actual outputs, report recovery path, remaining limitations and restore the user view.'),
+    'deliver': ('delivery-supervisor', 'Verify final files with playback.py and watch in real time with sound where present. Record deliver with --output for each proof in order and --monitored. Report recovery path, remaining limitations and restore the user view.'),
 }
 ORDER = list(PHASES)
 TERMINAL = {'done', 'blocked'}
@@ -183,7 +183,23 @@ class Run:
                     last=log[-1:] if s['phase']!='review' else [],
                     checkpoint=len(log), journal=str(self.state))
 
-    def step(self, phase, note, decision='', checkpoint=None):
+    def verify_delivery(self, revision, outputs, monitored):
+        self.verify_review(revision)
+        if not outputs or not monitored:
+            raise ValueError("Delivery requires --output per proof and real-time playback (--monitored)")
+        proofs = json.loads((self.dir/f'av-{revision}.json').read_text())
+        if len(outputs) != len(proofs) or len({Path(p).resolve() for p in outputs}) != len(outputs):
+            raise ValueError("Supply one distinct output per reviewed proof in scan order")
+        from playback import verify
+        reports = [verify(path, proof['fps'], proof['frames'], proof['file'],
+                          picture_only=proof.get('picture_only', False))
+                   for path, proof in zip(outputs, proofs)]
+        self.verify_scan(revision)
+        name = f'playback-{revision}.json'
+        save(self.dir/name, reports)
+        return name
+
+    def step(self, phase, note, decision='', checkpoint=None, *, outputs=None, monitored=False):
         with (self.dir/'.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             s = json.loads(self.state.read_text())
@@ -205,7 +221,8 @@ class Run:
             elif decision:
                 raise ValueError('Only review accepts a decision')
             elif phase=='deliver':
-                self.verify_review(s['revision'])
+                evidence = self.verify_delivery(s['revision'], outputs, monitored)
+                note += f' [monitored, {evidence}]'
                 target='done'
             elif (phase=='spot' and s['scope']=='plan'):
                 target='done'
@@ -247,6 +264,8 @@ def main():
     vote.add_argument('rejected')
     sub.add_parser('forget').add_argument('feature')
     step=sub.add_parser('record')
+    step.add_argument('--output', action='append', type=Path, help='Final file per proof in scan order')
+    step.add_argument('--monitored', action='store_true', help='Confirm full real-time playback of final outputs with audio where present')
     step.add_argument('checkpoint',type=int)
     step.add_argument('phase',choices=PHASES)
     step.add_argument('note')
@@ -288,7 +307,13 @@ def main():
     if args.action=='forget':
         run.vote(args.feature,'','')
     if args.action=='record':
-        run.step(args.phase,args.note,args.decision,args.checkpoint)
+        if args.phase != 'deliver' and (args.output or args.monitored):
+            parser.error('Playback flags apply only to delivery')
+        try:
+            run.step(args.phase,args.note,args.decision,args.checkpoint,
+                     outputs=args.output, monitored=args.monitored)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
     packet=run.next()
     if args.action=='run' and packet['phase'] not in TERMINAL:
         prompt=(ROOT/'agent.md').read_text()+'\nProject slug '+args.project+'\n'+json.dumps(packet)

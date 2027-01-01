@@ -19,6 +19,24 @@ Use one zero-based constant-rate video and one 48 kHz stereo stream per proof. T
 
 The analyzer uses consecutive 96×54 grayscale frames. It flags image changes of at least 18 intensity levels above 2.5 times the local median. This measures image change, including camera movement or flashes. It cannot identify gaze or intent. Very still intervals from 0.5 seconds and quiet intervals below −60 dBFS from 0.4 seconds merit inspection. Audio accents are local spectral-flux peaks above the 96th percentile in a mono fold-down. A match is within 80 ms of a candidate cut. This can include speech or an effect. A higher count does not establish better rhythm. Review motion and sound together before approving changes.
 
+## Verify final playback
+
+Use the offline media environment. Before sharing a preview, compare the exact export with the approved master. This example checks a 2.9 second excerpt beginning at source frame 174. Supply the intended rate (for example `30000/1001`) and length from the edit.
+
+```sh
+travel_python playback.py preview.mp4 30 87 master.mov --start 174
+```
+
+For journal delivery supply one final path per reviewed proof in scan order. Each output must match its proof's full range. For a shortened deliverable review that range as its own proof. A reviewed file can itself be the output. In that case sync relies on the reviewed mix and monitored playback. Use `--picture-only` for standalone silent grading checks. Journal delivery infers this from the scan.
+
+Play every output from start to finish at normal speed with audio where present. Check sync at the beginning, middle, end and critical cues. Record observations and use the current checkpoint from `next`. Only set `--monitored` when this viewing is complete.
+
+```sh
+travel_python cinegabai.py mytrip record "$CHECKPOINT" deliver "$NOTES" --output one.mp4 --output two.mp4 --monitored
+```
+
+The command rechecks the proofs and decodes the final files. It checks zero-based timestamps, exact rate, decoded frame count, presentation lengths and audio continuity. Each 96×54 grayscale frame must stay within 10 mean intensity levels of the corresponding reference. Each audible stereo channel must have at least 0.90 normalized waveform similarity at zero lag in each one-second window including the last partial window. Silence in both tracks provides no timing evidence. These comparisons can miss subtle shifts or periodic signals. A changed mix or large visual change requires fresh review. Failures leave delivery pending. Success writes local paths, durations, output hashes and measurements in `playback-REVISION.json` beside the journal. Keep verified files unchanged.
+
 ## Independent audiovisual critic
 
 At the edit journal's review phase use the [offline Python helper](setup.md#free-local-optimization) and installed local vision environment. Use anonymous proof filenames and keep the project folder private. Scan every proof in one call, then prepare a packet.

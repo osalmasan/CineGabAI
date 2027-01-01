@@ -11,4 +11,10 @@ Preflight offline media, proxy quality, missing fonts, disabled tracks, cached e
 
 Example — at 24 fps a 10 s proof needs 240 displayed frames. Verify the laugh at 212 survives encoding and playback. A timed-out append, missing proof or unresolved rights blocks release. Return path, settings, checks passed, unchecked items and disposition. Keep delivery local.
 
+## Playback before handoff
+
+For every output including standalone previews run `travel_python playback.py OUTPUT FPS FRAMES REFERENCE --start FIRST` from the checkout. Use the intended exact rate, frame count and zero-based source start. Use an approved, aligned master for a transcode. Keep proofs available. Inspect all timecodes in real time with sound, including the first change, short effects and final hold. Stop on errors, unavailable monitoring or uncertain sync. Recheck the exact file after every change.
+
+Follow the [delivery command](../../docs/av-review.md#verify-final-playback). Only confirm --monitored after real playback. A decoded frame count or matching stream lengths alone cannot establish sync.
+
 Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads. State what remains unverified.
