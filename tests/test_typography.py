@@ -12,6 +12,22 @@ if av:
 
 @unittest.skipUnless(av, "media analysis")
 class Typography(unittest.TestCase):
+    def test_letter_lock(self):
+        plan = ty.scramble("WONDER", 30, 0.113)
+        slots = plan["slots"]
+        self.assertEqual([s["lock"] for s in slots], [9, 12, 15, 18, 21, 24])
+        self.assertEqual([s["x"] for s in slots],
+                         [.1975, .3185, .4395, .5605, .6815, .8025])
+        for slot in slots:
+            self.assertNotIn(slot["letter"], slot["pool"])
+        wide = ty.scramble("WOW", 60, .15)
+        self.assertEqual(wide["slots"][2]["lock"], 48)
+        self.assertGreater(wide["slots"][2]["x"], .65)
+        with self.assertRaises(ValueError):
+            ty.scramble("OVERSIZED", 30, .15)
+        with self.assertRaises(ValueError):
+            ty.scramble("WWW", 30, .1)
+
     def test_catalog(self):
         self.assertEqual(len(ty.STYLES), 10)
         self.assertEqual(len(ty.EFFECTS), 12)

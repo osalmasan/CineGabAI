@@ -14,3 +14,12 @@ These are manual variations on the generated branch. Work on a duplicate, use th
 10. **Defocus.** Blur just the title branch. Animate blur to zero as focus reaches the subject. Measure the hold after full sharpness.
 11. **Graphic match.** Align a round letter counter with a wheel or window. Keyframe scale and center on adjacent shots. Cut where size and movement agree.
 12. **Archive date.** Set a small monospaced date and a contrasting display line. Reveal the date on a second accent, check locale and remove unsupported precision.
+
+## Letter Lock
+
+Default text scramble (C). Preserve the approved copy and font. Use native Fusion on a source-linked duplicate with the original available beneath. Keep each position fixed through the shuffle, including narrow letters.
+
+1. Measure the widest possible glyph at maximum size including its outline. Use twice the largest horizontal reach from the center anchor, divided by frame width. Run `./cinegabai type scramble WONDER 30 0.113` with the actual word, timeline fps and measured fraction. This returns a plan only. The example gives 0.121 spacing and 5% minimum side margins. If it fails to fit, reduce the size and measure again. For multiple words, repeated single characters or other scripts, plan manually, preserving spaces and shaped clusters.
+2. For each slot put a Text+ at its normalized x on the same baseline. Attach TextScramble to Styled Text. Set InputText to the letter and SubstituteChars to its pool. Key Randomness from 2 at frame zero to 1.9 one frame before lock, then zero at lock. Use a TimeStretcher after each glyph to hold swaps for swap_frames, returning to real time exactly at its own lock. Merge over MediaIn.
+3. At 30 fps six letters lock left to right on frames 9, 12, 15, 18, 21 and 24 from title onset. Step the fill from navy (0.06, 0.16, 0.21) to gold (1, 0.89, 0.60) at each lock. Keep a thin dark outline. Pop to 1.157 times base size at lock and ease back over settle_frames. Hold the full word for hold_frames. Use the returned timings for other lengths and rates.
+4. With cleared effects, put soft swap ticks and distinct lock clicks on editable audio tracks. Place the shutter on the final lock. Reopen and verify all modifiers, keys and sync. Inspect every rendered frame, including adjacent wide substitutes and peak pops. Require visible separation throughout. Refit and repeat if any outlines touch.

@@ -847,10 +847,36 @@ def bright_onset(frames, box):
     return int(np.argmax(counts >= counts.max() * 0.5))
 
 
+def scramble(title, fps, peak_width):
+    """Plan native TextScramble slots using a measured maximum ink envelope."""
+    if not (title.isascii() and title.isalnum() and len(set(title)) >= 2):
+        raise ValueError("Use one ASCII word with at least two distinct letters or digits")
+    if not 0 < peak_width < 1 or not 12 <= fps <= 240:
+        raise ValueError("Supply peak width as a frame fraction and fps from 12 to 240")
+    pitch = peak_width + .008
+    count = len(title)
+    if (count - 1) * pitch + peak_width > .9:
+        raise ValueError("Reduce type size and remeasure peak width to keep safe margins")
+    pool = "".join(dict.fromkeys(title))
+    slots = []
+    for i, letter in enumerate(title):
+        lock = round(fps * (.3 + .5 * i / (count - 1)))
+        if slots and lock <= slots[-1]["lock"]:
+            raise ValueError("Too many letters for distinct locks at this frame rate")
+        slots.append(dict(letter=letter, pool=pool.replace(letter, ""), lock=lock,
+                          x=round(.5 + (i - (count - 1) / 2) * pitch, 7)))
+    return dict(effect="letter-lock", slots=slots, swap_frames=round(fps / 15),
+                settle_frames=round(fps / 10), hold_frames=round(fps * 1.2))
+
+
 def main():
     parser = argparse.ArgumentParser(prog="./cinegabai type")
     commands = parser.add_subparsers(dest="cmd", required=True)
     commands.add_parser("fonts")
+    letters = commands.add_parser("scramble", help="Plan native per-letter TextScramble")
+    letters.add_argument("title")
+    letters.add_argument("fps", type=float)
+    letters.add_argument("peak_width", type=float, help="Widest centered glyph at peak size including outline, as fraction of frame width")
     design = commands.add_parser("plan")
     design.add_argument("video", type=Path)
     design.add_argument("style", choices=["auto", *STYLES])
@@ -893,6 +919,8 @@ def main():
             )
         )
 
+    if args.cmd == "scramble":
+        return scramble(args.title, args.fps, args.peak_width)
     if args.cmd == "fonts":
         available = fonts()
         return {

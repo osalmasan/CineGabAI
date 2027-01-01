@@ -5,6 +5,8 @@ description: Use when directing HyperFrames hero overlays, cinematic lettering, 
 
 Direct one typographic system for the film. Start with [composition and continuity](principles.md). Use only free installed tools and cleared fonts. Keep proofs private and preserve the user's titles and credits.
 
+For a **text scramble**, default to [Letter Lock](effects.md#letter-lock) unless the user requests another treatment. Use the native per-letter plan and check every swap and size accent for overlap. The ordinary title entrance is separate.
+
 1. Write a one-sentence brief naming the story beat, viewer attention and what the words add. If the shot already communicates it, recommend no title. Verify spelling, diacritics, location and date. Use the user's references, existing timeline and approved plan before inferring mood. Record any inference.
 2. Inspect the preceding shot, entrance, hold, exit and next shot. For links use cinematic-reference-scout. Use local study sheets for authorized files. Describe the reference's hierarchy, timing and relationship to the image. Distinguish a font label from a visual guess.
 3. Find the approved plan in the film journal. For the first treatment use `./cinegabai type plan VIDEO auto TITLE DETAIL OUT --role opening --mood nostalgic` with the actual role and mood. For later titles pass `--follow APPROVED/plan.json` instead of a mood. Record the approved plan path in the journal. Use the [command guide](../../docs/typography.md). Keep subject rectangles protected with --avoid. Do not silently change families, force a failed fit or invent a mood without evidence.
