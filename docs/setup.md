@@ -6,7 +6,7 @@ Use this guide to inspect the setup steps or configure a client yourself. Run Te
 
 ## Install or upgrade the independent critic
 
-Use a checkout of v1.4.0 or later on macOS with Python 3.12, uv, Swift and an Apple silicon Mac suitable for local vision. On a clean tracking branch, update with `git pull --ff-only`. For a fresh install follow the [README](../README.md#getting-started). Keep the entire checkout including its Python modules. A copied skill alone cannot compute the measurements.
+Use a checkout of v1.5.0 or later on macOS with Python 3.12, uv, Swift and an Apple silicon Mac suitable for local vision. On a clean tracking branch, update with `git pull --ff-only`. For a fresh install follow the [README](../README.md#getting-started). Keep the entire checkout including its Python modules. A copied skill alone cannot compute the measurements.
 
 Run `./install.sh` and select your client. Use Custom with media analysis and local vision, or Full Cinematic with those components enabled. The first setup needs network access for dependencies and Qwen weights. Allow space for the model and cache. Existing installations with these components can keep them. Restart the client and open a new thread after updating. Verify locally with the following commands.
 
@@ -176,6 +176,10 @@ node tests/bridge.mjs
 Expect 20 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
 
 **Tested scope.** On macOS, Codex CLI 0.157.0 loaded all 16 skills from a clean public clone. Resolve Studio 21.2.1 returned matching timeline snapshots through MCP. This checks read access only. The Claude Desktop JSON example was tested by launching its command directly. Claude Desktop, Cursor and VS Code chats were not tested.
+
+## Upgrade to v1.5.0
+
+Update the whole checkout and enable media analysis during installation. Restart the client and check `./cinegabai type scramble WONDER 30 0.113`. The command returns a layout plan for the [native Fusion recipe](../skills/cinematic-typography-director/effects.md#letter-lock). Use the offline environment below for `travel_python playback.py --help` and [delivery verification](av-review.md#verify-final-playback). Update scripts that record delivery to include one `--output` per reviewed proof and `--monitored` after full playback.
 
 ## Free local optimization
 

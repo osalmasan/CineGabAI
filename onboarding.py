@@ -12,7 +12,7 @@ import tomllib
 import setup_profiles as setup
 from travel_agent import PHASES, ROOT, Run
 
-VERSION = '1.4.0'
+VERSION = '1.5.0'
 SERVER = 'davinci_resolve'
 SKILLS = ROOT/'skills'
 SCRIPTS = SKILLS/'cinematic-travel-director/scripts'
@@ -372,7 +372,7 @@ def main():
             sys.exit('Set up the optional local sound tools first. See docs/library-sfx.md')
         os.execv(py, [str(py), '-B', str(ROOT/'sound_layer.py'), *sys.argv[2:]])
     titles = sys.argv[1:2]==['type'] and (len(sys.argv)==2 or sys.argv[2] in
-            {'fonts','plan','study','check','--help','-h'})
+            {'fonts','plan','study','check','scramble','--help','-h'})
     fusion = sys.argv[1:2]==['fusion'] and (len(sys.argv)==2 or sys.argv[2] in
             {'--help','-h','triptych','mosaic','silhouette','smear','burst','carry','inset','prelap',
              'landing','frozen-cutout','subject-flicker','speed-ramp','tile-wipe','strip-reveal'})

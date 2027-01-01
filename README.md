@@ -4,9 +4,11 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.4.0** · **20 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.5.0** · **20 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
+
+**New in v1.5.0** · Plan an editable Fusion [Letter Lock scramble](skills/cinematic-typography-director/effects.md#letter-lock) with per-letter timing and spacing. [Verify final playback](docs/av-review.md#verify-final-playback) against the reviewed edit before delivery. Existing workflows must supply final paths and confirm real-time monitoring when recording delivery.
 
 ## Getting started
 
