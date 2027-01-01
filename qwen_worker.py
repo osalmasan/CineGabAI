@@ -17,7 +17,11 @@ def respond(question, batch):
     from mlx_vlm.prompt_utils import apply_chat_template
     from PIL import Image
 
-    folder = Path.home() / ".local/share/cinegabai-mlx/model"
+    folder = (
+        Path(sys.argv[2])
+        if len(sys.argv) == 3
+        else Path.home() / ".local/share/cinegabai-mlx/model"
+    )
     config = json.loads((folder / "config.json").read_text())
     model, processor = load(str(folder), trust_remote_code=False)
     prompt = apply_chat_template(processor, config, question, num_images=1)

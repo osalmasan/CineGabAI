@@ -1,6 +1,7 @@
 """Independent, offline descriptions of sampled moments. No edit or reference input."""
 
 import base64
+import fcntl
 import hashlib
 import io
 import json
@@ -149,13 +150,26 @@ def strip(frames):
     return out.getvalue()
 
 
-def infer(images, prompt=STANDARD_PROMPT):
+def infer(images, prompt=STANDARD_PROMPT, *, folder=None):
     python = HOME / "env/bin/python"
-    if not python.is_file() or not (HOME / "model/model.safetensors").is_file():
-        raise FileNotFoundError
-    verify(HOME / "model")
+    if not python.is_file():
+        raise FileNotFoundError("Install the offline MLX environment")
+    if folder is None:
+        verify(HOME / "model")
+    with (HOME / "inference.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _infer(python, images, prompt, folder)
+
+
+def _infer(python, images, prompt, folder):
     result = subprocess.run(
-        [str(python), "-I", str(Path(__file__).with_name("qwen_worker.py")), prompt],
+        [
+            str(python),
+            "-I",
+            str(Path(__file__).with_name("qwen_worker.py")),
+            prompt,
+            *([str(folder)] if folder else []),
+        ],
         input=json.dumps([base64.b64encode(img).decode() for img in images]).encode(),
         capture_output=True,
         timeout=240,

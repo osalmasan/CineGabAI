@@ -18,7 +18,7 @@ PHASES = {
     'spot': ('music-supervisor cinematic-composer rhythm-editor', 'Map licensed music or an original score, phrase anchors, voice windows and protected frames.'),
     'edit': ('resolve-timeline-editor cinematic-effects-director cinematic-fusion-director', 'Build an isolated version. Compare clean and motivated changes. Verify cuts and timing. Keep transitions editable with Edit tools or source-linked Fusion nodes. Rendered inserts require explicit approval.'),
     'finish': ('resolve-colorist cinematic-look-director travel-motion-designer cinematic-sound-designer', 'On locked picture follow pipeline.md. Detect camera profiles, verify CSTs, balance, expose and match to a lighting anchor before styling. Require pipeline.py check --batch look against the matched control after each LUT, look or trim. Recheck exposure, shadows, highlights, neutral RGB, skin and shot matching across all cuts and returning scenes. Hold unresolved flags. Record timecodes and a playback verdict across cuts. Check titles and sound. Make a proof.'),
-    'review': ('cinematic-critic', 'Review without rationale. Cite timecodes, defects and evidence. Revise, pass or stop.'),
+    'review': ('cinematic-critic', 'Scan all proofs. For stereo, run critic then verdict per docs/av-review.md. Require independent monitored playback. Cite timecodes, defects and evidence. Revise, pass or stop.'),
     'deliver': ('delivery-supervisor', 'Inspect actual outputs, report recovery path, remaining limitations and restore the user view.'),
 }
 ORDER = list(PHASES)
@@ -120,7 +120,12 @@ class Run:
         reports = [inspect(p, picture_only=picture_only) for p in paths]
         if len({r['file'] for r in reports}) != len(paths):
             raise ValueError('Duplicate proof')
-        save(self.dir/f"av-{packet['revision']}.json", reports)
+        with (self.dir/'.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            state = json.loads(self.state.read_text())
+            if state['phase'] != 'review' or state['revision'] != packet['revision']:
+                raise ValueError('Stale scan')
+            save(self.dir/f"av-{packet['revision']}.json", reports)
         return [compact(r) for r in reports]
 
     def verify_scan(self, revision):
@@ -136,6 +141,14 @@ class Run:
                 if hashlib.file_digest(f,'sha256').hexdigest()!=proof['sha256']:
                     raise ValueError('Proof changed after scan')
         return path.name
+
+    def verify_review(self, revision):
+        from independent_critic import require_pass
+        name = self.verify_scan(revision)
+        reports = json.loads((self.dir/name).read_text())
+        if all(r.get('picture_only') is True for r in reports):
+            return name
+        return name + ' ' + require_pass(self, revision)
 
     def next(self):
         s = json.loads(self.state.read_text())
@@ -184,14 +197,17 @@ class Run:
                     raise ValueError('Explicit review decision required')
                 target = 'blocked'
                 if decision=='pass':
-                    note += ' [' + self.verify_scan(s['revision']) + ']'
+                    note += ' [' + self.verify_review(s['revision']) + ']'
                     target='deliver'
                 elif decision=='revise' and s['revision']<2:
                     s['revision']+=1
                     target='edit'
             elif decision:
                 raise ValueError('Only review accepts a decision')
-            elif phase=='deliver' or (phase=='spot' and s['scope']=='plan'):
+            elif phase=='deliver':
+                self.verify_review(s['revision'])
+                target='done'
+            elif (phase=='spot' and s['scope']=='plan'):
                 target='done'
             else:
                 target=ORDER[ORDER.index(phase)+1]
@@ -210,6 +226,12 @@ def main():
     sub.add_parser('next')
     sub.add_parser('run')
     sub.add_parser('prefer').add_argument('preference')
+    critic=sub.add_parser('critic')
+    critic.add_argument('--model',default=os.environ.get('CINEGABAI_CRITIC_MODEL','qwen'))
+    critic.add_argument('--color-source',type=Path,action='append',
+                        help='Aligned ungraded reference, once per proof in scan order')
+    critic.add_argument('--pin',default=os.environ.get('CINEGABAI_CRITIC_PIN'))
+    sub.add_parser('verdict').add_argument('file',type=Path)
     scan=sub.add_parser('scan')
     scan.add_argument('--picture-only',action='store_true',help='Require silent video-only grading proofs')
     scan.add_argument('proofs',nargs='+')
@@ -245,6 +267,15 @@ def main():
         run.start(args.brief,'edit' if args.edit else 'plan')
     if args.action=='prefer':
         run.prefer(args.preference)
+    if args.action in ('critic','verdict'):
+        import independent_critic as critic
+        try:
+            result = (critic.prepare(run,args.model,args.pin,args.color_source) if args.action=='critic'
+                      else critic.verdict(run,json.loads(args.file.read_text())))
+        except (ValueError,OSError,subprocess.SubprocessError) as error:
+            parser.error(str(error))
+        print(json.dumps(result))
+        return 0
     if args.action=='scan':
         print(json.dumps(run.scan(args.proofs,args.picture_only)))
         return 0

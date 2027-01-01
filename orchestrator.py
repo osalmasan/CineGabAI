@@ -25,7 +25,9 @@ def packet(job):
         return None
     skill = SKILLS[job["role"]]
     text = job["text"].lower()
-    if job["role"] != "research":
+    if "audiovisual critic" in text:
+        skill = "cinematic-critic"
+    elif job["role"] != "research":
         if any(
             k in text
             for k in (

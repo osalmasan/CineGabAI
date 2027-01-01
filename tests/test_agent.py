@@ -98,11 +98,12 @@ class AgentTest(unittest.TestCase):
                 complete(self.r)
             self.r.step(self.r.next()['phase'],'fixed')
         from unittest.mock import patch
-        with patch.object(self.r,'verify_scan',return_value='av-1.json'):
+        with patch.object(self.r,'verify_review',return_value='av-1.json'):
             self.r.step('review','checked','pass')
         roles.update(self.r.next()['skills'])
         self.assertEqual(roles,{p.name for p in (Path(__file__).resolve().parents[1]/'skills').iterdir() if (p/'SKILL.md').exists()})
-        self.r.step('deliver','verified')
+        with patch.object(self.r,'verify_review',return_value='av-1.json'):
+            self.r.step('deliver','verified')
         self.assertEqual(self.r.next()['phase'],'done')
 
     def test_limit_and_taste(self):
