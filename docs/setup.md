@@ -4,6 +4,24 @@
 
 Use this guide to inspect the setup steps or configure a client yourself. Run Terminal commands from the repository root.
 
+## Install or upgrade the independent critic
+
+Use a checkout of v1.4.0 or later on macOS with Python 3.12, uv, Swift and an Apple silicon Mac suitable for local vision. On a clean tracking branch, update with `git pull --ff-only`. For a fresh install follow the [README](../README.md#getting-started). Keep the entire checkout including its Python modules. A copied skill alone cannot compute the measurements.
+
+Run `./install.sh` and select your client. Use Custom with media analysis and local vision, or Full Cinematic with those components enabled. The first setup needs network access for dependencies and Qwen weights. Allow space for the model and cache. Existing installations with these components can keep them. Restart the client and open a new thread after updating. Verify locally with the following commands.
+
+```sh
+./cinegabai --version
+./cinegabai doctor --client codex
+./cinegabai doctor --verify-model
+./cinegabai smoke
+python3.12 cinegabai.py sample critic --help
+```
+
+Substitute your client ID for Codex. Manual clients should reload the [reviewer skill](../skills/cinematic-critic/SKILL.md). The help should list `--color-source`. Smoke exercises offline routing. A complete stereo pass also requires an independent reviewer with synchronized, monitored playback. Existing stereo scans need a current critic packet and verdict before delivery. Keep the reviewed files available. Silent picture-only review still follows its own path.
+
+For a real project at review, use the [offline helper](#free-local-optimization) and [review commands](av-review.md#independent-audiovisual-critic). Supply a frame-aligned reference for each proof to enable same-frame cheek comparisons, surrounding color checks, white-balance drift and exposure steps. Omit the reference for render-only review.
+
 ## Installation shortcuts
 
 Run one command from the checkout. Client and profile flags skip their respective menus. Prompts for downloads and configuration changes remain interactive.

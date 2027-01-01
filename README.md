@@ -4,7 +4,7 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.3.0** · **20 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.4.0** · **20 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
@@ -83,6 +83,12 @@ Use the [default scene pass](docs/broll.md#default-scene-pass) for checked shots
 **[Cut around the action](docs/scout.md#cut-around-the-action)**. Try `--temporal` in a second director draft to give gestures room to finish, connect recurring subjects and look for a pause after movement. Optional local feedback lets you carry blind preferences into future drafts.
 
 **[Label footage with Qwen3-VL](docs/scout.md#label-footage-with-local-qwen)**. On Apple silicon, add `--qwen` for visual labels. [Try one directing control](docs/scout.md#try-one-directing-control) with `--craft-only` or combine them with `--craft` on a separate draft. CineGabAI directs both versions.
+
+**[Independent audiovisual critic](docs/av-review.md#independent-audiovisual-critic)**. Stereo review uses one local visual model (Qwen3-VL by default), signal analysis and a separate reviewer. Install media analysis and local vision for this step. No model download occurs during review.
+
+**Use source-aware grading review.** Update the whole checkout to a revision containing [grade_evidence.py](grade_evidence.py). The [critic skill](skills/cinematic-critic/SKILL.md) guides the reviewer and the Python code measures the footage. Existing Codex links follow the checkout. Verify them with `./cinegabai doctor --client codex`, restart the client and start a new thread. For a new installation, use the installer above with media analysis and local vision. Manual clients should reload the updated skill and [review guide](docs/av-review.md#source-to-render-color).
+
+At the stereo review phase, give the director your rendered proof and a frame-aligned reference with the grade under review bypassed. For example, “Compare A.mov against reference-A.mov with the independent critic. Check cheek color against nearby pixels, white-balance drift and exposure steps. Separate technical confidence from intent.” The [command-line workflow](docs/av-review.md#source-to-render-color) uses one `--color-source` per proof. Check for `measurements.source_color.cheeks` and `changes` in the new packet. A proof alone still supports render-only review.
 
 **[Compare visual connections and review motion](docs/scout.md#compare-visual-connections-and-review-motion)**. Look for a visual thread across shots, then check every frame of each silent proof for motion problems.
 

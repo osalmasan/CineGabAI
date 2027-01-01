@@ -12,7 +12,7 @@ import tomllib
 import setup_profiles as setup
 from travel_agent import PHASES, ROOT, Run
 
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 SERVER = 'davinci_resolve'
 SKILLS = ROOT/'skills'
 SCRIPTS = SKILLS/'cinematic-travel-director/scripts'

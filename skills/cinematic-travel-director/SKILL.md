@@ -21,7 +21,7 @@ Load active skill. [Queue](../../docs/queue.md) findings. One editor. Use [scope
 | Shape | cinematic-story-editor outlines selects, change and payoff. visual-continuity-director checks cuts. music-supervisor spots songs or briefs cinematic-composer. rhythm-editor sets pace. |
 | Assemble | resolve-timeline-editor validates the ranges and creates a versioned proof when editing is authorized. |
 | Effects | cinematic-effects-director checks cuts. cinematic-fusion-director builds nodes. cinematic-hyperframes renders mattes. Check sync and retimes. Log approvals. |
-| Review | cinematic-critic watches a clean proof before reading the rationale. Preserve its timecoded objections and resolve the three highest impact issues in a new version. |
+| Review | Independent cinematic-critic checks blind playback and aligned `--color-source` references. Preserve timecodes. Address the top three issues in a revision. |
 | Look | cinematic-look-director compares a protected palette with clean SDR. Coordinate matching with resolve-colorist. Repeat blind review after grading. |
 | Finish | cinematic-sound-designer, resolve-colorist and travel-motion-designer work against picture lock. delivery-supervisor checks the actual render. |
 
