@@ -14,3 +14,5 @@ Get the frame lock, cue boundaries, key action and voice windows from music-supe
 5. Verify the theme can be heard and recalled in the full cut. Compare at matched loudness with the location-led version. Check mono, voice clarity, onset, release and peak headroom. If the lead disappears, change register or thin accompaniment before raising the master.
 
 Use local cleared material only. No downloads, subscriptions, trials or uploads.
+
+For original mode use the baseline story frame map. Return the rendered stem with its exact origin and revision before the spot confirmation. See [music workflow](../../docs/music.md).

@@ -5,6 +5,8 @@ description: Use when finding B-roll, recommending cutaways, logging travel rush
 
 # Build a shot ledger
 
+For camera identification or mixed-camera grading, run the [camera inventory](../../docs/camera-intelligence.md). Preserve occurrence IDs and mark derivatives explicitly. Send original evidence and holds to resolve-colorist.
+
 Default to [shot nomination](../../docs/broll.md#nominate-shots) for sequence work. Refresh the scoped timeline snapshot and review the proposed ranges and missing roles. Do not change the working cut or cast votes during tests.
 
 For B-roll requests use the [local finder](../../docs/broll.md) from the CineGabAI checkout. Reuse the private index, query the requested action, place and shot size, and check actual sample evidence. For an existing edit use a scoped context snapshot at the requested frame. Show ranked source ranges and review original frames. Hand authorized auditions to resolve-timeline-editor. Record only explicit keep, reject or retained choices in the local library, never infer votes from a test.
@@ -22,3 +24,5 @@ Record one row per usable action with ID, source length, rate, source [in,out) f
 Example — C, 96 frames at 24, [8,88), handles 8/8, close smile, laugh at 68 heard, potential release. Check the tail before trimming.
 
 Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads. State what remains unverified.
+
+For [human moment discovery](../../docs/editorial-intelligence.md#shot-economy-and-emotional-payoff), inspect local payoff.py suggestions in motion. Mark the visible gesture and frame within the checked interval. Keep repeated information separate from a genuine new action. Do not assign feelings or identity from detections.

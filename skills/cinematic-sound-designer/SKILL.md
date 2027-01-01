@@ -19,3 +19,13 @@ Listen blind. Map audible action, voices, wind, music and perspective. Confirm r
 Example — hold the laugh dry, then return the opening rain under the final touch.
 
 Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads.
+
+Read the selected origin and voice conflicts in music_handoff. Check speech over vocals and keep the authorized music stem available for independent sync checks. See [music workflow](../../docs/music.md).
+
+Survey approved stereo handles. Choose keep, bridge, duck, add or intentional silence for a reason. Prefer the simpler mix on a tie. Build role stems and verify the decoded result. See [sound design](../../docs/sound-design.md).
+
+For [editable transitions](../../docs/transitions.md) follow the shared plan. Preserve anchored hits and existing bridges. Audition dry first and include the sound tail in review.
+
+For verified stems use [audibility checks](../../docs/av-review.md) after blind listening. Inspect every flagged interval per role, including repeated problems after quiet gaps, in context, compare mono and stereo, and solo the quiet layer. Confirm whether a subtle bed serves the scene before recommending a gain change. Record absent cues separately from possible masking.
+
+For [speech competition](../../docs/sound-design.md#speech-competition), compare words in the isolated track and the full mix. Record which words matter and what masks them. Supply voice ranges when location detection is unavailable.

@@ -261,12 +261,20 @@ def brief(rows):
 
 
 def hyper(report):
+    if report.get("sound",{}).get("action") in ("keep","silence","duck"):
+        return None
     intent = INTENTS.get(report["effect"])
+    if not intent:
+        from transitions import recipe
+        try:
+            intent = recipe(report["effect"])["sound"]
+        except ValueError:
+            return None
     if intent and report.get("silent") is True:
         return {"frame": report["cue"], "query": intent, "origin": report["effect"]}
 
 
-def protect(clean, stems, ranges, fps):
+def protect(clean, stems, ranges, fps, *, return_gain=False):
     env = np.ones(len(clean))
     for a, b in ranges:
         start, end = sample(a, fps), sample(b, fps)
@@ -281,7 +289,15 @@ def protect(clean, stems, ranges, fps):
         return []
     total = abs(sum(stems)).max(axis=1) * env
     room = np.maximum(0, 0.95 - abs(clean).max(axis=1))
-    gain = min(1.0, float(np.divide(room, total, out=np.ones_like(total), where=total > 0).min()))
+    # Bound the gain locally. Both endpoints of each 10 ms block respect
+    # its tightest sample, so interpolation cannot overshoot the ceiling.
+    safe = np.minimum(1, np.divide(room, total, out=np.ones_like(total), where=total > 0))
+    edges = np.arange(0, len(clean), RATE // 100)
+    blocks = np.minimum.reduceat(safe, edges)
+    knots = np.minimum(np.r_[1, blocks], np.r_[blocks, 1])
+    gain = np.interp(np.arange(len(clean)), np.r_[edges, len(clean)], knots)
+    if return_gain:
+        return env * gain
     return [x * (env * gain)[:, None] for x in stems]
 
 
@@ -340,11 +356,14 @@ def spot(video, reports=()):
         "fps": fps,
         "frames": count,
         "protect": ranges,
+        "video_sha": digest(Path(video)),
         "cues": sorted(cues, key=lambda c: c["frame"]),
     }
 
 
 def build(video, plan, out, selector=None):
+    if "video_sha" in plan and digest(Path(video)) != plan["video_sha"]:
+        raise ValueError("Picture changed. Refresh spotting")
     fps = plan["fps"]
     n = sample(plan["frames"], fps)
     if not 0 < n <= RATE * 120:
@@ -435,6 +454,8 @@ def build(video, plan, out, selector=None):
         r["peak_db"] = round(
             float(20 * np.log10(max(1e-9, abs(stems[r["bus"]][r["start"] : r["end"]]).max()))), 1
         )
+    for event in ledger:
+        event["status"] = "suppressed" if event["peak_db"] < -90.3 else "rendered"
     save(
         out / "ledger.json",
         {"fps": fps, "samples": n, "protect": plan["protect"], "events": ledger},

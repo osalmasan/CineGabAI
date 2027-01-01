@@ -32,11 +32,23 @@ def picture_stats(y, fps):
     # Local contrast rejects most fast pans. A cut remains a candidate.
     cuts = [i for i in range(1,n) if delta[i] >= 18 and
             delta[i] > 2.5*np.median(delta[max(0,i-5):i+6])]
+    still = spans(delta < .12, float(fps)*.5)
+    resumes = []
+    for _, end in still:
+        if end not in cuts:
+            continue
+        # Retain hard cuts after a still. A likely resume needs both matching
+        # structure and substantial unchanged background across the jump.
+        a, b = (np.asarray(y[i], dtype=float) for i in (end-1, end))
+        if (np.mean(abs(a-b) < 12) >= .4 and min(a.std(), b.std()) > 5
+                and np.corrcoef(a.ravel(), b.ravel())[0, 1] >= .75):
+            resumes.append(end)
+            cuts.remove(end)
     groups = np.diff([0]+cuts+[n])/fps
     return dict(frames=n, fps=str(fps), cuts=cuts,
                 median_shot_s=round(float(np.median(groups)),2),
                 longest_s=round(float(max(groups)),2),
-                still=spans(delta < .12, float(fps)*.5),
+                still=still, resumes=resumes,
                 strongest_change=int(np.argmax(delta)),
                 motion=[round(float(v),2) for v in delta])
 
@@ -64,7 +76,7 @@ def analyze(y, x, fps):
                 rms_db=[round(float(v),1) for v in db])
 
 
-def inspect(path, picture_only=False):
+def inspect(path, picture_only=False, *, music_story=None, sound_manifest=None, sound_story=None, transition_manifest=None, transition_story=None):
     path = Path(path).resolve()
     stamp = path.stat()
     with av.open(str(path)) as c:
@@ -105,6 +117,26 @@ def inspect(path, picture_only=False):
         x = x[:,:count]
         report = analyze(y,x,float(fps))
         report.update(fps=str(fps), sound=measure(x,count), file=str(path))
+    handoffs=None
+    if transition_manifest is not None:
+        from transitions import check as check_transitions
+        qc=check_transitions(transition_story,transition_manifest,y,fps,sound=sound_manifest)
+        report["transitions"]=qc
+        if qc["passed"]:
+            handoffs=qc["observed"]
+    music_audio = None
+    if sound_manifest:
+        if picture_only:
+            raise ValueError('Designed sound requires stereo playback')
+        from sound_design import check,read
+        report['design']=check(sound_story,sound_manifest,x)
+        if music_story is not None:
+            music_audio=read(Path(sound_manifest).parent/'Music.wav').T
+    if music_story is not None:
+        if picture_only:
+            raise ValueError('Music review requires sound')
+        from music_cut import review
+        report['music'] = review(music_story,report,y,music_audio if music_audio is not None else x,handoffs=handoffs)
     with path.open('rb') as f:
         report['sha256'] = hashlib.file_digest(f,'sha256').hexdigest()
     # Reading a newly rendered file may update atime.
@@ -147,6 +179,12 @@ def compact(report):
     for key in ('still','quiet'):
         out[key] = report[key][:3]
         out[key+'_count'] = len(report[key])
+    if 'transitions' in report:
+        out['transitions']=report['transitions']
+    if 'design' in report:
+        out['design']=report['design']
+    if 'music' in report:
+        out['music'] = report['music']
     out['review'] = notes(report)
     return out
 

@@ -38,7 +38,7 @@ class Profiles(unittest.TestCase):
             "install", "--profile", "essential", "--client", "local", answers="n\n"
         )
         self.assertIn("Smoke passed", out)
-        self.assertIn("20/20", out)
+        self.assertIn("21/21", out)
         self.assertIn("Queue", out)
         self.assertFalse((self.home / "Movies").exists())
         self.assertFalse((self.home / ".local").exists())

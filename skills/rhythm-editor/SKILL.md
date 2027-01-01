@@ -14,3 +14,9 @@ Sketch duration groups. Contrast a held setup with short observations and a long
 Example — 48 + 96 + 96 at 24 fps gives 10 s. C starts at 144 and its local laugh at 68 lands at 212, leaving 28 frames including onset. If the laugh needs longer, move C earlier and use real additional source tail only when available. With no tail, test a natural end or another take. Return an event map, tested offsets and unresolved sync risks.
 
 Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads. State what remains unverified.
+
+Compare hold, beat and phrase trials before shape approval. Use signed offsets on protected actions, retain source handles and explain missed anchors. Inspect the selected recording origin. See [music workflow](../../docs/music.md).
+
+Mark the actual contact point, prelap and release. Audition an existing attack before recommending another one. See [sound design](../../docs/sound-design.md).
+
+For [editable transitions](../../docs/transitions.md) follow the shared plan. Keep intentional offsets. Require a measured crossover or wipe coverage before crediting a gradual handoff.

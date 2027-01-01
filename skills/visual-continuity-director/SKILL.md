@@ -12,3 +12,7 @@ Test a straight cut first. For a reversal, insert a neutral frontal shot or a wi
 Example — a hand exits right near (0.8,0.5) and the next subject enters left. Follow rightward motion if the eye can reacquire it. Otherwise hold on the empty door before revealing the sea. Return cut frame, issue, two alternatives, chosen offset, handle cost and playback result.
 
 Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads. State what remains unverified.
+
+For [editable transitions](../../docs/transitions.md) follow the shared plan. Supply focus displacement, opposing motion, face seams, coverage and landing evidence from both shots.
+
+Pass lighting groups, motivated changes and transition geometry to [color compare](../../docs/color-controller.md#editorial-color-consistency). Review large brightness changes across cuts in motion.

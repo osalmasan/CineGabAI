@@ -4,11 +4,13 @@
 
 **Turn your travel footage into a story you want to watch again.** CineGabAI helps you choose the opening, cut to music, shape the color and keep the sounds that take you back.
 
-**v1.5.0** · **20 filmmaking skills** · **10 color looks** · **macOS** · **Free for personal, noncommercial use**
+**v1.6.0** · **21 filmmaking skills** · **10 built-in looks + 1 optional learned style** · **macOS** · **Free for personal, noncommercial use**
 
 [Quick start](#getting-started) · [Choose your AI client](#choose-your-client) · [First film](#your-first-film) · [Check setup](#diagnostics) · [Prompts](docs/prompts.md)
 
-**New in v1.5.0** · Plan an editable Fusion [Letter Lock scramble](skills/cinematic-typography-director/effects.md#letter-lock) with per-letter timing and spacing. [Verify final playback](docs/av-review.md#verify-final-playback) against the reviewed edit before delivery. Existing workflows must supply final paths and confirm real-time monitoring when recording delivery.
+[Production automation](docs/production.md) covers intake, offline checks, revision recovery and delivery targets.
+
+**New in v1.6.0** · [Identify cameras and verify color profiles](docs/camera-intelligence.md) before grading. Check [Resolve edition support](docs/resolve-editions.md), plan an editable [text scramble](skills/cinematic-typography-director/effects.md#letter-lock) and [verify the exported file](docs/av-review.md#verify-final-playback).
 
 ## Getting started
 
@@ -28,9 +30,13 @@ cd "$HOME/CineGabAI"
 
 | Profile | Good for | What the wizard offers |
 |---|---|---|
-| **1 · Essential** | Planning, skills and offline coordination | Verifies 20 skills, exercises three review slots and offers the guided project. No additional packages after Python setup. |
+| **1 · Essential** | Planning, skills and offline coordination | Verifies 21 skills, exercises three review slots and offers the guided project. No additional packages after Python setup. |
 | **2 · Full Cinematic** | Footage analysis, references and motion graphics | Offers media packages, FFmpeg, Node.js, Chrome, HyperFrames, yt-dlp and eligible MLX vision setup. Approve each download separately. |
 | **3 · Custom** | Existing setups or limited disk space | Pick component groups individually. Rerun to add tools later. |
+
+### Resolve Free, Studio and Portable
+
+Run `./cinegabai doctor` after installation. Start a new project with `./cinegabai harbor start "Travel short" --edition portable` or update an existing journal with `./cinegabai harbor edition free`. Auto selects from the installed edition. Studio requires a Studio host for paid tools. Portable checks for known Studio dependencies when authoring on Studio. See [edition detection and fallback options](docs/resolve-editions.md).
 
 The wizard reports Mac architecture, RAM and free space. It suggests optional Qwen3-VL 4B on Apple silicon with at least 16 GiB RAM and 5 GiB free. This is a conservative recommendation. Keep extra room for footage and renders. Standard analysis works without model weights.
 
@@ -62,6 +68,8 @@ Only `run` launches Codex. Registering MCP gives a client access to Resolve tool
 
 Run `./cinegabai coast color status` with your project slug to see the next shot, completed checks and blockers. The [Color Pipeline Controller](docs/color-controller.md) checks exposure and white balance before creative grading, compares each lighting group against its anchor and requires independent QC and full-sequence playback before finishing. It works with local evidence and leaves the editor untouched.
 
+Exposure checks default to the [RGB16 Exposure Guide](docs/color-controller.md#check-exposure-offline) before and after styling. Try “Check exposure on each shot. Protect the sky, compare the subject with the lighting anchor, and keep intentional shadows.” Use `./cinegabai coast color check frame.json` for a single saved frame. No live Resolve session is required.
+
 ## Keep several sessions in sync
 
 CineGabAI automatically queues findings and delegates up to three independent offline reviews across participating sessions. Try “My highlights clip, the title feels generic and the soundtrack needs space. Leave Resolve alone.” Say “work solo” to opt out. Native subagents require an active supported client. Other clients can review sequentially. Run `./cinegabai queue status` to see owners, priorities and blockers. The [shared local queue](docs/queue.md) coordinates offline workers and reserves Resolve for one participating operator across projects.
@@ -76,11 +84,19 @@ CineGabAI automatically queues findings and delegates up to three independent of
 
 > Study the lettering in my two reference clips. Show me a gold serif, a split bold title and a staggered italic pairing. Keep the original edit untouched.
 
+**[Find B-roll locally](docs/broll.md)**. Search your footage in plain English, exclude shots already in the edit, compare source ranges and audition selections in a separate Resolve project. Explicit choices personalize future results.
+
 **[Nominate shots for a sequence](docs/broll.md#nominate-shots)**. Link a private footage library, rank cutaways against the brief, check coverage gaps and audition checked ranges in a new Resolve project. Explicit choices guide the next shortlist.
 
 Use the [default scene pass](docs/broll.md#default-scene-pass) for checked shots. Give each insert a purpose, adapt five-shot coverage, protect emotional beats, compare holds, inserts and replacements in Rule of Six order, audition approved location sound and verify visual callbacks.
 
 ## Learn from an edit you love
+
+[Browse the Learned Style Library and copy prompts](docs/learned-styles.md). Try “CineGabAI, apply Tropical.” This includes cinematic depth, natural skin protection and automatic per-shot mask selection. Editor access remains separate.
+
+[Study a color grading style](docs/style-learner.md) from multiple local references or aligned before-and-after pairs. Compare a matched shot with a proposed grade offline and export separate tone and color LUTs.
+
+> CineGabAI, study the recurring palette in my daylight references and preview it on my balanced coastline clip. Leave Resolve untouched.
 
 **[Cut around the action](docs/scout.md#cut-around-the-action)**. Try `--temporal` in a second director draft to give gestures room to finish, connect recurring subjects and look for a pause after movement. Optional local feedback lets you carry blind preferences into future drafts.
 
@@ -155,6 +171,10 @@ These are fictional shot notes. Try them with `./cinegabai demo`. No account, fo
 
 The wizard saves a **plan**, without scanning media, calling a model or changing Resolve. The film remains in planning scope. To authorize an edit later, use a **new** ID and the [separate-project workflow](docs/agent.md). Keep original footage and backups outside the checkout.
 
+## Resolve memory watchdog
+
+On macOS, run `./cinegabai memory` for a read-only check or `./cinegabai memory --watch` for five-second samples. Neither command opens Resolve. The [watchdog limits and recovery steps](docs/resolve-iteration.md#memory-watchdog) apply automatically to guarded Resolve work.
+
 ## Diagnostics
 
 Run these offline. The smoke test uses a disposable journal and database. Doctor also checks the shared queue read-only when present. Neither command starts an AI session.
@@ -174,6 +194,14 @@ Run these offline. The smoke test uses a disposable journal and database. Doctor
 Tested with an existing Resolve Studio 21.2.1 installation on macOS. Resolve Free live control is unverified. Without a bridge, use planning mode. Live grade changes also require the separate `resolve-post-production` safety skill.
 
 [Manual installation and troubleshooting](docs/setup.md) · [Offline tests](docs/setup.md#free-local-optimization) · [Music-led editing](docs/setup.md#music-led-edits) · [Visual identity](brand/README.md)
+
+[Adaptive revisions](docs/adaptive-workflow.md) connects the edit journal to batch planning, source analysis reuse, native tracking fallback, selective verification and recovery. Use [native effect verification](docs/adaptive-workflow.md#verify-native-effects) for overlapping animation, tracking, retiming and audio changes. Run `python3.12 cinegabai.py SLUG performance` for the local dashboard.
+
+[Adaptive isolation](docs/adaptive-isolation.md) uses ShotProbe for single-pass shot analysis and guarded reuse of unchanged diagnostics. It checks tracked windows for drift and spill, switches to an editable local Magic Mask version when needed and checks the result.
+
+[Fast Resolve iterations](docs/resolve-iteration.md) covers batched Fusion adjustments, adaptive draft previews, range checks, recovery and full delivery verification. Prefer tracked Power Windows for local corrections. Magic Mask helpers now require explicit `complex_edge=True`.
+
+[Editable tracking and rotoscoping](skills/cinematic-effects-director/references/tracking.md) covers seeded Magic Mask, plane and point solves, corrective polygons and render checks. Offline helpers in `roto.py` require NumPy and opencv-python. Resolve adapters run in the live scripting context.
 
 ## Free for personal use
 

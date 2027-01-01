@@ -16,14 +16,14 @@ def host_lock(root):
 
 
 @contextmanager
-def keep_alive(queue, job):
+def keep_alive(queue, job, *, monitor=True):
     stop = threading.Event()
     errors = []
 
     def check():
         if errors:
             raise ValueError("Reservation interrupted") from errors[0]
-        queue.heartbeat(job["id"], job["token"])
+        queue.heartbeat(job["id"], job["token"], monitor=monitor)
 
     def pulse():
         while not stop.wait(15):

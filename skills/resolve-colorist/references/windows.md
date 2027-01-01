@@ -1,6 +1,10 @@
 # Lift a moving face
 
+Prefer a feathered Power Window for local adjustments. Track it only when needed. Check edges at motion extremes and crossings. Reserve Magic Mask for complex contours, hair or changing occlusions that simpler shapes cannot isolate. Record the reason before solving. For precise isolation follow [automatic drift and spill checks](../../../docs/adaptive-isolation.md) before accepting a tracked version.
+
 Use after balance and base exposure when the background already looks right.
+For adaptive tracking review, follow docs/adaptive-isolation.md in the CineGabAI checkout. Use ShotProbe for one diagnostic per distinct shot state and score all regions together. Include solve generation and repairs in the live revision. Discard uncertain evidence and verify final playback separately.
+
 Keep a matching control render. Verify isolation and the exact clip, grade version,
 node path and transforms as in [node management](nodes.md). Never mask an existing
 global correction to do this. Preserve the template. Use an unused serial corrector

@@ -28,11 +28,12 @@ def cheeks(source, render, box):
     offset = shift.mean(axis=0)
     residual = shift - offset - design @ slopes
     noise = float(np.median(np.abs(residual)))
-    sides = []
     w, h = r - x, b - y
-    for start, end in ((0.14, 0.38), (0.62, 0.86)):
+
+    def measure(start, end, top, bottom):
         patch = np.s_[
-            y + int(0.52 * h) : y + int(0.71 * h), x + int(start * w) : x + int(end * w)
+            y + int(top * h) : y + int(bottom * h),
+            x + int(start * w) : x + int(end * w),
         ]
         before, after = [
             im[patch].reshape(-1, 3).astype(float) for im in (source, render)
@@ -41,10 +42,10 @@ def cheeks(source, render, box):
             (before @ Y > 20) & (before.max(axis=1) < 248) & (after.max(axis=1) < 248)
         )
         if valid.sum() < 32 or valid.mean() < 0.5:
-            return {"kind": "unavailable", "reason": "clipped or dark cheeks"}
+            return {"reason": "clipped or dark cheeks"}
         before, after = before[valid], after[valid]
         if np.std((before - after) @ Y) > 6:
-            return {"kind": "unavailable", "reason": "cheek structure mismatch"}
+            return {"reason": "cheek structure mismatch"}
         orig, final = before.mean(axis=0), after.mean(axis=0)
         expected = orig + offset + (orig - center) @ slopes
         # Compare chroma at equal level so a neutral exposure change is not
@@ -52,23 +53,39 @@ def cheeks(source, render, box):
         expected *= (final @ Y) / max(1, expected @ Y)
         observed = float(np.ptp(final))
         baseline = float(np.ptp(expected))
-        sides.append(
-            {
-                "source": round(float(np.ptp(orig)), 2),
-                "render": round(observed, 2),
-                "expected": round(baseline, 2),
-                "loss": round(baseline - observed, 2),
-            }
-        )
+        return {
+            "source": round(float(np.ptp(orig)), 2),
+            "render": round(observed, 2),
+            "expected": round(baseline, 2),
+            "loss": round(baseline - observed, 2),
+        }
+
+    sides = [measure(a, b, 0.52, 0.71) for a, b in ((0.14, 0.38), (0.62, 0.86))]
+    for side in sides:
+        if "reason" in side:
+            return {"kind": "unavailable", **side}
     local = all(
         side["expected"] >= 4
         and side["loss"] >= max(0.7, noise, 0.10 * side["expected"])
         and side["render"] < side["source"]
         for side in sides
     )
+    # An off-center detection can dilute a local correction with unchanged
+    # edge pixels. Require corroboration on both inner patches above noise.
+    inner = []
+    if not local and min(w, h) >= 64:
+        inner = [measure(a, b, 0.51, 0.64) for a, b in ((0.30, 0.40), (0.60, 0.70))]
+        local = all(
+            "reason" not in side
+            and side["expected"] >= 8
+            and side["loss"] >= max(2, 2 * noise, 0.12 * side["expected"])
+            and side["render"] < side["source"]
+            for side in inner
+        )
     return {
         "kind": "local_chroma_loss" if local else "measured",
         "sides": sides,
+        "inner": inner,
         "surround_shift": offset.round(2).tolist(),
         "surround_error": round(noise, 2),
     }

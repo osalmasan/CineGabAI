@@ -118,3 +118,10 @@ class GradeEvidenceTest(unittest.TestCase):
                 [(c["frame"], c["kind"]) for c in checks],
                 [(8, "local_chroma_loss"), (9, "measured")],
             )
+            faces[1]["cheeks_visible"] = False
+            result = ce.compare_source(report, source, faces)
+            self.assertEqual([c["frame"] for c in result["cheeks"]], [9])
+            self.assertEqual([c["frame"] for c in result["unverified_regions"]], [8])
+            self.assertEqual(
+                result["unverified_regions"][0]["kind"], "region_chroma_loss"
+            )

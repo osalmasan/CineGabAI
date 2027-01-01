@@ -24,7 +24,7 @@ python3.12 cinegabai.py island01 run
 
 Check progress with `python3.12 cinegabai.py island01 next`. Repeat run after an interruption. The [operating instructions](../agent.md) tell Codex to take each step and record evidence. The controller checks phase, checkpoint and review decisions. Codex handles decisions, tool calls and handoffs. Only one editor should run at a time. Normal approval settings apply. Planning scope is an instruction and routing limit, not an OS sandbox.
 
-Project evidence lives under `~/Movies/TravelAgent/SLUG/`. The shared `preferences.json` there in the parent TravelAgent folder stores explicit preferences. The [audiovisual and taste guide](av-review.md) explains how user comparisons update a separate choices file. Edit that file to remove a preference. Feedback in one journal stays local to that film. Personal files stay outside Git. The model sees the context you give it. This uses existing Codex and Studio access. No new service or background daemon is installed.
+Project evidence lives under `~/Movies/TravelAgent/SLUG/`. The shared `preferences.json` there in the parent TravelAgent folder stores explicit preferences. The [audiovisual and taste guide](av-review.md) explains how user comparisons update a separate choices file. Edit that file to remove a preference. Journal notes stay local to that film. The [personal creative profile](av-review.md#personal-creative-profile) carries confirmed tastes, technical lessons and approved look measurements between sessions. Personal files stay outside Git. The model sees the context you give it. This uses existing Codex and Studio access. No new service or background daemon is installed.
 
 ## Resolve picture pass
 

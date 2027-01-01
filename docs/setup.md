@@ -4,9 +4,23 @@
 
 Use this guide to inspect the setup steps or configure a client yourself. Run Terminal commands from the repository root.
 
+## Choose the Resolve target
+
+For offline camera discovery see [camera inventory setup and Windows paths](camera-intelligence.md).
+
+Use the same checkout and installer for all modes. Run `./install.sh` and choose the local-only client for planning without a bridge. Run `./cinegabai doctor` to check the installation. With a supported Studio desktop install and ResolveMCP configured, open Resolve and run `./cinegabai doctor --live` for read-only verification. Free users can use offline planning and manual application. Skip external control setup on unsupported builds.
+
+```sh
+./cinegabai harbor start "Harbor short" --edition free
+./cinegabai harbor edition portable
+./cinegabai harbor edition
+```
+
+For an existing project omit start and substitute its slug. Choose free, studio, portable or auto. Upgrading requires the new Python modules and refreshed or linked skills. No license, media or journal migration is required. See [Resolve editions](resolve-editions.md) for live detection, fallbacks, limitations and portability checks.
+
 ## Install or upgrade the independent critic
 
-Use a checkout of v1.5.0 or later on macOS with Python 3.12, uv, Swift and an Apple silicon Mac suitable for local vision. On a clean tracking branch, update with `git pull --ff-only`. For a fresh install follow the [README](../README.md#getting-started). Keep the entire checkout including its Python modules. A copied skill alone cannot compute the measurements.
+Use a checkout of v1.6.0 or later on macOS with Python 3.12, uv, Swift and an Apple silicon Mac suitable for local vision. On a clean tracking branch, update with `git pull --ff-only`. For a fresh install follow the [README](../README.md#getting-started). Keep the entire checkout including its Python modules. A copied skill alone cannot compute the measurements.
 
 Run `./install.sh` and select your client. Use Custom with media analysis and local vision, or Full Cinematic with those components enabled. The first setup needs network access for dependencies and Qwen weights. Allow space for the model and cache. Existing installations with these components can keep them. Restart the client and open a new thread after updating. Verify locally with the following commands.
 
@@ -20,7 +34,7 @@ python3.12 cinegabai.py sample critic --help
 
 Substitute your client ID for Codex. Manual clients should reload the [reviewer skill](../skills/cinematic-critic/SKILL.md). The help should list `--color-source`. Smoke exercises offline routing. A complete stereo pass also requires an independent reviewer with synchronized, monitored playback. Existing stereo scans need a current critic packet and verdict before delivery. Keep the reviewed files available. Silent picture-only review still follows its own path.
 
-For a real project at review, use the [offline helper](#free-local-optimization) and [review commands](av-review.md#independent-audiovisual-critic). Supply a frame-aligned reference for each proof to enable same-frame cheek comparisons, surrounding color checks, white-balance drift and exposure steps. Omit the reference for render-only review.
+At stereo review run scan, screen, one reading per reviewer, critic and one verdict per reviewer. Keep Qwen as the default observer. No additional model is needed. For a real project at review, use the [offline helper](#free-local-optimization) and [review commands](av-review.md#independent-audiovisual-critic). Supply a frame-aligned reference for each proof to enable same-frame cheek comparisons, surrounding color checks, white-balance drift and exposure steps. Omit the reference for render-only review.
 
 ## Installation shortcuts
 
@@ -38,7 +52,7 @@ Install locations under `~/.local/share/` include `cinegabai-hf`, `cinegabai-sco
 
 ## Verify your client
 
-Run `./cinegabai doctor --client codex` after linking, or use your chosen client ID. Codex verifies the 20 skill links. Claude Desktop and Cursor check the optional server registration. Manual clients get local checks only. Tool paths indicate detection. They do not prove that a browser can render, that a model fits memory or that a chat can delegate.
+Run `./cinegabai doctor --client codex` after linking, or use your chosen client ID. Codex verifies the 21 skill links. Claude Desktop and Cursor check the optional server registration. Manual clients get local checks only. Tool paths indicate detection. They do not prove that a browser can render, that a model fits memory or that a chat can delegate.
 
 Restart the client and open this checkout. For a client without folder access, supply only approved notes and the director skill. In a supported agent session try this prompt.
 
@@ -173,13 +187,9 @@ python3.12 tests/check.py skills media
 node tests/bridge.mjs
 ```
 
-Expect 20 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
+Expect 21 skill contracts, six cut checks, synthetic media checks and a simulated bridge test. The bridge test does not contact Resolve. The [live check](#verify-the-live-session) is separate. For the full test suite, continue below.
 
 **Tested scope.** On macOS, Codex CLI 0.157.0 loaded all 16 skills from a clean public clone. Resolve Studio 21.2.1 returned matching timeline snapshots through MCP. This checks read access only. The Claude Desktop JSON example was tested by launching its command directly. Claude Desktop, Cursor and VS Code chats were not tested.
-
-## Upgrade to v1.5.0
-
-Update the whole checkout and enable media analysis during installation. Restart the client and check `./cinegabai type scramble WONDER 30 0.113`. The command returns a layout plan for the [native Fusion recipe](../skills/cinematic-typography-director/effects.md#letter-lock). Use the offline environment below for `travel_python playback.py --help` and [delivery verification](av-review.md#verify-final-playback). Update scripts that record delivery to include one `--output` per reviewed proof and `--monitored` after full playback.
 
 ## Free local optimization
 
@@ -269,3 +279,19 @@ Rerun the installer to link the new skill. Enable offline media analysis and run
 For v1.2.0, rerun the installer to link the additional [Reference Scout](scout.md) skill. Restart your client and check with `./cinegabai doctor --client codex` for Codex. For Claude Desktop or other manual workflows include the scout skill when sharing a link. Browser access depends on the client.
 
 Enable the optional media analysis packages in `./install.sh`, then run `./cinegabai ref --help`. The same commands work from a terminal for any client. If a client cannot run shell commands, share only the relevant result. [Set a private library and test your first reference](../skills/cinematic-travel-director/scripts/reference.md).
+
+For cue-sheet preparation, timing modes, protected offsets and stem verification follow [Music-driven editing](music.md).
+
+Use the same offline media environment for [sound design and role stems](sound-design.md). Start new sound comparisons with --editorial --sound-design.
+
+## Editable transition planning
+
+Use the existing media environment with NumPy and PyAV. Run `travel_python transitions.py --help` from the checkout. Follow [Editable transitions](transitions.md) for cue inputs, sound roles, FCPXML and independent proof controls. Planning and file checks work with Resolve paused.
+
+## Color consistency checks
+
+Use the existing media environment with PyAV, Pillow and NumPy. Follow [editorial color consistency](color-controller.md#editorial-color-consistency) for the locked inventory, matched reference, transition controls, reviewed skin samples and delivery checks. No Resolve connection is required for file comparisons.
+
+## Upgrade to v1.6.0
+
+On a clean main checkout run `git pull --ff-only` and `./install.sh`. Choose media analysis for offline camera checks. Restart the client and run `./cinegabai doctor`. Check the [camera command](camera-intelligence.md) in the media environment and try `./cinegabai type scramble WONDER 30 0.113` for a per-letter timing plan.

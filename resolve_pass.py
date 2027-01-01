@@ -6,6 +6,8 @@ import time
 
 from travel_agent import validate
 from resolve_guard import live_access
+import memory_watchdog
+from exposure_monitor import require_clean
 
 
 def require(ok, what):
@@ -33,6 +35,7 @@ def check(t, rows, proof):
                 and abs(item.GetProperty('ZoomX')-zoom)<0.001, 'Insert readback')
 
 
+@memory_watchdog.monitored
 def render(p, t, dest, codec='ProRes422'):
     require(p.SetCurrentTimeline(t), 'Timeline selection')
     time.sleep(.4)
@@ -43,6 +46,8 @@ def render(p, t, dest, codec='ProRes422'):
             CustomName=t.GetName(), ExportVideo=True, ExportAudio=True, AudioCodec='aac',
             FormatWidth=w, FormatHeight=h, FrameRate=30, DataLevel='Video',
             ColorSpaceTag='Rec.709', GammaTag='Gamma 2.4')), 'Render settings')
+    memory_watchdog.check()
+    require_clean(t)
     job=p.AddRenderJob()
     require(job and p.StartRendering([job],False), 'Render failed to start')
     while p.IsRenderingInProgress():

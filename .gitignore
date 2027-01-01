@@ -78,3 +78,12 @@ pair-*.json
 /docs/*-protocol.md
 /docs/superpowers/
 /tests/*benchmark*.py
+
+# Private footage analysis, local reports and review evidence
+TravelProof/
+private/
+camera-reports/
+inventory.json
+shots.json
+review-history.json
+creative-profile.json

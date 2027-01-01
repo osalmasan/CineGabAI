@@ -121,3 +121,5 @@ For a directed pass, save an ordered JSON array as notes. Replace the example ID
 ```
 
 Omit notes and sound for an automatic silent pass. Keep the report to inspect decisions, gaps and timing. The planner uses only checked metadata and supplied observations. It cannot certify a complete performance, sound rights or a causal connection. Review the render, including the transitions and ending, before proposing any change to the working timeline.
+
+For multiple treatments, nonoverlapping returns to one source and revision-bound picture verification, use the [story-led comparison workflow](editorial-intelligence.md) with checked moments.

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "Tropical",
+  "engine": "tropical-v3",
+  "study_key": "style-tropical",
+  "aliases": ["Palm Bay", "tropical-v3"],
+  "cues": ["tropical", "rainforest", "emerald", "waterfall", "foliage", "palms", "jungle", "lagoon"],
+  "finish": "depth",
+  "isolation": "auto",
+  "prompt": "CineGabAI, apply Tropical."
+}

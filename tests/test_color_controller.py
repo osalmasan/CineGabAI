@@ -61,6 +61,8 @@ def event(folder, i, stage, ids="AB"):
     )
     if stage in ("cst", "rough", "balance", "exposure", "skin", "look"):
         row["correction"] = "preserved"
+    if stage in ("exposure", "post"):
+        row["exposure_exception"] = "Native scopes only for this synthetic fixture"
     if stage == "technical":
         row.update(
             balance_verified=True,
@@ -133,6 +135,62 @@ class Color(unittest.TestCase):
                 return
             for i in "AB":
                 send(self.r, "record", event(self.r.dir, i, s))
+
+    def test_exposure_requires_evidence_or_explicit_exception(self):
+        self.advance("exposure")
+        row = event(self.r.dir, "A", "exposure")
+        del row["exposure_exception"]
+        with self.assertRaisesRegex(ValueError, "exposure_check"):
+            send(self.r, "record", row)
+        self.assertEqual(cp.status(self.r)["next"]["stage"], "exposure")
+
+    def test_rgb16_journal_review_and_stale_source(self):
+        from fractions import Fraction
+        import av
+        import numpy as np
+
+        self.advance("exposure")
+        path = self.r.dir / "anchor.tif"
+        rgb = np.arange(3072, dtype=np.uint16).reshape(32, 32, 3) + 20000
+        codec = av.CodecContext.create("tiff", "w")
+        codec.width = codec.height = 32
+        codec.pix_fmt = "rgb48le"
+        codec.time_base = Fraction(1, 1)
+        path.write_bytes(
+            bytes(codec.encode(av.VideoFrame.from_ndarray(rgb, format="rgb48le"))[0])
+        )
+        row = event(self.r.dir, "A", "exposure")
+        del row["exposure_exception"]
+        spec = row["exposure_check"] = dict(
+            tiff=str(path), rec709_g24=True, clip="A", frame=3, anchor="A"
+        )
+        with self.assertRaisesRegex(ValueError, "clip, frame"):
+            send(self.r, "record", row)
+        spec["frame"] = 2
+        with self.assertRaisesRegex(ValueError, "exposure_review"):
+            send(self.r, "record", row)
+        row["exposure_review"] = "Verified shadow detail against the lighting reference"
+        spec["reference"] = str(path)
+        with self.assertRaisesRegex(ValueError, "separate exposure exports"):
+            send(self.r, "record", row)
+        retry = self.r.dir / "retry.tif"
+        retry.write_bytes(path.read_bytes())
+        spec["reference"] = str(retry)
+        with self.assertRaisesRegex(ValueError, "Native mismatch"):
+            send(self.r, "record", row)
+        del spec["reference"]
+        spec["control"] = str(retry)
+        view = send(self.r, "record", row)
+        self.assertEqual(view["clips"][0]["exposure_checks"]["exposure"], "review")
+        path.write_bytes(b"changed")
+        self.assertIn("reset exposure", cp.status(self.r)["clips"][0]["blocked_by"])
+
+    def test_post_requires_fresh_exposure_evidence(self):
+        self.advance("post")
+        row = event(self.r.dir, "A", "post")
+        del row["exposure_exception"]
+        with self.assertRaisesRegex(ValueError, "exposure_check"):
+            send(self.r, "record", row)
 
     def test_placeholder(self):
         with self.assertRaises(ValueError):
@@ -327,3 +385,50 @@ class Color(unittest.TestCase):
         row["exposure_verified"] = False
         with self.assertRaises(ValueError):
             send(self.r, "record", row)
+
+
+class LightingSequence(unittest.TestCase):
+    def sample(self, frame, level, offset=0):
+        return dict(
+            clip="A",
+            frame=frame,
+            anchor="A",
+            anchor_pct=40,
+            offset_pct=offset,
+            tiff=str(frame),
+            level=level,
+        )
+
+    def measure(self, spec):
+        return dict(
+            decision="preserve",
+            reasons=[],
+            files={spec["tiff"]: "abc"},
+            regions={
+                "subject": dict(
+                    median_pct=spec["level"],
+                    residual_pct=spec["level"] - 40 - spec["offset_pct"],
+                )
+            },
+        )
+
+    def test_continuity_respects_motivated_offsets(self):
+        a = self.sample(2, 40)
+        a["samples"] = [self.sample(1, 30, -10), self.sample(5, 50, 10)]
+        with patch.object(cp, "measure_frame", self.measure):
+            r = cp.exposure_check(a)
+            self.assertEqual(r["decision"], "preserve")
+            self.assertEqual(len(r["files"]), 3)
+            a["samples"][0]["offset_pct"] = 0
+            self.assertIn("subject_continuity", cp.exposure_check(a)["reasons"])
+            a["samples"][0]["clip"] = "B"
+            with self.assertRaises(ValueError):
+                cp.exposure_check(a)
+
+    def test_native_mismatch_in_other_frame_blocks(self):
+        a = self.sample(1, 40)
+        b = self.sample(2, 40)
+        a["samples"] = [b]
+        hold = dict(self.measure(b), decision="hold", reasons=["native_mismatch"])
+        with patch.object(cp, "measure_frame", side_effect=[self.measure(a), hold]):
+            self.assertEqual(cp.exposure_check(a)["decision"], "hold")

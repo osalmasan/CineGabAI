@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 
-def rectangles(images):
+def rectangles(images, *, bodies=False):
     if sys.platform != "darwin":
         return [None] * len(images)
     with tempfile.TemporaryDirectory() as tmp:
@@ -20,7 +20,12 @@ def rectangles(images):
             Image.fromarray(image).save(paths[-1])
         try:
             out = subprocess.run(
-                ["swift", Path(__file__).with_name("visual_faces.swift"), *paths],
+                [
+                    "swift",
+                    Path(__file__).with_name("visual_faces.swift"),
+                    *(["--bodies"] if bodies else []),
+                    *paths,
+                ],
                 capture_output=True,
                 check=True,
                 timeout=35,

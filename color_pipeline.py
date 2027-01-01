@@ -198,6 +198,7 @@ def proof(path, stage, clips, row):
             "Regenerate the look batch report",
         )
         row["render_sha256"] = digest
+        row["reference_sha256"] = data.get("reference_sha256")
     rows = data.get("review")
     require(
         isinstance(rows, list) and len(rows) == len(clips), "Incomplete batch coverage"
@@ -249,22 +250,169 @@ def proof(path, stage, clips, row):
     return hashlib.sha256(raw).hexdigest()
 
 
+def exposure_check(spec):
+    """Combine fresh evidence for one clip without averaging away failed frames."""
+    require(isinstance(spec, dict), "Supply a frame description")
+    primary = dict(spec)
+    others = primary.pop("samples", [])
+    require(isinstance(others, list), "Expected additional samples as a list")
+    if not others:
+        return measure_frame(primary)
+    frames = [primary, *others]
+    seen = set()
+    sources = set()
+    for sample in frames:
+        require(
+            isinstance(sample, dict) and "samples" not in sample,
+            "Expected individual frame descriptions",
+        )
+        frame = sample.get("frame")
+        require(
+            type(frame) is int and frame >= 0 and frame not in seen,
+            "Supply unique clip-relative sample frames",
+        )
+        seen.add(frame)
+        source = Path(label(sample, "tiff")).resolve()
+        require(source not in sources, "Use a different TIFF per sample")
+        sources.add(source)
+        require(
+            label(sample, "clip") == label(primary, "clip")
+            and label(sample, "anchor") == label(primary, "anchor")
+            and sample.get("anchor_pct") == primary.get("anchor_pct"),
+            "Use one clip and lighting anchor per check",
+        )
+
+    readings = [measure_frame(sample) for sample in frames]
+    result = dict(readings[0], samples=[], reasons=[], files={})
+    result["decision"] = max(
+        (r["decision"] for r in readings), key=("preserve", "review", "hold").index
+    )
+    residuals = []
+    for sample, measured in zip(frames, readings):
+        for path, digest in measured["files"].items():
+            require(
+                result["files"].setdefault(path, digest) == digest,
+                "Exposure evidence changed between samples",
+            )
+        result["reasons"].extend(
+            f"frame {sample['frame']}: {r}" for r in measured["reasons"]
+        )
+        residual = measured["regions"].get("subject", {}).get("residual_pct")
+        if residual is not None:
+            residuals.append(residual)
+        result["samples"].append(dict(frame=sample["frame"], **measured))
+    if len(residuals) == len(frames):
+        span = max(residuals) - min(residuals)
+        result["residual_span_pct"] = span
+        if span > 6:
+            result["reasons"].append("subject_continuity")
+            if result["decision"] == "preserve":
+                result["decision"] = "review"
+    return result
+
+
+def measure_frame(spec):
+    """Keep media imports out of the lightweight journal and offline-only launcher."""
+    import subprocess
+    import sys
+    from importlib.util import find_spec
+
+    require(
+        isinstance(spec, dict) and "tiff" in spec,
+        "Supply exposure_check with an RGB16 tiff",
+    )
+    paths = {
+        k: str(Path(label(spec, k)).resolve())
+        for k in ("tiff", "control", "reference")
+        if k in spec
+    }
+    require(
+        all(Path(v).is_file() for v in paths.values()),
+        "Expected regular exposure files",
+    )
+    require(len(set(paths.values())) == len(paths), "Supply separate exposure exports")
+    hashes = {v: file_hash(v) for v in paths.values()}
+    require(all(hashes.values()), "Missing exposure TIFF")
+    cmd = [sys.executable]
+    if not all(find_spec(m) for m in ("numpy", "av", "PIL")):
+        from onboarding import analysis_cmd
+
+        cmd = analysis_cmd()[:-2]
+        cmd[2:2] = ["--offline", "--no-project"]
+    script = (
+        Path(__file__).resolve().parent
+        / "skills/resolve-colorist/scripts/false_color.py"
+    )
+    proc = subprocess.run(
+        [*cmd, str(script), "--check-json"],
+        input=json.dumps({**spec, **paths}),
+        capture_output=True,
+        text=True,
+    )
+    require(proc.returncode == 0, proc.stderr.strip() or "Exposure analysis failed")
+    require(
+        all(file_hash(path) == digest for path, digest in hashes.items()),
+        "Exposure evidence changed while reading",
+    )
+    return dict(json.loads(proc.stdout), files=hashes)
+
+
+def verify_exposure(row, clip):
+    if "exposure_exception" in row:
+        require("exposure_check" not in row, "Do not override an exposure check")
+        label(row, "exposure_exception")
+        row["exposure_result"] = {"decision": "scope_only"}
+        return
+    spec = row.get("exposure_check")
+    require(
+        isinstance(spec, dict), "Supply exposure_check or explain exposure_exception"
+    )
+    require(
+        type(spec.get("frame")) is int
+        and (spec.get("clip"), spec["frame"], spec.get("anchor"))
+        == (clip["id"], row["frame"], clip["anchor"]),
+        "Check exposure clip, frame and lighting anchor",
+    )
+    samples = spec.get("samples", [])
+    require(
+        isinstance(samples, list)
+        and all(
+            isinstance(sample, dict)
+            and type(sample.get("frame")) is int
+            and 0 <= sample["frame"] < clip["frames"]
+            for sample in samples
+        ),
+        "Exposure sample outside clip",
+    )
+    result = exposure_check(spec)
+    require(result["decision"] != "hold", "Native mismatch. Recheck the RGB16 exports")
+    if result["decision"] == "review":
+        require(
+            "exposure_review" in row,
+            "Record exposure_review for " + ", ".join(result["reasons"]),
+        )
+        label(row, "exposure_review")
+    row["exposure_result"] = result
+
+
 def stale(state):
     cache = {}
     bad = {}
     for c in state["clips"].values():
-        for stage in ("match", "post"):
+        for stage in ("exposure", "match", "post"):
             if stage not in c["passes"]:
                 continue
             record = c["passes"][stage]
-            path = record["report"]
-            if path not in cache:
-                try:
-                    cache[path] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-                except OSError:
-                    cache[path] = None
-            if cache[path] != record["sha256"]:
-                bad[c["id"]] = stage
+            files = dict(record.get("exposure_result", {}).get("files", {}))
+            if stage in ("match", "post"):
+                files[record["report"]] = record["sha256"]
+            for filename, digest in files.items():
+                if filename not in cache:
+                    cache[filename] = file_hash(filename)
+                if cache[filename] != digest:
+                    bad[c["id"]] = stage
+                    break
+            if c["id"] in bad:
                 break
     return bad
 
@@ -296,6 +444,11 @@ def file_hash(path):
 def dashboard(state):
     clips = state["clips"]
     bad = stale(state)
+    seq = state.get("sequence")
+    if seq and state.get("picture_lock") and (
+        not seq.get("continuity") or file_hash(seq["reference"]) != seq["continuity"]["source_hash"]
+    ):
+        bad.update({k: "post" for k in clips})
     if (
         state["sequence"]
         and file_hash(state["sequence"]["proof"]) != state["sequence"]["sha256"]
@@ -319,6 +472,11 @@ def dashboard(state):
                     stage: r["correction"]
                     for stage, r in c["passes"].items()
                     if "correction" in r
+                },
+                exposure_checks={
+                    stage: r["exposure_result"]["decision"]
+                    for stage, r in c["passes"].items()
+                    if "exposure_result" in r
                 },
                 blocked_by=why,
             )
@@ -360,8 +518,51 @@ def dashboard(state):
     )
 
 
+def editorial_lock(run, clips):
+    if not run.state.exists():
+        return None
+    journal = json.loads(run.state.read_text())
+    if not journal.get("editorial"):
+        return None
+    from story_cut import picture, verify
+    story = journal["story"]
+    verify(story, picture(story))
+    expected = [(s["id"], s["out"] - s["in"]) for s in story["shots"]]
+    require([(k, v["frames"]) for k, v in clips.items()] == expected,
+            "Match the locked shot IDs, order and frame counts")
+    return fingerprint([story, journal.get("transition_plan")])
+
+
+def locked(run):
+    state = load(run)[1]
+    if state["clips"]:
+        require(state.get("picture_lock") == editorial_lock(run, state["clips"]),
+                "Changed picture or transitions. Rebuild color evidence")
+    return state
+
+
+def require_reference(state, report):
+    require(all(c["passes"]["post"].get("reference_sha256") == report["source_hash"]
+                for c in state["clips"].values()), "Rebuild look batch with the approved reference")
+
+
+def continuity(run, state, row):
+    from color_consistency import audit
+    journal = json.loads(run.state.read_text())
+    require(state.get("picture_lock") == editorial_lock(run, state["clips"]), "Stale grade")
+    story = journal["story"]
+    fps = story["spec"].get("music", {}).get("fps", story["fps"])
+    reference = Path(label(row, "reference")).resolve()
+    row["reference"] = str(reference)
+    intent = row.get("intent", {})
+    require(set(intent) <= set(state["clips"]), "Unknown color intent clip")
+    return audit(reference, label(row, "proof"), list(state["clips"].values()),
+                 fps=fps, look=label(row, "look"), intent=intent,
+                 plan=journal.get("transition_plan"), aligned=row.get("aligned") is True)
+
+
 def status(run):
-    return dashboard(load(run)[1])
+    return dashboard(locked(run))
 
 
 def summary(run):
@@ -405,6 +606,7 @@ def reset(c, stage, clips, shared):
 
 
 def record(state, data):
+    require("exposure_result" not in data, "Exposure results must be measured")
     clips = state["clips"]
     c = clips[label(data, "clip")]
     stage = label(data, "stage")
@@ -456,6 +658,8 @@ def record(state, data):
         )
     if stage in MEASURED:
         validate_scope(data, c)
+    if stage in ("exposure", "post"):
+        verify_exposure(data, c)
     if stage == "qc":
         require(
             all(data.get(k) is True for k in ("motion", "detail", "continuity")),
@@ -528,6 +732,7 @@ def update(run, action, data, version, revision=None):
                 operator=label(row, "operator"),
                 timeline=label(row, "timeline"),
             )
+            state["picture_lock"] = editorial_lock(run, state["clips"])
         else:
             require(state["clips"], "Initialize color inventory first")
             label(row, "note")
@@ -545,6 +750,15 @@ def update(run, action, data, version, revision=None):
                     record(state, row)
                 else:
                     sequence(state, row)
+                    if state.get("picture_lock"):
+                        report = continuity(run, state, row)
+                        require(report["passed"] and report["proof_hash"] == row["sha256"],
+                                "Review color continuity with color compare before approval")
+                        require_reference(state, report)
+                        flagged = [str(c["frame"]) for c in report["cuts"] if c["review"]]
+                        for frame in flagged:
+                            label(row.get("cut_reviews", {}), frame)
+                        row["continuity"] = report
         state["version"] += 1
         state["history"].append(dict(action=action, data=row))
         with tempfile.NamedTemporaryFile("w", dir=run.dir, delete=False) as f:
@@ -559,6 +773,14 @@ def update(run, action, data, version, revision=None):
 
 
 def command(run, args):
+    if args.operation == "compare":
+        require(args.file is not None, "Supply comparison JSON")
+        state = locked(run)
+        require(state.get("picture_lock"), "Initialize editorial color inventory")
+        return continuity(run, state, json.loads(args.file.read_text()))
+    if args.operation == "check":
+        require(args.file is not None, "Supply an RGB16 exposure check JSON file")
+        return exposure_check(json.loads(args.file.read_text()))
     if args.operation == "status":
         return status(run)
     if args.file is None or not args.at:

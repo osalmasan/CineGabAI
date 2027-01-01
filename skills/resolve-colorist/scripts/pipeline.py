@@ -69,12 +69,18 @@ def nano_mode(packet):
     return field(field(field(packet, 2), 4), 1)
 
 
-def classify(tags, *, sony=None, nano=None, iphone=False):
-    if sum((sony is not None, nano is not None, iphone)) != 1:
+def classify(tags, *, sony=None, nano=None, iphone=False, stream_tags=None, pocket=None):
+    if sum((sony is not None, nano is not None, iphone, pocket is not None)) != 1:
         raise ValueError('Missing or conflicting camera evidence')
     if sony == ('s-gamut3-cine', 's-log3-cine') and tags == (2,2,2):
         return 'sony-slog3-cine'
+    if iphone and tags == (9,18,9) and stream_tags == tags:
+        return 'iphone-hlg'
     if tags == (1,1,1):
+        if pocket == 'D-Log':
+            return 'pocket-dlog'
+        if pocket == 'Rec.709':
+            return 'pocket-sdr'
         if nano == 19:
             return 'nano-dlog-m'
         if iphone:
@@ -85,22 +91,38 @@ def classify(tags, *, sony=None, nano=None, iphone=False):
 def verify_encoding(profile, codec, fmt, levels):
     tested = {
         'sony-slog3-cine': ('h264', 'yuv422p10le', 2),
+        'pocket-dlog': ('hevc', 'yuv420p10le', 1),
+        'pocket-sdr': ('hevc', 'yuv420p10le', 1),
         'nano-dlog-m': ('hevc', 'yuv420p10le', 1),
+        'iphone-hlg': ('hevc', 'yuv420p10le', 1),
         'iphone-sdr': ('h264', 'yuv420p', 1),
     }
     if tested.get(profile) != (codec, fmt, levels):
         raise ValueError('Unverified codec, bit depth or range. Review before transforming.')
 
 
+def video_track(streams):
+    tracks = [s for s in streams if not (s.disposition & av.stream.Disposition.attached_pic)]
+    if len(tracks) != 1 or tracks[0] is not streams[0]:
+        raise ValueError('Require a single primary video before any attached artwork')
+    return tracks[0]
+
+
 def detect(path):
     path = Path(path).resolve(strict=True)
     evidence = {}
     with av.open(str(path)) as c:
-        stream = c.streams.video[0]
+        stream = video_track(c.streams.video)
+        ctx = stream.codec_context
+        stream_tags = (ctx.color_primaries, ctx.color_trc, ctx.colorspace)
         metadata = c.metadata
         model = metadata.get('com.apple.quicktime.model','')
         if model.startswith('iPhone') and metadata.get('com.apple.quicktime.make') == 'Apple':
             evidence['iphone'] = True
+        if metadata.get('encoder') == 'DJI OsmoPocket4':
+            if metadata.get('com.dji.camera.CameraModel') != 'OP-041':
+                raise ValueError('Missing or contradictory Pocket 4 model')
+            evidence['pocket'] = metadata.get('com.dji.camera.ColorGammaSxS', '')
         if metadata.get('encoder') == 'DJI Osmo Nano':
             tracks = [s for s in c.streams if s.metadata.get('handler_name') == 'CAM meta']
             if len(tracks) != 1:
@@ -130,7 +152,9 @@ def detect(path):
         if f is None:
             raise ValueError('No decodable frame')
         tags = (f.color_primaries, f.color_trc, f.colorspace)
-        profile = classify(tags, **evidence)
+        if stream_tags != tags:
+            raise ValueError('Conflicting stream and frame color tags')
+        profile = classify(tags, stream_tags=stream_tags, **evidence)
         codec = c.streams.video[0].codec_context.name
         verify_encoding(profile, codec, f.format.name, f.color_range)
         return dict(path=str(path), profile=profile, codec=codec, evidence=evidence, tags=tags,
@@ -156,6 +180,10 @@ def script(inventory=None, name=None, *, manual=False):
     if inventory is None:
         return source+'\nresult=source_inventory(project)'
     routes = scan_paths([c['path'] for c in inventory['clips']])
+    if any(r['profile'].startswith('pocket-') for r in routes):
+        raise ValueError('Verify Pocket input mapping separately. No live template available.')
+    if any(r['profile'] == 'iphone-hlg' for r in routes):
+        raise ValueError('Verify Rec.2100 HLG input and HDR output mapping before live grading')
     assets = {}
 
     def asset(path, digest):
@@ -301,6 +329,8 @@ def review_sequence(stages, paths, marks_path, output, reuse=None):
     output.mkdir()
     for i,report in enumerate(reports):
         stage = report['stage']
+        if stage == 'look':
+            report.update(reference_sha256=hashes[i], render_sha256=hashes[i+1])
         data = (json.dumps(report)+'\n').encode()
         (output/(stage+'.json')).write_bytes(data)
         manifest['stages'][stage] = dict(inputs=hashes[i:i+2], report=hashlib.sha256(data).hexdigest())
@@ -308,10 +338,37 @@ def review_sequence(stages, paths, marks_path, output, reuse=None):
     return reports
 
 
+def hlg_preview(source, output, ffmpeg):
+    """Inspect HLG as a limited SDR preview. This is not a live input transform."""
+    import subprocess
+
+    if detect(source)['profile'] != 'iphone-hlg':
+        raise ValueError('Use a verified original iPhone HLG recording')
+    if output.exists() or output.suffix.lower() != '.mov':
+        raise ValueError('Provide a new MOV preview path')
+    vf = ('scale=960:960:force_original_aspect_ratio=decrease:force_divisible_by=2,'
+          'zscale=t=linear:npl=450,format=gbrpf32le,zscale=p=709,'
+          'tonemap=mobius:desat=1:peak=3,zscale=t=709:m=709:r=tv,format=yuv420p')
+    subprocess.run([ffmpeg, '-v','error','-nostdin','-n','-i',str(source.resolve()),
+                    '-map','0:v:0','-map','0:a:0?', '-map_metadata','-1',
+                    '-vf',vf,'-c:v','libx264','-crf','14','-c:a','pcm_s16le',
+                    '-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0',
+                    '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
+                    '-movflags','+write_colr',str(output.resolve())], check=True)
+    with av.open(str(output)) as c:
+        frame = next(c.decode(video=0))
+        if (frame.color_primaries,frame.color_trc,frame.colorspace,frame.color_range) != (1,1,1,1):
+            raise ValueError('Invalid SDR preview metadata')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True, dest='cmd')
     commands.add_parser('detect').add_argument('paths', nargs='+')
+    preview = commands.add_parser('hlg-preview')
+    preview.add_argument('source', type=Path)
+    preview.add_argument('output', type=Path)
+    preview.add_argument('--ffmpeg', default='ffmpeg')
     commands.add_parser('inspect')
     for command in ('activate', 'snapshot'):
         commands.add_parser(command).add_argument('plan', type=Path)
@@ -357,9 +414,13 @@ if __name__ == '__main__':
         if args.batch:
             add_review(report, marks)
             if args.stage == 'look':
+                report['reference_sha256'] = digest(args.base)
                 report['render_sha256'] = digest(args.grade)
         print(json.dumps(report))
         raise SystemExit(int(bool(report['issues'])))
+    if args.cmd == 'hlg-preview':
+        hlg_preview(args.source, args.output, args.ffmpeg)
+        raise SystemExit(0)
     if args.cmd == 'detect':
         print(json.dumps(scan_paths(args.paths), indent=2))
     elif args.cmd in ('activate', 'snapshot'):

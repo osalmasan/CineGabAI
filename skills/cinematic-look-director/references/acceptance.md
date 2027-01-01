@@ -4,7 +4,7 @@ Read resolve-post-production and its recovery contract first. Confirm project, t
 
 ## Reversible stages
 
-Keep existing nodes intact. Separate technical normalization, exposure and matching, creative look, tracked protection, texture and output checks. Place the look only in its verified display space. Use `python3 scripts/looks.py build tropical /new/folder` for one DCTL or replace tropical with all. No automatic installation. With authorization add a uniquely named directory under the LUT root, refresh and inspect the selected path. Use a dedicated empty local node. Check readback and render. Color-page LUT assignment uses baked defaults. For blend use a verified node key output gain or the DCTL effect's Look Mix where exposed. A generated file or successful setter alone proves nothing about pixels.
+Keep existing nodes intact. Separate technical normalization, exposure and matching, creative look, tracked protection, texture and output checks. Place the look only in its verified display space. Use `python3 scripts/looks.py build tropical-paradise /new/folder` for one DCTL or replace tropical-paradise with all. No automatic installation. With authorization add a uniquely named directory under the LUT root, refresh and inspect the selected path. Use a dedicated empty local node. Check readback and render. Color-page LUT assignment uses baked defaults. For blend use a verified node key output gain or the DCTL effect's Look Mix where exposed. A generated file or successful setter alone proves nothing about pixels.
 
 ## Protect the subject
 

@@ -48,7 +48,7 @@ For each shot in the [pipeline marks](pipeline.md), keep the existing crop, skin
 First [map the graph and affected shots](nodes.md). On an isolated, recoverable version, label nodes by purpose. Read this as signal flow for the unmanaged example. Omit empty stages and respect the actual input requirements of every tool.
 
 ```text
-input CST → balance → exposure trim → local corrections → scene look → output CST
+input CST → balance → exposure trim → local corrections → scene look → output CST → [SDR trim] → False Color (monitor only)
                                       │
                        optional parallel branches
                       face / background / bright area

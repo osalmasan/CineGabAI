@@ -1,18 +1,17 @@
 ---
 name: cinematic-look-director
-description: Use when choosing, comparing or testing travel color grades, film palettes, shot matching and skin or landscape protection in Resolve.
+description: Use when choosing, comparing or testing travel grades, learned styles like Tropical, shot matching and skin or landscape protection in Resolve.
 ---
 
 # Direct the palette
 
-Before applying a look, confirm every shot passed technical signoff in the [controller](../../docs/color-controller.md). Record post-look evidence before QC.
-Follow the resolve-colorist scope checks by default before and after each pass. Require numeric waveform levels for exposure, RGB parade values on credible neutrals for white balance and vectorscope hue and chroma for skin. Mark missing evidence unverified. Require the [post-look check](../resolve-colorist/references/pipeline.md#post-look-check) on the full edit after each creative change, including film LUTs and their mix adjustments.
+Use cinematic-style-learner for new reference studies. From the checkout run `./cinegabai looks list`, `suggest "brief"` or `show KEY` with the same prefix. Read only the chosen recipe and its learned/<key>/style.md if present. See [prompts and offline previews](../../docs/learned-styles.md). Learned flavors are opt-in. Route Tropical to the learned look and Tropical Paradise to the built-in. Keep attribution and revisions internal. Never apply suggestions automatically.
 
+“Apply Tropical” defaults to depth and [automatic isolation](../../docs/learned-styles.md#automatic-subject-isolation) per shot. Keep Resolve permission separate.
 
-Start with the matched anchor from resolve-colorist. For a proposal without footage, label assumptions. Choose a feeling and a color to protect. Compare the balanced original with one motivated look and a contrasting option. Example — for a reunion at the pier, compare golden warmth with natural restraint. Keep the look where the face reads first.
+Start with the resolve-colorist matched anchor. Label assumptions without footage. Record look revision, intended offsets and protected colors. Compare balanced, motivated and contrasting options. Keep clean if distracting. Use free local tools and authorized Resolve only. Avoid uploads, external assets and trials.
 
-Run `python3 scripts/looks.py list` or `show KEY` from this skill. Load only the relevant recipe. Free local tools and existing Resolve only. Avoid external assets, uploads and trials.
-
-1. Verify capture, levels, working and output transforms with resolve-colorist. Read [pipeline and matching](references/pipeline.md) before matching or when encoding is unclear. Hold unknown sources. These shaders expect bounded, display-referred Rec.709 gamma 2.4. Never feed raw log, scene-linear or HDR through them.
-2. Confirm graph scope, stack layer and affected shots with resolve-colorist. Use [application and checks](references/acceptance.md) before writes, look tests or approval. Respect resolve-post-production recovery rules. Protect skin with actual tracked isolation where needed. Hue weights are broad approximations.
-3. Compare motion, faces, skies, foliage and water at the same timecodes. Coordinate texture with cinematic-effects-director once. Send neutral filenames to cinematic-critic before revealing identities. Return the selected look, mix, IDs, evidence, caveats and recovery route. Preserve a clean option if the look distracts.
+1. Require per-shot technical signoff in the [controller](../../docs/color-controller.md). Verify capture, levels and transforms with resolve-colorist. Read [pipeline](references/pipeline.md) before matching or if uncertain. Hold unknowns. Use bounded display Rec.709 gamma 2.4 only. Exclude log, scene-linear and HDR.
+2. Confirm graph scope, stack layer and shots. Read [acceptance](references/acceptance.md) before tests, writes or approval. Follow resolve-post-production recovery rules. Protect the whole subject with reviewed tracking when needed. Hue weights approximate isolation.
+3. Before and after each pass check RGB16 false color, numeric waveform, RGB parade on credible neutrals and skin vectorscope hue and chroma. Mark gaps unverified. Record the full-edit [post-look check](../resolve-colorist/references/pipeline.md#post-look-check) after each change including LUT mixes before QC.
+4. Compare motion, faces, bodies, skies, foliage and water at identical times. Coordinate texture once with cinematic-effects-director. Send neutral filenames to cinematic-critic before revealing identities. Return look, mix, IDs, evidence, caveats and recovery route.

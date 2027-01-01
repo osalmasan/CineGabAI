@@ -10,9 +10,10 @@ import tempfile
 import tomllib
 
 import setup_profiles as setup
+import resolve_edition as editions
 from travel_agent import PHASES, ROOT, Run
 
-VERSION = '1.5.0'
+VERSION = '1.6.0'
 SERVER = 'davinci_resolve'
 SKILLS = ROOT/'skills'
 SCRIPTS = SKILLS/'cinematic-travel-director/scripts'
@@ -50,8 +51,8 @@ def select(labels, default):
 def skill_paths():
     names = {name for roles, _ in PHASES.values() for name in roles.split()}
     names.update(('cinematic-reference-scout','cinematic-typography-director','cinematic-hyperframes'))
-    if len(names) != 20 or 'cinematic-fusion-director' not in PHASES['edit'][0].split():
-        raise ValueError('Expected 20 skills including Fusion in the edit phase')
+    if len(names) != 21 or 'cinematic-fusion-director' not in PHASES['edit'][0].split():
+        raise ValueError('Expected 21 skills including Fusion in the edit phase')
     for name in sorted(names):
         path = SKILLS/name
         if not (path/'SKILL.md').read_text().startswith(f'---\nname: {name}\ndescription: Use when '):
@@ -157,13 +158,13 @@ def configure(client, executable):
     print('Registered. Restart your client and verify the project before editing.')
 
 
-def live(executable):
+def live(executable, *, mode=None):
     from resolve_guard import live_access
     with live_access("Read Resolve status"):
-        return _live(executable)
+        return _live(executable, mode=mode)
 
 
-def _live(executable):
+def _live(executable, *, mode=None):
     # Fixed local MCP requests only. No arbitrary scripts or project writes.
     with subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, text=True) as server:
@@ -204,7 +205,18 @@ def _live(executable):
             status = invoke(3,'get_resolve_status')
             if not status.get('running'):
                 raise ValueError('Start Resolve and open a timeline.')
-            info = invoke(4,'run_script',script=(
+            data = invoke(4,'run_script',script=(
+                "fusion = resolve.Fusion()\nregistered = {}\n"
+                f"for key, node in {editions.REGISTRY!r}.items():\n"
+                "    try:\n        registered[key] = bool(fusion and fusion.FindReg(node))\n"
+                "    except (AttributeError, TypeError, RuntimeError):\n        registered[key] = False\n"
+                "result = dict(product=resolve.GetProductName(), "
+                "version=resolve.GetVersionString(), registered=registered)"))
+            caps = editions.from_probe(mode or editions.detect().mode, data)
+            if mode is not None:
+                return caps
+            print('Live edition', caps.host, '· missing tools', list(caps.missing))
+            info = invoke(5,'run_script',script=(
                 "t = project.GetCurrentTimeline()\n"
                 "result = dict(project=project.GetName(), timeline=t.GetName(), "
                 "fps=t.GetSetting('timelineFrameRate'), playhead=t.GetCurrentTimecode())"))
@@ -231,8 +243,11 @@ def prepare():
 
 def doctor(client='local', check_live=False):
     skills = list(skill_paths())
-    print(f'Python {sys.version.split()[0]} · {len(skills)}/20 skill files and routes verified')
+    print(f'Python {sys.version.split()[0]} · {len(skills)}/21 skill files and routes verified')
     setup.diagnostics()
+    caps = editions.detect()
+    print('Resolve edition', caps.host, caps.version, '· target', caps.packet()['target'],
+          '· automation', caps.packet()['automation'])
     for tool in ('git','uv','brew','node','npm','swiftc','ffmpeg','ffprobe','codex'):
         print(f'{tool:8} {shutil.which(tool) or "optional, see README prerequisites"}')
     if shutil.which('uv'):
@@ -256,7 +271,7 @@ def doctor(client='local', check_live=False):
         links = missing_links(skills)
         if links:
             raise ValueError(f'{len(links)} missing skill links. Run ./install.sh and select Codex.')
-        print('20/20 Codex links verified')
+        print('21/21 Codex links verified')
     path = config_path(client)
     if path:
         if client == 'codex':
@@ -325,7 +340,7 @@ def install(profile=None, client=None):
         print('Select your client. Local only works without an AI account.')
         client = CLIENTS[select(LABELS,7)]
     linked = False
-    if client == 'codex' and yes('Link 20 skills in ~/.agents/skills without replacing existing names?'):
+    if client == 'codex' and yes('Link 21 skills in ~/.agents/skills without replacing existing names?'):
         link_skills(skills)
         linked = True
     host = setup.machine()
@@ -358,6 +373,15 @@ def install(profile=None, client=None):
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ['looks'] and (len(sys.argv)==2 or sys.argv[2] in
+            {'list','show','suggest','preview','build','depth','match','--help','-h'}):
+        script = SKILLS/'cinematic-look-director/scripts/looks.py'
+        args = sys.argv[2:] or ['--help']
+        if (args[0] in ('preview', 'build') or (args[0]=='depth' and '--vision' in args)) and shutil.which('uv'):
+            cmd = analysis_cmd()[:-2]
+            os.execvp('uv', [*cmd[:2], '--offline', '--no-project', *cmd[2:],
+                             '-B', str(script), *args])
+        os.execv(sys.executable, [sys.executable, '-B', str(script), *args])
     if sys.argv[1:2] == ['queue']:
         from orchestrator import main as queue_main
         return queue_main(sys.argv[2:])
@@ -381,21 +405,27 @@ def main():
     broll = sys.argv[1:2]==['broll']
     if broll and sys.argv[3:4]!=['proof'] and '--sound' not in sys.argv:
         os.execv(sys.executable,[sys.executable,'-B',str(ROOT/'broll.py'),*sys.argv[2:]])
-    if fusion or broll or effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
+    journal_media = len(sys.argv) > 2 and sys.argv[2] in ('style-study', 'style-preview', 'production')
+    if journal_media or fusion or broll or effects or titles or sys.argv[1:2]==['ref'] and (len(sys.argv)==2 or sys.argv[2] in
             {'learn','scout','add','show','list','match','--library','--help','-h'}):
         if not shutil.which('uv'):
             sys.exit('Install uv and enable offline analysis with ./install.sh')
         cmd = analysis_cmd()[:-2]
         separate = ['--no-project'] if any((d/'pyproject.toml').exists()
             for d in (Path.cwd(), *Path.cwd().parents)) else []
+        script = ('cinegabai.py' if journal_media else 'fusion_director.py' if fusion else
+                  'broll.py' if broll else 'fx.py' if effects else
+                  'typography.py' if titles else 'reference.py')
         os.execvp('uv', [*cmd[:2], '--offline', *separate, *cmd[2:],
-                         str(ROOT/('fusion_director.py' if fusion else 'broll.py' if broll else 'fx.py' if effects else 'typography.py' if titles else 'reference.py')), *sys.argv[2:]])
+                         str(ROOT/script), *sys.argv[1 if journal_media else 2:]])
     if (len(sys.argv) > 2 and not sys.argv[1].startswith('-')
             and not sys.argv[2].startswith('-')):
         os.execv(sys.executable,[sys.executable,str(ROOT/'cinegabai.py'),*sys.argv[1:]])
     parser = argparse.ArgumentParser(prog='./cinegabai',description='Use PROJECT next to resume a journal.')
     parser.add_argument('--version', action='version',version='CineGabAI '+VERSION)
     commands = parser.add_subparsers(dest='action',required=True)
+    memory = commands.add_parser('memory', help='Check Resolve memory, swap and SSD headroom')
+    memory.add_argument('--watch', action='store_true', help='Sample every five seconds until pressure')
     check = commands.add_parser('doctor',help='Check installation and optional live connection')
     check.add_argument('--live',action='store_true')
     check.add_argument('--client', choices=CLIENTS,default='local')
@@ -414,7 +444,13 @@ def main():
     commands.add_parser('first',help='Plan a first film')
     commands.add_parser('demo',help='Try three treatments without footage')
     args = parser.parse_args()
-    if args.action=='doctor':
+    if args.action == 'memory':
+        from memory_watchdog import status
+        try:
+            status(args.watch)
+        except KeyboardInterrupt:
+            return
+    elif args.action=='doctor':
         doctor(args.client,args.live)
         if args.verify_model:
             import qwen_model

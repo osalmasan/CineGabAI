@@ -29,7 +29,7 @@ class FirstRun(unittest.TestCase):
         return result.stdout + result.stderr
 
     def test_local_and_demo(self):
-        self.assertIn('20/20', self.cli('doctor'))
+        self.assertIn('21/21', self.cli('doctor'))
         self.assertIn('fictional', self.cli('demo').lower())
         self.assertFalse((self.home/'Movies').exists())
         self.assertIn('ResolveMCP', self.cli('doctor','--live',ok=False))
@@ -40,7 +40,7 @@ class FirstRun(unittest.TestCase):
         for _ in range(2):
             self.cli('install', answers='1\ny\nn\nn\nn\n')
         links = list((self.home/'.agents/skills').iterdir())
-        self.assertEqual(len(links),20)
+        self.assertEqual(len(links),21)
         self.assertTrue(all(p.is_symlink() and p.samefile(ROOT/'skills'/p.name) for p in links))
         self.cli('doctor','--client','codex')
 
@@ -118,3 +118,19 @@ class FirstRun(unittest.TestCase):
              patch('onboarding.subprocess.run',side_effect=add), \
              patch('onboarding.subprocess.check_output',return_value=response):
             app.configure('codex','/test/server')
+
+    def test_edition_cli_is_project_scoped_and_preserves_history(self):
+        initial = json.loads(self.cli('road', 'start', 'A travel film', '--edition', 'Portable'))
+        self.assertEqual(initial['resolve']['mode'], 'portable')
+        before = Path(initial['journal']).read_text()
+        comp = self.home/'test.comp'
+        comp.write_text('Tools = { mesh = SurfaceTracker {} }')
+        report = json.loads(self.cli('road', 'edition', '--comp', str(comp)))
+        self.assertEqual(report['dependencies'], {'surface':'planar'})
+        self.assertEqual(Path(initial['journal']).read_text(), before)
+        self.cli('road', 'edition', 'free')
+        state = json.loads(self.cli('road','next'))
+        self.assertEqual(state['resolve']['mode'],'free')
+        self.assertEqual(state['brief'],'A travel film')
+        self.cli('road','edition','typo',ok=False)
+        self.assertFalse((self.home/'Movies/TravelAgent/unknown').exists())

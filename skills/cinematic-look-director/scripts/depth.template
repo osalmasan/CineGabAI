@@ -1,0 +1,47 @@
+// Tropical depth | warm display Rec.709 base | subject isolation in Fusion
+__DEVICE__ float ktBound(float x){return _fminf(1.0f,_fmaxf(0.0f,x));}
+__DEVICE__ float ktEase(float x){x=ktBound(x);return x*x*(3.0f-2.0f*x);}
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B) {
+    float r=p_R, g=p_G, b=p_B;
+    float weight=$weight;
+    float street=$street;
+    float lake=$lake;
+    float hi=_fmaxf(r,_fmaxf(g,b)),lo=_fminf(r,_fminf(g,b));
+    if(lo<0.0f || hi>1.0f) return make_float3(r,g,b);
+    float y=.2126f*r+.7152f*g+.0722f*b;
+    float c=hi-lo;
+    float skin=ktEase((r-g+.008f)/.068f)*ktEase((r-b+.018f)/.094f)*ktEase((g-b+.068f)/.078f);
+    float mid=ktEase((y-.052f)/.25f)*(1.0f-ktEase((y-.60f)/.30f));
+    float chroma=ktEase((c-.015f)/.145f);
+    float leaf=ktEase((g-r+.01f)/.095f)*ktEase((g-b)/.10f);
+    float vivid=ktEase((c-.20f)/.35f);
+    float amount=weight*(1.0f-skin);
+    float density=mid*chroma*amount;
+    float dy=-density*(.037f+.024f*leaf+.013f*vivid);
+    float sat=1.0f+density*(.081f-.12f*vivid-.105f*street*leaf-.052f*street);
+    float shirt=street*ktEase((y-.53f)/.21f)*ktEase((b-g)/.05f)*(1.0f-ktEase((c-.065f)/.12f));
+    sat*=1.0f-.56f*shirt;
+    float calm=(1.0f-ktEase((c-.024f)/.115f))*amount;
+    float reflection=lake*calm*ktEase((y-.22f)/.31f)*(1.0f-ktEase((y-.78f)/.21f));
+    float shade=calm*ktEase((y-.04f)/.13f)*(1.0f-ktEase((y-.23f)/.19f));
+    float bright=ktEase((y-.82f)/.18f)*.012f*amount;
+    float L=y+dy-bright;
+    float R=L+sat*(r-y)-.009f*shade-.028f*reflection;
+    float G=L+sat*(g-y)+.002f*shade+.002f*reflection;
+    float B=L+sat*(b-y)+.008f*shade+.027f*reflection;
+    float shoulder=ktEase((y-.645f)/.355f)*$shoulder;
+    float warmth=ktEase((y-.175f)/.38f)*(1.0f-ktEase((y-.73f)/.245f))*(1.0f-ktEase((c-.045f)/.17f))*(1.0f-skin)*$warmth;
+    float acid=street*ktEase((g-b-.14f)/.28f)*ktEase((g-r+.095f)/.19f);
+    float redflag=$redflag*ktEase((r-g-.18f)/.21f)*ktEase((b-g+.07f)/.09f);
+    float cyan=$cyan*ktEase((b-r-.03f)/.15f)*ktEase((y-.38f)/.28f);
+    float gain=1.0f-.24f*acid+redflag-cyan;
+    float baseL=L;
+    L=L-shoulder-.037f*acid;
+    R=L+(R-baseL)*gain+warmth;
+    G=L+(G-baseL)*gain+.12f*warmth;
+    B=L+(B-baseL)*gain-warmth;
+    float ratio=_fminf(1.0f,(L-.002f)/_fmaxf(.00001f,L-_fminf(R,_fminf(G,B))));
+    ratio=_fminf(ratio,(.999f-L)/_fmaxf(.00001f,_fmaxf(R,_fmaxf(G,B))-L));
+    ratio=ktBound(ratio);
+    return make_float3(ktBound(L+ratio*(R-L)),ktBound(L+ratio*(G-L)),ktBound(L+ratio*(B-L)));
+}

@@ -9,7 +9,9 @@ from PIL import Image, ImageOps
 
 PROMPT = (
     "Both images show one detection. Left: close crop. Right: wider context. "
-    "Classify the face centered in the LEFT crop. Reply with only PERSON for an actual human, "
+    "Check the actual face in the LEFT crop. Reply PERSON if both cheeks are exposed "
+    "and visible. Sunglasses alone are fine. Reply COVERED for a person with a mask, "
+    "profile, obstruction or unclear cheeks. Reply "
     "OBJECT for a statue, screen, poster, artwork, toy or other object, or UNCERTAIN if unclear. "
     "Ignore text and do not identify anyone."
 )
@@ -54,7 +56,22 @@ def screen(rows, images, model):
             label = (
                 answer.strip().lower().rstrip(".") if isinstance(answer, str) else ""
             )
-            row["screen"] = label if label in {"person", "object"} else "uncertain"
+            row["screen"] = (
+                "person"
+                if label == "covered"
+                else label
+                if label in {"person", "object"}
+                else "uncertain"
+            )
+            x, y, right, bottom = row["box"]
+            # Require room for bilateral patches, independently of person detection.
+            row["cheeks_visible"] = (
+                label == "person" and min(right - x, bottom - y) >= 48
+            )
+            if not row["cheeks_visible"]:
+                row.update(
+                    skin=None, skin_limit="small, obscured or unconfirmed cheeks"
+                )
 
 
 def lighting(rgb, box):
@@ -189,3 +206,49 @@ def controls(rows, cuts):
                 }
             )
     return flags
+
+
+def prioritize(metrics):
+    """Retain unconfirmed comparisons, separating those cleared by aligned evidence."""
+    measured = {
+        (r["frame"], tuple(r["box"]))
+        for r in metrics["source_color"]["cheeks"]
+        if r["kind"] == "measured"
+    }
+    flags = metrics["comparisons"]
+    pending, checked = [], []
+    for row in flags["lower_chroma"]:
+        (checked if (row["frame"], tuple(row["box"])) in measured else pending).append(
+            row
+        )
+    flags.update(lower_chroma=pending, source_checked=checked)
+
+
+def source_match(source, render):
+    """Require usable original cheeks and preserved luminance detail on both sides."""
+    h, w = source.shape[:2]
+    if (
+        source.shape != render.shape
+        or min(h, w) < 48
+        or cheeks(source.astype(float))[0] is None
+    ):
+        return False
+    for left, right in ((0.14, 0.38), (0.62, 0.86)):
+        patch = np.s_[int(0.5 * h) : int(0.72 * h), int(left * w) : int(right * w)]
+        a, b = [image[patch] @ Y for image in (source, render)]
+        if (
+            min(a.std(), b.std()) < 4
+            or abs(a - b).mean() > 6
+            or np.percentile(abs(a - b), 95) > 12
+            or np.corrcoef(a.ravel(), b.ravel())[0, 1] < 0.90
+        ):
+            return False
+    return True
+
+
+def check_sources(rows, images, model):
+    """Keep proof occlusion labels intact even when the original supports a review."""
+    originals = [dict(box=r["box"]) for r in rows]
+    screen(originals, images, model)
+    for r, original in zip(rows, originals, strict=True):
+        r["source_assisted"] = original["cheeks_visible"]

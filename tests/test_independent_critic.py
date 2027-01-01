@@ -7,6 +7,7 @@ from unittest.mock import patch
 import av
 import numpy as np
 
+import creative_review as cr
 import independent_critic as critic
 from travel_agent import Run
 
@@ -42,9 +43,24 @@ class CriticTest(unittest.TestCase):
         self.path = root / "secret.mov"
         fixture(self.path)
         self.r.scan([self.path])
+        self.seed_reading()
+        self.start_mocks()
+
+    def seed_reading(self):
+        batch = critic.screen(self.r, ["reader"])
+        notes = {
+            k: dict(frame=30, note=k + " is shaped by the flash in the transition.")
+            for k in cr.FIELDS
+        }
+        critic.reading(self.r, cr.response(batch, "reader", [notes], ["synchronized"]))
+
+    def start_mocks(self):
         mock = patch(
             "qwen_review.infer",
-            side_effect=lambda images, *a, **kw: (["dark to bright"] * len(images), {}),
+            side_effect=lambda images, *a, **kw: (
+                ['["interior","no","unknown"]'] * len(images),
+                {},
+            ),
         )
         detector = patch(
             "critic_evidence.rectangles",
@@ -71,8 +87,11 @@ class CriticTest(unittest.TestCase):
 
     def test_reject_mistimed_color_sources(self):
         reference = self.path.with_name("unaligned.mov")
-        for rate, count, error in [(25, 60, "frame rate"), (30, 59, "length"),
-                                   (30, 61, "length")]:
+        for rate, count, error in [
+            (25, 60, "frame rate"),
+            (30, 59, "length"),
+            (30, 61, "length"),
+        ]:
             with self.subTest(rate=rate, count=count):
                 fixture(reference, rate, count)
                 with self.assertRaisesRegex(ValueError, error):
@@ -92,7 +111,7 @@ class CriticTest(unittest.TestCase):
         self.assertEqual(row["seconds"], 1)
         self.assertLessEqual(abs(row["nearest_hit_offset_frames"]), 2)
         self.assertTrue(proof["quiet"])
-        self.assertEqual(row["visual"], "dark to bright")
+        self.assertEqual(row["scene"], "interior")
         self.assertEqual(packet["model"], "qwen")
         with self.assertRaises(ValueError):
             critic.require_pass(self.r, 0)
@@ -233,6 +252,10 @@ class CriticTest(unittest.TestCase):
             "creative": "pass",
             "protect": {"frame": 30, "reason": "contrast"},
             "findings": [],
+            "checks": {
+                q["id"]: q["topic"] + " checked around the change."
+                for q in packet["proofs"][0]["diagnostics"]["questions"]
+            },
         }
         critic.verdict(
             self.r,
@@ -267,6 +290,9 @@ class CriticTest(unittest.TestCase):
         finding = {
             "frame": 30,
             "evidence": "abrupt flash",
+            "end": 31,
+            "severity": "major",
+            "skill": "rhythm-editor",
             "confidence": "medium",
             "correction": "compare clean cut",
             "recheck": "inspect frames 29-31",
@@ -339,6 +365,10 @@ class CriticTest(unittest.TestCase):
                     "creative": "pass",
                     "protect": {"frame": 30, "reason": "contrast"},
                     "findings": [],
+                    "checks": {
+                        q["id"]: q["topic"] + " checked around the change."
+                        for q in packet["proofs"][0]["diagnostics"]["questions"]
+                    },
                 }
             ],
         }

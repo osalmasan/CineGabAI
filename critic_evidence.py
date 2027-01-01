@@ -4,14 +4,18 @@ import hashlib
 from bisect import bisect_right
 from collections import deque
 from fractions import Fraction
+from functools import partial
 from itertools import zip_longest
 
 import av
+import grade_acceptance as ga
 import numpy as np
 
 import grade_evidence
 import skin_review
-from visual_editor import rectangles
+from visual_editor import rectangles as detect_rectangles
+
+rectangles = partial(detect_rectangles, bodies=True)
 
 
 def cells(frame, grid):
@@ -112,7 +116,18 @@ class Temporal:
 def face(rgb, box, index):
     """Box from a detector, never an identity. Sample two inner cheek regions."""
     h, w = rgb.shape[:2]
-    x, y, r, b = np.rint(np.clip(box, 0, 1) * [w, h, w, h]).astype(int).tolist()
+    try:
+        box = np.asarray(box, dtype=float)
+    except (TypeError, ValueError):
+        return None
+    if (
+        box.shape != (4,)
+        or not np.isfinite(box).all()
+        or box.min() < 0
+        or box.max() > 1
+    ):
+        return None
+    x, y, r, b = np.rint(box * [w, h, w, h]).astype(int).tolist()
     if min(r - x, b - y) < 32:
         return None
     crop = rgb[y:b, x:r].astype(np.float32)
@@ -271,13 +286,18 @@ class FrameColor:
         }
 
 
-def source_report(pairs, fps, cuts=(), face_checks=None):
+def source_report(pairs, fps, cuts=(), face_checks=None, *, lighting=None):
     """Measure only sustained differences between structurally similar pictures."""
     hold = max(2, round(fps / 4))
     result = dict(frames=0, compared=0, excluded=0, mismatched=0, candidates=[])
     trace = []
+    biases = []
     active = None
     for i, (source, render) in enumerate(pairs):
+        if i in cuts:
+            active = None
+        intent = (lighting or {}).get(str(bisect_right(cuts,i)))
+        biases.append(ga.bias(render, source=source, intent=intent))
         trace.append(None)
         result["frames"] += 1
         a, b = FrameColor.sample(source), FrameColor.sample(render)
@@ -313,9 +333,17 @@ def source_report(pairs, fps, cuts=(), face_checks=None):
         active["end"] = i + 1
         if active["end"] - active["start"] == hold:
             result["candidates"].append(active)
+    result["shadow_review"] = ga.sustained(biases, cuts, hold)
     result["changes"] = grade_evidence.changes(trace, fps, cuts)
     result["cheeks"] = []
+    result["unverified_regions"] = []
     for row in face_checks or ():
+        if not row.get("cheeks_visible", True) and not row.get("source_assisted"):
+            if trace[row["frame"]] is not None and row["kind"] == "local_chroma_loss":
+                result["unverified_regions"].append(dict(
+                    frame=row["frame"], box=row["box"], kind="region_chroma_loss"
+                ))
+            continue
         if trace[row["frame"]] is None:
             row = dict(frame=row["frame"], box=row["box"], kind="unavailable",
                        reason="unusable source pair")
@@ -327,19 +355,25 @@ def source_report(pairs, fps, cuts=(), face_checks=None):
     return result
 
 
-def compare_source(report, path, faces=()):
+def compare_source(report, path, faces=(), *, model=None, lock=None):
     """Compare a local source conform at proof cadence without leaking its path."""
     def fingerprint():
         with open(path, "rb") as stream:
             return hashlib.file_digest(stream, "sha256").hexdigest()
 
     fps = Fraction(report["fps"])
+    cuts = ga.boundaries(report, lock)
     sha = fingerprint()
     boxes = {}
     for row in faces:
-        if row.get("screen") == "person":
-            boxes.setdefault(row["frame"], []).append(row["box"])
+        if row.get("screen") != "person":
+            continue
+        x, y, right, bottom = row["box"]
+        visible = row.get("cheeks_visible", True)
+        if visible or min(right - x, bottom - y) >= 48:
+            boxes.setdefault(row["frame"], []).append((row["box"], visible))
     checks = []
+    candidates, crops = [], []
 
     def pairs():
         with av.open(str(path)) as src, av.open(report["file"]) as proof:
@@ -363,27 +397,47 @@ def compare_source(report, path, faces=()):
                         frame.reformat(width=width, height=height, format="rgb24").to_ndarray()
                         for frame in pair
                     ]
-                    for box in boxes[i]:
-                        checks.append(dict(frame=i, box=box, **grade_evidence.cheeks(*images, box)))
+                    for box, visible in boxes[i]:
+                        row = dict(frame=i, box=box, cheeks_visible=visible,
+                                   **grade_evidence.cheeks(*images, box))
+                        if visible:
+                            row["secondary"] = ga.secondary(*images, box)
+                        checks.append(row)
+                        if model and not visible and row["kind"] == "local_chroma_loss":
+                            x, y, right, bottom = box
+                            if skin_review.source_match(*(im[y:bottom, x:right] for im in images)):
+                                candidates.append(row)
+                                crops.append(skin_review.context(images[0], box))
+                                if len(candidates) == 48:
+                                    skin_review.check_sources(candidates, crops, model)
+                                    candidates.clear()
+                                    crops.clear()
                     del images
                 yield tuple(
                     f.reformat(width=160, height=96, format="rgb24").to_ndarray()
                     for f in pair
                 )
 
-    result = source_report(pairs(), fps, report.get("cuts", ()), checks)
+        if candidates:
+            skin_review.check_sources(candidates, crops, model)
+
+    result = source_report(pairs(), fps, cuts, checks, lighting=(lock or {}).get("lighting_bias"))
     if result["frames"] != report["frames"] or sha != fingerprint():
         raise ValueError("Source or proof changed during color comparison")
-    return dict(result, sha256=sha)
+    return dict(result, sha256=sha, proof_hash=report.get("sha256"), boundaries=cuts,
+                boundary_source="locked" if lock is not None else "detected",
+                disputed_cuts=sorted(set(report.get("cuts", ())) ^ set(cuts)))
 
 
-def measure(report, model="qwen"):
+def measure(report, model="qwen", *, samples=()):
     fps = Fraction(report["fps"])
     cuts = report["cuts"]
     n = report["frames"]
     sample = set(range(0, n, max(1, round(fps / 2))))
     for start, end in zip([0, *cuts], [*cuts, n]):
         sample.add((start + end - 1) // 2)
+    sample.update(samples)
+    bodies, small, hands = {}, [], []
     temporal = Temporal()
     color = FrameColor()
     batch = []
@@ -403,11 +457,17 @@ def measure(report, model="qwen"):
         for (i, v), result in zip(batch, rectangles(thumbs), strict=True):
             if result is None:
                 failed.append(i)
-            elif result.get("face"):
+                continue
+            bodies[str(i)] = len(result["body"]) if "body" in result else None
+            if result.get("hand"):
+                hands.append(i)
+            if result.get("face"):
                 rgb = v.to_ndarray(format="rgb24")
                 for box in result["face"]:
                     row = face(rgb, box, i)
-                    if row:
+                    if row is None:
+                        small.append(i)
+                    else:
                         rows.append(row)
                         crops.append(skin_review.context(rgb, row["box"]))
         batch.clear()
@@ -432,6 +492,9 @@ def measure(report, model="qwen"):
         "temporal": temporal.report(fps),
         "frame_color": color.report(fps, cuts),
         "face_samples": sorted(sample),
+        "bodies": bodies,
+        "hands": hands,
+        "small_faces": small,
         "unavailable": failed,
         "faces": rows,
         "comparisons": compare_faces(rows, cuts),

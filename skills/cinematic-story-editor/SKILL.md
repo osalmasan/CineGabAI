@@ -30,3 +30,13 @@ Deliver cut order, source ID, source length, [in,out) frames, rate, relative rec
 Example at 24 fps — A [0,48) introduces the threshold, B [24,120) holds the view, C [0,96) ends with laughter. Record ranges [0,48), [48,144), [144,240). A has 24 outgoing frames, B has 24 on both sides, C has none. Check the door reveal and laugh decay before accepting.
 
 Keep work local and free. Use installed tools and cleared material only. Exclude subscriptions, trials, paid add-ons and uploads. State what remains unverified.
+
+For story-led comparisons follow [editorial intelligence](../../docs/editorial-intelligence.md). Separate checked windows from protected gestures. Compare supported treatments and inspect omission scores, hold limits and alternative takes. Record the chosen report at shape for editorial journals.
+
+For [shot economy and emotional payoff](../../docs/editorial-intelligence.md#shot-economy-and-emotional-payoff), set `economy` in the brief. Inspect suggested gestures, rank supported endings, protect the reveal and compare each optional beat with an equal-duration alternative. Report unconfirmed resolution and any disagreement with blind reviewers.
+
+For a music brief place the approved recording map in the story spec before shape. Preserve protected speech and gesture ranges. Recheck the selected arc after timing. See [music workflow](../../docs/music.md).
+
+Keep usable audio handles and mark source actions and protected voice windows. Re-spot sound after a picture revision. See [sound design](../../docs/sound-design.md).
+
+For [editable transitions](../../docs/transitions.md) follow the shared plan. Protect the action through each join. Compare a clean cut, an audio bridge and a motivated visual change.

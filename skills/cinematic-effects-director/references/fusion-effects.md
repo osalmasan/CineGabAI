@@ -8,3 +8,5 @@ Confirm source dimensions, trim range, frame origin, color and alpha. Work on a 
 - Cleanup. With permission, patch an incidental distraction using a clean adjacent frame, tracked mask and matching noise. Preserve factual events. For a map, use original route geometry and animate the verified journey in order. For 2.5D depth see camera-effects.
 
 Cache only after checking alignment. Reinspect with proxies disabled. Keep editable node labels and a bypass path. If tracking drifts across a cut, split the shot or place a static label in negative space.
+
+Use the [tracking and roto gate](tracking.md) for moving masks and attachments.

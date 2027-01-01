@@ -3,7 +3,11 @@ name: cinematic-fusion-director
 description: Use when directing native Resolve Fusion transitions, building editable Fusion node graphs or comparing transition timing with HyperFrames on travel footage.
 ---
 
+Check the host registry and project target. In Portable audit transferred graphs for AI tracking, surface and camera dependencies before accepting a render. Follow [Resolve editions](../../docs/resolve-editions.md).
+
 # Direct a transition in Fusion
+
+For revisions follow [native effect verification](../../docs/adaptive-workflow.md#verify-native-effects). Declare full effect ranges, group overlapping checks and compare duplicated effects against independent control frames after reopening. A matching local and full render alone cannot establish that a tracker survived duplication.
 
 Start with a clean cut. Identify the eye trace, gesture or scene change the effect should carry. Prefer Edit controls for simple transitions. For custom transitions use an editable Fusion graph with timeline MediaIn sources and live masks, motion and keyframes. Loader sequences are prototypes until relinked and verified. Use cinematic-hyperframes for a separate rendered comparison or web animation. Keep the clean cut on a tie. Keep the soundtrack and source frames fixed.
 
@@ -57,3 +61,13 @@ Use --start for the composition's first frame. The command prints duration at th
 Treat generated settings as experimental until verified in the target Resolve build. Get approval before switching projects. Record the original project, page, timeline and playhead. Stop if rendering or another session is active. Create a separate project and a fresh composition matching the indicated frame range. Paste the setting text in the Fusion node editor and connect TravelResult to MediaOut. Check each Loader advances, Bitmap uses alpha and mask edges stay clean. If a Loader is unsupported, replace it with the corresponding aligned MediaIn. Inspect the BezierSpline keys and adjust timing around the cut.
 
 Compare a rendered pass against the clean cut and HyperFrames at normal speed, half speed and frame steps. Check first and last frames, subject continuity, crop, border thickness, blur edges and hold duration. Record any offline media, clipped edges or dropped frames. Restore the original view. Keep all measurements and media private. Report simulations separately from Resolve renders.
+
+For any moving mask, cutout, tracked insert or foreground mosaic, follow the [tracking and roto gate](../cinematic-effects-director/references/tracking.md) before approving a render. Check interior gaps and compare each affected frame with the source.
+
+For a moving subject that loses detail, follow [the adaptive Studio mask workflow](../../docs/adaptive-isolation.md#moving-crops-in-fusion). Test a simple window first. On Free and Portable use editable polygons. Verify the active branch and compare independent limb and accessory labels before accepting.
+
+For difficult moving subjects, use [quality-first refinement](../../docs/adaptive-isolation.md#quality-first-refinement). Follow multiple landmarks. Use the [moving matte checks](../../docs/adaptive-isolation.md#correcting-a-moving-matte) before accepting corrections. Try [local contour protection](../../docs/adaptive-isolation.md#selective-contour-protection) before a second solve. Keep diagnostic EXRs offline.
+
+For occlusions, changing silhouettes or separate accessories, use [visible contours and independent fallback](../../docs/adaptive-isolation.md#visible-contours-and-independent-fallback). Track each part from the source, split hidden boundaries, label valid islands and reserve independent patches for every fallback frame. Keep a failed or unverified guard on hold.
+
+For [editable transitions](../../docs/transitions.md) follow the shared plan. Treat Loader templates as prototypes. Confirm active source links and a reversible control change after reopening.

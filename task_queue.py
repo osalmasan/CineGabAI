@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager, closing, nullcontext
 from resource_manager import host_lock
+import memory_watchdog
 import json
 import os
 from pathlib import Path
@@ -223,6 +224,8 @@ class Queue:
                     or ("resolve" in row["resources"] and not authorize)
                 ):
                     continue
+                if "resolve" in row["resources"] and not direct:
+                    memory_watchdog.check()
                 token = secrets.token_hex(20)
                 now = time.time()
                 db.execute(
@@ -252,12 +255,14 @@ class Queue:
             raise ValueError("Not the current owner or recovery required")
         return row
 
-    def heartbeat(self, task, token):
+    def heartbeat(self, task, token, *, monitor=True):
         with self.transaction() as db:
             row = self._owned(db, task, token)
             if "resolve" in json.loads(row["resources"]) and self.paused(db):
                 raise ValueError("Resolve paused. Stop at a safe checkpoint")
             db.execute("UPDATE tasks SET heartbeat=? WHERE id=?", (time.time(), task))
+        if monitor and "resolve" in json.loads(row["resources"]):
+            memory_watchdog.check()
 
     def finish(
         self, task, token, result, *, failed=False, restored=False, recovery=False

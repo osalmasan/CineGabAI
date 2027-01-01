@@ -1,5 +1,7 @@
 # Default camera and scope workflow
 
+Use the [camera inventory](../../../docs/camera-intelligence.md) for mixed originals and proxies. Pocket 4 recognition requires the OsmoPocket4 encoder, OP-041, explicit D-Log or Rec.709, matching 1/1/1 tags and limited-range 10-bit HEVC. Both routes and iPhone HLG require manual mapping. Never reuse the Nano template for Pocket footage.
+
 Run this for one shot or an entire sequence. Keep the original timeline intact. Follow resolve-post-production for authorization, backup, render isolation and restoration. In planning mode only detect, inspect and propose. In a managed project verify existing input and output assignments and avoid adding another conversion.
 
 ## Detect from originals
@@ -73,7 +75,7 @@ Use one entry per shot in playback order. Coordinates are global zero-based fram
 |---|---|
 | cst | Compare source proof to technical. Verify range, no double rendering, highlight texture and shadow floor. |
 | balance | Correct white balance first. Confirm neutral spread improves under the same light. |
-| exposure | Refine subject luminance and highlight headroom. Recheck neutrals. |
+| exposure | Use the [RGB16 Exposure Guide](false-color.md) on clean display output and repeat after styling. Refine subject luminance and highlight headroom. Recheck neutrals. |
 | window | If needed, [track face corrections](windows.md) and check background spill through motion. |
 | skin | Compare each person to a natural reference in similar light. Inspect matte and hue transitions. |
 | match | Compare to a protected lighting anchor and review cut deltas with [camera matching](grade.md#match-cameras-across-cuts). |
@@ -155,3 +157,7 @@ Mark every shot with a lighting group in `scene`, including returns to the same 
 - Inspect all cuts in motion. Within one light, review increases in cut differences and changes in signed anchor differences above 3 IRE for shadows or midtones, 5 IRE for highlights or 0.025 normalized upper chroma. Check relative neutral shifts over one point. Different lights still require playback review. Whole-frame changes can reflect framing and movement.
 
 These thresholds trigger review. Never force different scenes to identical scope levels. On a flag, isolate the offending stage by bypassing it, check LUT input and output transforms, reduce the mix or trim the affected shot, then rerender and repeat. Hold approval until each flag is corrected or an intentional difference is documented with measured evidence. Missing evidence remains unverified. Record the report path, anchor IDs, exceptions and timeline playback decision at finish.
+
+### iPhone HLG preview
+
+Apple camera evidence plus agreeing BT.2020 HLG tags (9/18/9), limited 10-bit HEVC, enables offline identification. Keep HLG separate from SDR groups. For an SDR audition use `travel_python "$pipeline" hlg-preview original.mov study.mov --ffmpeg /path/to/ffmpeg` with local zscale, tonemap, libx264 and h264_metadata support. The preview fits within 960 pixels and uses a fixed Mobius shoulder. Verify highlight detail and intended display rendering. Never apply a second input transform or substitute this preview for original footage. The live template writer holds HLG pending manual validation.

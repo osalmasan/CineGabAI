@@ -1,0 +1,44 @@
+{
+  "schema": "style-v1",
+  "mode": "appearance",
+  "references": 4,
+  "samples": 4,
+  "median_luma_range": 0.29144,
+  "tone": [
+    0.093674,
+    0.135838,
+    0.211204,
+    0.373875,
+    0.585509
+  ],
+  "tint": [
+    -0.034364,
+    0.010823,
+    -0.006785,
+    -0.030511,
+    0.009438,
+    -0.024578,
+    -0.027326,
+    0.01356,
+    -0.051735
+  ],
+  "density": [
+    0.166667,
+    0.145098,
+    0.117647,
+    0.092157,
+    0.121569,
+    0.07451,
+    null
+  ],
+  "palette": {
+    "red": 0.046101,
+    "yellow": 0.111218,
+    "green": 0.078617,
+    "cyan": 0.405556,
+    "blue": 0.047102,
+    "magenta": 0.000122
+  },
+  "change": null,
+  "scope": "provisional display appearance only, BT.709 tagged, gamma not validated"
+}
