@@ -37,7 +37,7 @@ def offset_plan(patches, light):
     return result
 
 
-def balance(row, light, faces):
+def balance(row, light, faces, frames):
     if row.get("rgb") is None:
         check(row.get("correction") == "preserved" and row.get("wb") == "hold",
               "Hold global WB without a reference")
@@ -45,7 +45,8 @@ def balance(row, light, faces):
     check(text(row, "neutral_light") == light, "Check neutral under subject light")
     if row.get("correction") == "preserved":
         if "trials" in row:
-            result = ct.compare(row["trials"], faces)
+            result = ct.compare(row["trials"], faces, scans=row.get("channel_scans"),
+                                clip=row["clip"], frames=frames)
             check(row["trials"]["preserve"]["frame"] == row["frame"], "Wrong trial frame")
             return dict(result, control="preserve")
         return {"control": "preserve"}
@@ -71,8 +72,14 @@ def balance(row, light, faces):
               "Check wheel direction against the measured cast")
         if control == "primaries_offset" and "trials" not in row:
             text(row, "linear_unavailable")
+            scans = row.get("channel_scans")
+            check(isinstance(scans, dict), "Require Offset channel scan")
+            text(row, "base")
+            check(not ct.channel_risks(scans.get(control), control, row["clip"], row["base"], frames),
+                  "Offset increases channel clipping")
         else:
-            result = ct.compare(row.get("trials"), faces)
+            result = ct.compare(row.get("trials"), faces, scans=row.get("channel_scans"),
+                                clip=row["clip"], frames=frames)
             selected = row["trials"][control]
             check(selected["frame"] == row["frame"] and selected["rgb"] == rgb and
                   (not faces or selected["skin"] == row["skin"]), "Trial differs from scopes")
@@ -106,7 +113,9 @@ def preview(row):
         plan["relative_gain"] = ct.gain_seed(row["linear_patches"])
     if "trials" in row:
         check(type(row.get("faces")) is bool, "Declare faces")
-        plan["comparison"] = ct.compare(row["trials"], row["faces"], creative=not row.get("patches"))
+        plan["comparison"] = ct.compare(row["trials"], row["faces"], creative=not row.get("patches"),
+                                        scans=row.get("channel_scans"), clip=row.get("clip"),
+                                        frames=row.get("frames"))
     if row.get("patches") is not None:
         directions = offset_plan(row["patches"], light)
         plan.update(balance="compare" if set(directions) != {"hold"} else "preserve",
@@ -173,7 +182,7 @@ def review(row, clip, clips):
         check("direction" in base, "Reset to rough for subject evidence")
         check(light == text(base, "light"), "Reassess lighting group")
         if stage == "balance":
-            return balance(row, light, clip["skin"])
+            return balance(row, light, clip["skin"], clip["frames"])
         check(text(row, "subject") == text(base, "subject"), "Subject changed")
     subject = text(row, "subject")
     dark, mid, bright = map(level, triple(row.get("levels")))

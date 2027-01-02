@@ -45,7 +45,55 @@ def measure(rgb, boxes):
     return result
 
 
+def endpoints(rgb):
+    """Fractions at each uint16 endpoint per channel and across any channel."""
+    r, g, b = rgb.transpose(2, 0, 1)
+    result = []
+    for code in (0, 65535):
+        x, y, z = r == code, g == code, b == code
+        result.append([x.mean(), y.mean(), z.mean(), (x | y | z).mean()])
+    return np.array(result)
+
+
+def readings(path):
+    with av.open(str(Path(path).resolve(strict=True))) as video:
+        for frame in video.decode(video=0):
+            if frame.color_range != 1 or frame.colorspace not in (1, 2) or frame.pts is None:
+                raise ValueError("Require timed video-range Rec.709 proof")
+            rgb = frame.reformat(format="rgb48le", src_colorspace="ITU709").to_ndarray()
+            yield (frame.time, frame.width, frame.height), endpoints(rgb)
+
+
+def channel_scans(spec):
+    from itertools import zip_longest
+
+    proofs = spec["proofs"]
+    methods = ["primaries_offset", "linear_gain"]
+    if spec.get("linear_unavailable"):
+        methods.pop()
+    if (spec.get("video_range_709_verified") is not True or
+            set(proofs) != {"preserve", *methods} or
+            len({Path(p).resolve() for p in proofs.values()}) != len(proofs)):
+        raise ValueError("Supply distinct verified control and candidate proofs")
+    peaks = {k: np.zeros((2, 4)) for k in methods}
+    streams = [readings(proofs[k]) for k in ["preserve", *methods]]
+    count = 0
+    for group in zip_longest(*streams):
+        if None in group or any(item[0] != group[0][0] for item in group):
+            raise ValueError("Mismatched proof length, timing or size")
+        for method, (_, values) in zip(methods, group[1:]):
+            peaks[method] = np.maximum(peaks[method], values - group[0][1])
+        count += 1
+    if not count or count != spec["frames"]:
+        raise ValueError("Incomplete shot")
+    return {k: dict(clip=spec["clip"], base=spec["base"], frames=count, method=k,
+                    low=v[0].round(12).tolist(), high=v[1].round(12).tolist())
+            for k, v in peaks.items()}
+
+
 def scan(spec):
+    if "proofs" in spec:
+        return {"channel_scans": channel_scans(spec)}
     if spec.get("video_range_709_verified") is not True:
         raise ValueError("Verify SDR output, matrix and range")
     marks = spec["marks"]

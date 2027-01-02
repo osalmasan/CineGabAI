@@ -26,6 +26,18 @@ Supply trials with keys preserve, primaries_offset and linear_gain. Each value f
 {"base":"clean-v2","frame":12,"subject":54,"rgb":[61,60,60],"black":0.001,"clipped":0.002,"skin":[121,0.11],"detail_ok":true,"light_ok":true,"skin_ok":true}
 ```
 
+### Screen every frame before choosing a method
+
+Export separate aligned video-range Rec.709 proofs per shot. Verify frame identity, crop, matrix and timing first. Use the clip ID and frame count from the journal and a unique base per Prime revision. Run `travel_python skills/resolve-colorist/scripts/primary_probe.py channels.json` with this shape.
+
+```json
+{"clip":"A","frames":120,"base":"A-prime-2","video_range_709_verified":true,"proofs":{"preserve":"clean.mov","primaries_offset":"offset.mov","linear_gain":"gain.mov"}}
+```
+
+Copy the returned `channel_scans` into the trial preview and journal event alongside `trials` or `creative_trials`. Set clip and frames on the preview. Low and high arrays store maximum positive increases over clean on corresponding frames, in R, G, B and any-channel order. Growth over 0.001 of the picture (0.10 percentage points) at either decoded endpoint on even one frame excludes that candidate. Check named risks against native scopes. Codec or range conversion can also cause endpoint hits. Re-render and rescan after any change.
+
+When node Gamma → Linear cannot be confirmed, omit the Gain proof, include a `linear_unavailable` explanation in the scan input and Offset event, and supply the same top-level `base` on that event. Keep the control if Offset fails. Never certify a LUT substitute as a verified native node. Reopen Gamma and check Linear on the actual balance node.
+
 The controller excludes endpoint growth, damaged detail, lighting problems, brightness mismatch and unsafe skin shifts. Among eligible methods it prefers less neutral spread, retaining clean for improvement under half a percentage point. These checks are screening rules. Preserve if the image looks worse. The selected adjustment must agree with the recorded scopes. For Offset without a verified linear alternative explain linear_unavailable and record actual Offset controls.
 
 For an aesthetic comparison without reliable neutrals, preserve the documented technical hold. Only at look submit creative_trials in the same structure without rgb and give creative_choice. Include linear readbacks if selected. The journal keeps the technical status separate. A failed required check still blocks progress.

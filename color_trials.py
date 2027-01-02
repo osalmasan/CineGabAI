@@ -123,19 +123,46 @@ def skin_safe(a, b):
     return abs((a[0] - b[0] + 180) % 360 - 180) <= 6 and abs(a[1]-b[1]) <= max(.01, a[1]*.12)
 
 
-def compare(trials, faces, creative=False):
+def channel_risks(scan, method, clip, base, frames):
+    """Peak frame-aligned growth in decoded endpoint fractions, RGB and union."""
+    check(isinstance(scan, dict), "Require full-shot channel scan")
+    check(type(frames) is int and frames > 0 and type(scan.get("frames")) is int
+          and scan["frames"] == frames and scan.get("method") == method
+          and scan.get("clip") == clip and scan.get("base") == base,
+          "Channel evidence differs from clip, Prime, method or frame count")
+    risks = []
+    for edge in ("low", "high"):
+        peaks = scan.get(edge)
+        check(isinstance(peaks, list) and len(peaks) == 4, "Need RGB and union peaks")
+        for channel, peak in zip(("R","G","B","any"), peaks):
+            check(0 <= scalar(peak) <= 1, "Invalid channel growth")
+            if peak > .001:
+                risks.append(f"{edge}_{channel}")
+    return risks
+
+
+def compare(trials, faces, creative=False, *, scans=None, clip=None, frames=None):
     """Rank technical evidence conservatively. Creative comparisons never certify WB."""
     names = ("preserve", "primaries_offset", "linear_gain")
     check(set(obj(trials)) == set(names), "Compare two independent trials with clean control")
     base = obj(trials["preserve"])
     text(base, "base")
     check(type(base.get("frame")) is int and base["frame"] >= 0, "Identify source frame")
+    check(isinstance(scans, dict) and set(scans) == set(names[1:]), "Require both channel scans")
+    first = obj(scans[names[1]])
+    if clip is None:
+        clip = first.get("clip")
+    if frames is None:
+        frames = first.get("frames")
+    text(dict(clip=clip), "clip")
+    check(type(frames) is int and base["frame"] < frames, "Trial outside shot")
     scores, blocked = {}, {}
     for name in names:
         t = obj(trials[name])
         check((t.get("frame"), t.get("base")) == (base["frame"], base["base"]),
               "Use identical Prime and frame")
-        risks = []
+        risks = [] if name == "preserve" else channel_risks(
+            scans[name], name, clip, base["base"], frames)
         if abs(level(t.get("subject")) - level(base.get("subject"))) > 2:
             risks.append("exposure")
         for k in ("black", "clipped"):

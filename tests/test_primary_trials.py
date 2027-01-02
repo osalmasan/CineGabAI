@@ -10,6 +10,11 @@ def proof(rgb, **changes):
                      skin=[30,.12], detail_ok=True, light_ok=True, skin_ok=True), **changes)
 
 
+def scans():
+    return {k:dict(clip="A", base="clean", frames=12, method=k,
+                   low=[0]*4, high=[0]*4) for k in ("primaries_offset","linear_gain")}
+
+
 def gain():
     return dict(node_gamma="Linear", gamut="DWG", input_transform="input CST",
                 output_transform="output CST", verified=True, project_unchanged=True,
@@ -34,19 +39,19 @@ class PrimaryTests(unittest.TestCase):
     def test_compare(self):
         trials=dict(preserve=proof([60,50,40]),primaries_offset=proof([52,50,48]),
                     linear_gain=proof([50]*3,skin=[85,.22]))
-        self.assertEqual(ct.compare(trials,True)["choice"],"primaries_offset")
+        self.assertEqual(ct.compare(trials,True,scans=scans())["choice"],"primaries_offset")
         trials["primaries_offset"]["clipped"]=.03
-        self.assertEqual(ct.compare(trials,True)["choice"],"preserve")
+        self.assertEqual(ct.compare(trials,True,scans=scans())["choice"],"preserve")
         trials["linear_gain"]["frame"]=8
         with self.assertRaises(ValueError):
-            ct.compare(trials,True)
+            ct.compare(trials,True,scans=scans())
 
     def test_controller_gain(self):
         state=dict(clips=cp.inventory(inventory("A")),operator="editor")
         for stage in cp.STAGES[:4]:
             cp.record(state,event(None,"A",stage))
         r=event(None,"A","balance")
-        r.update(correction="adjusted",control="linear_gain",linear=gain(),
+        r.update(correction="adjusted",control="linear_gain",linear=gain(),channel_scans=scans(),
                  patches=[dict(surface=s,light="shade",rgb=[58,54,50]) for s in ("wall","card")],
                  trials=dict(preserve=proof([69,65,60]),primaries_offset=proof([67,65,63]),
                              linear_gain=proof(r["rgb"],skin=r["skin"])))
@@ -54,6 +59,27 @@ class PrimaryTests(unittest.TestCase):
             sample["skin"]=r["skin"]
         cp.record(state,r)
         self.assertEqual(r["direction"]["choice"],"linear_gain")
+
+    def test_channel_selection(self):
+        trials=dict(preserve=proof([60,50,40]),primaries_offset=proof([52,50,48]),
+                    linear_gain=proof([50]*3))
+        evidence=scans()
+        def choose():
+            return ct.compare(trials,True,scans=evidence,clip="A",frames=12)
+        self.assertEqual(choose()["choice"],"linear_gain")
+        evidence["linear_gain"]["low"]=[.0011,0,0,0]
+        self.assertEqual(choose()["choice"],"primaries_offset")
+        evidence["primaries_offset"]["high"]=[0,0,0,.002]
+        self.assertEqual(choose()["choice"],"preserve")
+        self.assertIn("linear_gain",ct.compare(trials,True,creative=True,scans=evidence)["blocked"])
+        for bad in (dict(frames=11),dict(clip="B"),dict(method="other"),dict(base="other"),
+                    dict(low=[0]*3),dict(high=[float("nan")]*4)):
+            evidence=scans()
+            evidence["linear_gain"].update(bad)
+            with self.assertRaises(ValueError):
+                choose()
+        with self.assertRaises(ValueError):
+            ct.compare(trials,True)
 
     def test_prime(self):
         r=dict(prime=["exposure","contrast","toe"],node_space="DaVinci Intermediate",
@@ -110,6 +136,8 @@ class OfflineTests(unittest.TestCase):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills/resolve-colorist/scripts"))
         import primary_probe as pp
         import numpy as np
+        data=np.array([[[0,50,65535],[50,50,50]]],dtype=np.uint16)
+        self.assertEqual(pp.endpoints(data).tolist(),[[.5,0,0,.5],[0,0,.5,.5]])
         a=np.full((24,48,3),.25)
         a[:,:24]=[.6,.4,.25]
         boxes=dict(subject=[1,1,10,10],background=[32,1,10,10])
@@ -124,13 +152,38 @@ class OfflineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pp.measure(a,dict(boxes,background=boxes["subject"]))
 
+    def test_streaming_channel_peaks(self):
+        from pathlib import Path
+        import sys
+        from unittest.mock import patch
+        import numpy as np
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills/resolve-colorist/scripts"))
+        import primary_probe as pp
+        spec=dict(clip="A",base="clean",frames=3,video_range_709_verified=True,
+                  proofs=dict(preserve="a",linear_gain="b",primaries_offset="c"))
+        zero=np.zeros((2,4))
+        data={k:[(i,zero) for i in range(3)] for k in "abc"}
+        spike=zero.copy()
+        spike[1,1]=.003
+        data["b"][1]=(1,spike)
+        with patch.object(pp,"readings",side_effect=lambda k:iter(data[k])):
+            result=pp.scan(spec)["channel_scans"]
+            self.assertEqual(result["linear_gain"]["high"],[0,.003,0,0])
+            self.assertEqual(result["primaries_offset"]["high"],[0]*4)
+            data["b"][1]=(2,spike)
+            with self.assertRaises(ValueError):
+                pp.scan(spec)
+            data["b"].pop(1)
+            with self.assertRaises(ValueError):
+                pp.scan(spec)
+
     def test_no_neutral(self):
         trials={k:proof(None) for k in ("preserve","primaries_offset","linear_gain")}
-        res=ct.compare(trials,True,creative=True)
+        res=ct.compare(trials,True,scans=scans(),creative=True)
         self.assertEqual(res["technical_wb"],"unverified")
         self.assertNotIn("choice",res)
         with self.assertRaises(ValueError):
-            ct.compare(trials,True)
+            ct.compare(trials,True,scans=scans())
 
     def test_prime_contrast_only(self):
         from color_direction import exposure_control
@@ -140,7 +193,7 @@ class OfflineTests(unittest.TestCase):
     def test_failed_patch_does_not_win(self):
         trials=dict(preserve=proof([60,50,40]),primaries_offset=proof([52,50,48]),
                     linear_gain=proof([50]*3,skin=None,skin_ok=False))
-        self.assertEqual(ct.compare(trials,True)["choice"],"primaries_offset")
+        self.assertEqual(ct.compare(trials,True,scans=scans())["choice"],"primaries_offset")
 
     def test_post_look_does_not_certify_neutral(self):
         import tempfile
@@ -153,7 +206,7 @@ class OfflineTests(unittest.TestCase):
                     r.pop("rgb")
                     r.update(wb="hold",neutral_exception="Motivated lamp light")
                 if stage=="look":
-                    r.update(creative_choice="linear_gain",correction="adjusted",linear=gain(),
+                    r.update(creative_choice="linear_gain",channel_scans=scans(),correction="adjusted",linear=gain(),
                              creative_trials={k:proof(None) for k in
                                               ("preserve","primaries_offset","linear_gain")})
                 cp.record(state,r)

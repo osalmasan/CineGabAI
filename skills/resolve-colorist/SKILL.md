@@ -11,7 +11,7 @@ Before grading mixed cameras, run the [offline camera inventory](../../docs/came
 
 For CineGabAI grading, follow the [controller](../../docs/color-controller.md) and resume from `./cinegabai SLUG color status`. Record each pass or hold. Never skip balance, exposure or independent review.
 
-Use [primary controls](references/primary-controls.md) for every grade. Set anchor exposure first. Compare unchanged, Primaries Offset and Linear Gain using [shot trials](references/shot-trials.md). Verify saturation, fill direction and regional vectors. Check HDR Global space before changing stops. Preserve subject detail and verify matches through motion before and after styling. CDL probes require a separate reason.
+Use [primary controls](references/primary-controls.md) for every grade. Set anchor exposure first. Compare unchanged, Primaries Offset and Linear Gain per shot using [shot trials](references/shot-trials.md). Scan full-length proofs for RGB channel clipping before accepting either method. Hold without credible neutrals. Verify saturation, fill direction and regional vectors. Check HDR Global space before changing stops. Preserve subject detail and verify matches through motion before and after styling. CDL probes require a separate reason.
 
 In CineGabAI use the current creative packet or follow [default personalization](../../agent.md#default-personalization) for standalone work. Ask for the intended lighting and palette if unclear. Keep blind review independent. Treat approved color measurements as reference ranges specific to the footage. Validate the current subject and light before choosing any adjustments.
 

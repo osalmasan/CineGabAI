@@ -49,6 +49,10 @@ class DirectionTests(unittest.TestCase):
                     [patches[0], dict(patches[1], rgb=[48,54,60])]):
             with self.assertRaises(ValueError):
                 self.send("A", "balance", **args, patches=bad)
+        with self.assertRaisesRegex(ValueError, "channel"):
+            self.send("A", "balance", **args, patches=patches)
+        args.update(base="clean",channel_scans={"primaries_offset":dict(
+            clip="A",base="clean",method="primaries_offset",frames=12,low=[0]*4,high=[0]*4)})
         result = self.send("A", "balance", **args, patches=patches)
         self.assertEqual(result["first_choice"], "primaries_offset")
         self.assertEqual(result["channel_direction"], ["lower", "hold", "raise"])

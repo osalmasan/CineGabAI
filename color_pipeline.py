@@ -675,7 +675,9 @@ def record(state, data):
     if "creative_trials" in data:
         require(stage == "look", "Creative comparison belongs at look")
         trials = data["creative_trials"]
-        data["direction"] = color_trials.compare(trials, c["skin"], creative=True)
+        data["direction"] = color_trials.compare(
+            trials, c["skin"], creative=True, scans=data.get("channel_scans"),
+            clip=c["id"], frames=c["frames"])
         choice = label(data, "creative_choice")
         require(choice in trials and choice not in data["direction"]["blocked"],
                 "Unsafe creative balance")
