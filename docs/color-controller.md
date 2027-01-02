@@ -29,6 +29,10 @@ A camera record might read as follows. Substitute verified values throughout.
 
 Use the dashboard's next clip and stage. Each row has its verified stages, corrections and blockers. The film's `next` packet includes a compact summary. All records require clip, stage, actor, verdict and a meaningful note. Use the inventory operator until independent QC. Use verdict `hold` with a reason when evidence is missing or unsafe. A hold keeps the same stage open. Submit a fresh pass for that stage once resolved.
 
+## Primary control evidence
+
+Follow [primary controls](../skills/resolve-colorist/references/primary-controls.md) for the additional required fields at rough, balance, exposure, match and post. Check each clip's guidance and computed direction in status. Finish the group anchor first at rough, match and post. When resuming an old incomplete journal without subject evidence, reset the lighting anchor to rough and reassess its group. This invalidates dependent approvals. Save existing evidence before resetting.
+
 ## Check exposure offline
 
 Use the same clean, post-output frame as the recorded scopes. Render a full-range RGB16 TIFF in Rec.709 Gamma 2.4 with the monitor off. A still export can contain ten-bit values even in a TIFF. Use the RGB 16 bits render codec, verify range and output path, then check the [calibration instructions](../skills/resolve-colorist/references/false-color.md). Never apply the SDR guide directly to log, HDR or intermediate signal values.

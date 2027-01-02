@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import tempfile
 
+import color_direction as direction
+
 STAGES = (
     "camera",
     "cst",
@@ -419,6 +421,9 @@ def stale(state):
 
 def waiting(c, clips):
     stage = current(c)
+    if stage in ("rough", "post") and c["id"] != c["anchor"]:
+        if stage not in clips[c["anchor"]]["passes"]:
+            return stage + " anchor " + c["anchor"]
     if stage == "match":
         if not all("skin" in x["passes"] for x in clips.values()):
             return "finish subject checks before batch matching"
@@ -467,6 +472,9 @@ def dashboard(state):
                 group=c["group"],
                 anchor=c["anchor"],
                 stage=current(c),
+                guidance=direction.GUIDANCE.get(current(c)),
+                direction=next((r["direction"] for r in reversed(list(c["passes"].values()))
+                                if "direction" in r), None) if c["id"] not in bad else None,
                 verified=list(c["passes"]) if c["id"] not in bad else [],
                 corrections={
                     stage: r["correction"]
@@ -596,7 +604,9 @@ def reset(c, stage, clips, shared):
         if x in targets:
             first = stage
         elif x["anchor"] in anchors and STAGES.index(stage) <= STAGES.index("match"):
-            first = "match"
+            first = "rough" if STAGES.index(stage) <= STAGES.index("rough") else "match"
+        elif x["anchor"] in anchors and stage in ("look", "post"):
+            first = "post"
         else:
             continue
         for s in STAGES[STAGES.index(first) :]:
@@ -658,6 +668,9 @@ def record(state, data):
         )
     if stage in MEASURED:
         validate_scope(data, c)
+    require("direction" not in data, "Direction must be computed")
+    if stage in direction.GUIDANCE:
+        data["direction"] = direction.review(data, c, clips)
     if stage in ("exposure", "post"):
         verify_exposure(data, c)
     if stage == "qc":

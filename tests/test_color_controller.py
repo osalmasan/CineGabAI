@@ -83,6 +83,10 @@ def event(folder, i, stage, ids="AB"):
             rgb=[64, 65, 63],
             skin=[33, 0.3],
         )
+    if stage in ("rough", "balance", "exposure", "match", "post"):
+        row.update(light="shade", neutral_light="shade", subject="cheek", levels=[6,50,90])
+    if stage in ("match", "post"):
+        row.update(comparison="split", motion_checked=True, samples=[[0,50],[2,50],[11,51]])
     if stage == "match":
         row.update(anchor=ids[0])
     if stage in ("match", "post"):

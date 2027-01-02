@@ -10,6 +10,9 @@ Prefer tracked windows. On Free or Portable recheck corrected windows or polygon
 Before grading mixed cameras, run the [offline camera inventory](../../docs/camera-intelligence.md) per shot. Hold proxy links, unverified profiles and missing live templates for inspection. Recheck originals after relinking.
 
 For CineGabAI grading, follow the [controller](../../docs/color-controller.md) and resume from `./cinegabai SLUG color status`. Record each pass or hold. Never skip balance, exposure or independent review.
+
+Use [primary controls](references/primary-controls.md) for every grade. Set anchor exposure first. Prefer native Primaries Offset for a confirmed broad cast. Check HDR Global space before changing stops. Preserve subject detail and verify matches through motion before and after styling. CDL probes require a separate reason.
+
 In CineGabAI use the current creative packet or follow [default personalization](../../agent.md#default-personalization) for standalone work. Ask for the intended lighting and palette if unclear. Keep blind review independent. Treat approved color measurements as reference ranges specific to the footage. Validate the current subject and light before choosing any adjustments.
 
 Default to [scene-referred DaVinci Wide Gamut / Intermediate](references/pipeline.md#scene-referred-grade). Start every grade with the [default camera and scope workflow](references/pipeline.md). Detect each original, verify its transform path and stop on conflicting evidence. Use the local CST writer only within authorized lab scope.
