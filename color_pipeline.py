@@ -10,6 +10,7 @@ from pathlib import Path
 import tempfile
 
 import color_direction as direction
+import color_trials
 
 STAGES = (
     "camera",
@@ -643,6 +644,8 @@ def record(state, data):
             "Never change global WB without a credible neutral",
         )
     if stage == "technical":
+        require("saturation" in c["passes"]["skin"].get("direction", {}),
+                "Reset skin and verify saturation and window decisions")
         require(
             all(
                 data.get(k) is True
@@ -669,6 +672,22 @@ def record(state, data):
     if stage in MEASURED:
         validate_scope(data, c)
     require("direction" not in data, "Direction must be computed")
+    if "creative_trials" in data:
+        require(stage == "look", "Creative comparison belongs at look")
+        trials = data["creative_trials"]
+        data["direction"] = color_trials.compare(trials, c["skin"], creative=True)
+        choice = label(data, "creative_choice")
+        require(choice in trials and choice not in data["direction"]["blocked"],
+                "Unsafe creative balance")
+        require(type(trials[choice]["frame"]) is int and 0 <= trials[choice]["frame"] < c["frames"],
+                "Invalid creative trial frame")
+        if choice == "linear_gain":
+            color_trials.linear_gain(data.get("linear"))
+        if choice != "preserve":
+            require(data.get("correction") == "adjusted", "Record creative adjustment")
+        balance = c["passes"]["balance"].get("direction", {})
+        require("control" in balance, "Reset balance and verify the technical decision")
+        data["direction"].update(technical_wb=balance["control"], creative_choice=choice)
     if stage in direction.GUIDANCE:
         data["direction"] = direction.review(data, c, clips)
     if stage in ("exposure", "post"):

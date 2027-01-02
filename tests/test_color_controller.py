@@ -63,6 +63,10 @@ def event(folder, i, stage, ids="AB"):
         row["correction"] = "preserved"
     if stage in ("exposure", "post"):
         row["exposure_exception"] = "Native scopes only for this synthetic fixture"
+    if stage == "rough":
+        row.update(prime=["exposure"])
+    if stage == "skin":
+        row.update(saturation=dict(control="preserve"), window=dict(control="preserve"))
     if stage == "technical":
         row.update(
             balance_verified=True,
@@ -86,6 +90,8 @@ def event(folder, i, stage, ids="AB"):
     if stage in ("rough", "balance", "exposure", "match", "post"):
         row.update(light="shade", neutral_light="shade", subject="cheek", levels=[6,50,90])
     if stage in ("match", "post"):
+        row.update(regions=dict(subject=[[33,.3],[34,.3]], background=[[180,.1],[181,.1]],
+                                background_id="pier"))
         row.update(comparison="split", motion_checked=True, samples=[[0,50],[2,50],[11,51]])
     if stage == "match":
         row.update(anchor=ids[0])

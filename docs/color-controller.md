@@ -31,6 +31,8 @@ Use the dashboard's next clip and stage. Each row has its verified stages, corre
 
 ## Primary control evidence
 
+Use [shot trials](../skills/resolve-colorist/references/shot-trials.md) at rough, balance, skin, match and post. For an older incomplete journal, preserve a backup before resetting the anchor to rough to collect the new evidence.
+
 Follow [primary controls](../skills/resolve-colorist/references/primary-controls.md) for the additional required fields at rough, balance, exposure, match and post. Check each clip's guidance and computed direction in status. Finish the group anchor first at rough, match and post. When resuming an old incomplete journal without subject evidence, reset the lighting anchor to rough and reassess its group. This invalidates dependent approvals. Save existing evidence before resetting.
 
 ## Check exposure offline

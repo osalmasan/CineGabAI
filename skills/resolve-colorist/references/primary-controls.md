@@ -2,6 +2,8 @@
 
 Use the [controller](../../../docs/color-controller.md) in the checkout. These fields supplement its normal scope, proof, actor and correction records. Never submit computed direction. The journal validates operator observations, it cannot set or read wheels or watch playback. A preview gives no permission to edit. Keep a clean control and verify the signal path.
 
+Follow [shot trials](shot-trials.md) for required Prime, balance, saturation, window and regional evidence.
+
 ## Establish exposure before balance
 
 Choose a representative reference per lighting group. Record the anchor first at rough, match and post. At rough, exposure, match and post include fields like these.
@@ -32,7 +34,7 @@ After rough exposure, preview the direction using the same command with a separa
 {"light":"open shade","patches":[{"surface":"card","light":"open shade","rgb":[55,52,49]},{"surface":"paint","light":"open shade","rgb":[44,42,40]}]}
 ```
 
-For adjusted balance include those pre-adjustment patches, control primaries_offset and offset_before and offset_after as three RGB panel values each. Move the color puck in small steps opposite the cast. Recheck a third independent neutral with the parade and compare isolated skin on the vectorscope and the full shot. Explain a remaining spread above three percentage points in residual_review or hold for further work. Keep exposure separate. For temp_tint or cdl_probe explain offset_exception. Never transfer wheel numbers directly to CDL. Conflicting light calls for a hold or local work.
+For adjusted balance include those pre-adjustment patches. For primaries_offset record offset_before and offset_after as three RGB panel values each. Move the color puck in small steps opposite the cast. Recheck a third independent neutral with the parade and compare isolated skin on the vectorscope and the full shot. Explain a remaining spread above three percentage points in residual_review or hold for further work. Keep exposure separate. For temp_tint or cdl_probe explain offset_exception. Never transfer wheel numbers directly to CDL. Conflicting light calls for a hold or local work.
 
 ## Match in motion
 

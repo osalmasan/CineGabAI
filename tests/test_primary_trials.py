@@ -1,0 +1,162 @@
+import unittest
+
+import color_trials as ct
+from test_color_controller import event, inventory
+import color_pipeline as cp
+
+
+def proof(rgb, **changes):
+    return dict(dict(rgb=rgb, frame=2, base="clean", subject=50, black=0, clipped=0,
+                     skin=[30,.12], detail_ok=True, light_ok=True, skin_ok=True), **changes)
+
+
+def gain():
+    return dict(node_gamma="Linear", gamut="DWG", input_transform="input CST",
+                output_transform="output CST", verified=True, project_unchanged=True,
+                master_before=1, master_after=1, lum_mix=100,
+                gain_before=[1,1,1], gain_after=[.93,1,1.08])
+
+
+def regions():
+    return dict(subject=[[32,.14],[33,.15]], background=[[160,.1],[161,.12]],
+                background_id="wall")
+
+
+class PrimaryTests(unittest.TestCase):
+    def test_gain(self):
+        self.assertEqual(ct.linear_gain(gain()), [-.07,0,.08])
+        for bad in [dict(node_gamma="log"),dict(project_unchanged=False),
+                    dict(gain_after=[1,1,1]),dict(lum_mix=None),dict(master_after=2)]:
+            with self.assertRaises(ValueError):
+                ct.linear_gain(dict(gain(),**bad))
+        self.assertAlmostEqual(ct.gain_seed([[.4,.3,.2],[.2,.15,.1]])[2],1.5)
+
+    def test_compare(self):
+        trials=dict(preserve=proof([60,50,40]),primaries_offset=proof([52,50,48]),
+                    linear_gain=proof([50]*3,skin=[85,.22]))
+        self.assertEqual(ct.compare(trials,True)["choice"],"primaries_offset")
+        trials["primaries_offset"]["clipped"]=.03
+        self.assertEqual(ct.compare(trials,True)["choice"],"preserve")
+        trials["linear_gain"]["frame"]=8
+        with self.assertRaises(ValueError):
+            ct.compare(trials,True)
+
+    def test_controller_gain(self):
+        state=dict(clips=cp.inventory(inventory("A")),operator="editor")
+        for stage in cp.STAGES[:4]:
+            cp.record(state,event(None,"A",stage))
+        r=event(None,"A","balance")
+        r.update(correction="adjusted",control="linear_gain",linear=gain(),
+                 patches=[dict(surface=s,light="shade",rgb=[58,54,50]) for s in ("wall","card")],
+                 trials=dict(preserve=proof([69,65,60]),primaries_offset=proof([67,65,63]),
+                             linear_gain=proof(r["rgb"],skin=r["skin"])))
+        for sample in r["trials"].values():
+            sample["skin"]=r["skin"]
+        cp.record(state,r)
+        self.assertEqual(r["direction"]["choice"],"linear_gain")
+
+    def test_prime(self):
+        r=dict(prime=["exposure","contrast","toe"],node_space="DaVinci Intermediate",
+               space_verified=True,pivot_space="DaVinci Intermediate",pivot=.34,
+               midtones=[50,50.5,51],correction="adjusted")
+        self.assertEqual(ct.prime(r)["drift"],1)
+        for bad in [dict(pivot_space="Rec709"),dict(midtones=[50,56,50]),
+                    dict(prime=["contrast","exposure"])]:
+            with self.assertRaises(ValueError):
+                ct.prime(dict(r,**bad))
+
+    def test_regions(self):
+        a=regions()
+        self.assertGreater(ct.region_match(a,a)["separation"],0)
+        b=dict(a,background_id="sea",subject=[[359,.12],[1,.12]])
+        result=ct.region_match(b,a)
+        self.assertIsNone(result["background_distance"])
+        self.assertTrue(result["review"])
+        self.assertLess(ct.region_match(b,b)["subject_distance"],.001)
+
+    def test_saturation(self):
+        s=dict(control="colorslice",before=1,after=1.04,available=True,
+               balance_compared=True,cut_ok=True)
+        self.assertEqual(ct.saturation(s,[33,.1],[34,.105]),"colorslice")
+        for bad in [dict(available=False),dict(before=0),dict(cut_ok=False)]:
+            with self.assertRaises(ValueError):
+                ct.saturation(dict(s,**bad),[33,.1],[34,.105])
+        with self.assertRaises(ValueError):
+            ct.saturation(s,[33,.1],[37,.3])
+
+    def test_fill(self):
+        w=dict(control="subtract",key="right",target="left",softness=.7,
+               polarity="inside",stops=-.25,hidden_review=True,moving=False,
+               alternatives=["preserve","subtract","rescue"],motion_ok=True)
+        self.assertEqual(ct.window(w)["shape"],"gradient")
+        for bad in [dict(stops=.3),dict(target="right"),dict(moving=True),
+                    dict(hidden_review=False)]:
+            with self.assertRaises(ValueError):
+                ct.window(dict(w,**bad))
+
+    def test_skin_stage_requires_decision(self):
+        state=dict(clips=cp.inventory(inventory("A")),operator="editor")
+        for stage in cp.STAGES[:6]:
+            cp.record(state,event(None,"A",stage))
+        r=event(None,"A","skin")
+        r.pop("saturation",None)
+        with self.assertRaises(ValueError):
+            cp.record(state,r)
+
+class OfflineTests(unittest.TestCase):
+    def test_image_probe(self):
+        from pathlib import Path
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills/resolve-colorist/scripts"))
+        import primary_probe as pp
+        import numpy as np
+        a=np.full((24,48,3),.25)
+        a[:,:24]=[.6,.4,.25]
+        boxes=dict(subject=[1,1,10,10],background=[32,1,10,10])
+        result=pp.measure(a,boxes)
+        self.assertGreater(result["subject"][1],.05)
+        self.assertAlmostEqual(result["background"][1],0)
+        b=pp.apply_gain(a,[1,1,2])
+        self.assertAlmostEqual(b[0,0,2],.5)
+        self.assertAlmostEqual(a[0,0,2],.25)
+        with self.assertRaises(ValueError):
+            pp.measure(a,dict(boxes,subject=[47,0,5,5]))
+        with self.assertRaises(ValueError):
+            pp.measure(a,dict(boxes,background=boxes["subject"]))
+
+    def test_no_neutral(self):
+        trials={k:proof(None) for k in ("preserve","primaries_offset","linear_gain")}
+        res=ct.compare(trials,True,creative=True)
+        self.assertEqual(res["technical_wb"],"unverified")
+        self.assertNotIn("choice",res)
+        with self.assertRaises(ValueError):
+            ct.compare(trials,True)
+
+    def test_prime_contrast_only(self):
+        from color_direction import exposure_control
+        self.assertEqual(exposure_control(dict(stage="rough",correction="adjusted",
+                         control="preserve",prime=["exposure","contrast"])), "preserve")
+
+    def test_failed_patch_does_not_win(self):
+        trials=dict(preserve=proof([60,50,40]),primaries_offset=proof([52,50,48]),
+                    linear_gain=proof([50]*3,skin=None,skin_ok=False))
+        self.assertEqual(ct.compare(trials,True)["choice"],"primaries_offset")
+
+    def test_post_look_does_not_certify_neutral(self):
+        import tempfile
+        from pathlib import Path
+        state=dict(clips=cp.inventory(inventory("A")),operator="editor")
+        with tempfile.TemporaryDirectory() as d:
+            for stage in cp.STAGES:
+                r=event(Path(d),"A",stage,"A")
+                if stage=="balance":
+                    r.pop("rgb")
+                    r.update(wb="hold",neutral_exception="Motivated lamp light")
+                if stage=="look":
+                    r.update(creative_choice="linear_gain",correction="adjusted",linear=gain(),
+                             creative_trials={k:proof(None) for k in
+                                              ("preserve","primaries_offset","linear_gain")})
+                cp.record(state,r)
+                if stage=="look":
+                    self.assertEqual(r["direction"]["technical_wb"],"hold")
+                    break

@@ -1,42 +1,18 @@
 """Offline, operator-guided primary controls. No host calls or CDL conversion."""
 
-from math import isfinite, log2
+from math import log2
+import color_trials as ct
+from color_trials import check, level, scalar, text, triple
 from statistics import median
 
 GUIDANCE = {
     "rough": "Establish subject exposure against the lighting anchor before WB",
-    "balance": "Confirm same-light diffuse samples. Try Primaries Offset first for a broad cast",
+    "balance": "Confirm same-light diffuse samples. Compare clean, Offset and Linear Gain",
     "exposure": "Recheck face, dark detail and highlights after balance",
+    "skin": "Check saturation, key direction and fill before local rescue",
     "match": "Compare same-light waveforms and subject through the cut",
     "post": "Recheck subject and motion against the styled anchor",
 }
-
-
-def check(condition, message):
-    if not condition:
-        raise ValueError(message)
-
-
-def text(row, key):
-    value = row.get(key)
-    check(isinstance(value, str) and value.strip().casefold() not in
-          ("", "unknown", "n/a", "tbd", "none", "ok", "done"), "Provide " + key)
-    return value.strip().casefold()
-
-
-def scalar(x):
-    check(type(x) in (int, float) and isfinite(x), "Expected finite reading")
-    return x
-
-
-def level(x):
-    check(0 <= scalar(x) <= 100, "Use SDR signal percent")
-    return x
-
-
-def triple(values):
-    check(isinstance(values, list) and len(values) == 3, "Need three readings")
-    return [scalar(v) for v in values]
 
 
 def offset_plan(patches, light):
@@ -61,13 +37,17 @@ def offset_plan(patches, light):
     return result
 
 
-def balance(row, light):
+def balance(row, light, faces):
     if row.get("rgb") is None:
         check(row.get("correction") == "preserved" and row.get("wb") == "hold",
               "Hold global WB without a reference")
         return {"control": "hold"}
     check(text(row, "neutral_light") == light, "Check neutral under subject light")
     if row.get("correction") == "preserved":
+        if "trials" in row:
+            result = ct.compare(row["trials"], faces)
+            check(row["trials"]["preserve"]["frame"] == row["frame"], "Wrong trial frame")
+            return dict(result, control="preserve")
         return {"control": "preserve"}
     directions = offset_plan(row.get("patches"), light)
     check(set(directions) != {"hold"}, "No broad cast established")
@@ -77,18 +57,30 @@ def balance(row, light):
     if max(rgb) - min(rgb) > 3:
         text(row, "residual_review")
     control = row.get("control")
+    result = {}
+    if control == "linear_gain":
+        moves = ct.linear_gain(row.get("linear"))
     if control == "primaries_offset":
         before, after = (triple(row.get(k)) for k in ("offset_before", "offset_after"))
         moves = [b - a for a, b in zip(before, after)]
         check(max(moves) > min(moves), "Uniform Offset is an exposure move")
+    if control in ("linear_gain", "primaries_offset"):
         weights = {"lower": -1, "hold": 0, "raise": 1}
         mean = sum(moves) / 3
         check(sum((m - mean) * weights[d] for m, d in zip(moves, directions)) > 0,
-              "Check Offset direction against the measured cast")
+              "Check wheel direction against the measured cast")
+        if control == "primaries_offset" and "trials" not in row:
+            text(row, "linear_unavailable")
+        else:
+            result = ct.compare(row.get("trials"), faces)
+            selected = row["trials"][control]
+            check(selected["frame"] == row["frame"] and selected["rgb"] == rgb and
+                  (not faces or selected["skin"] == row["skin"]), "Trial differs from scopes")
+            check(result["choice"] == control, "Preserve or revisit the safer balance trial")
     else:
         check(control in ("temp_tint", "cdl_probe"), "Specify the balance control")
         text(row, "offset_exception")
-    return dict(first_choice="primaries_offset", control=control, channel_direction=directions)
+    return dict(result, first_choice=control, control=control, channel_direction=directions)
 
 
 def verify_space(row):
@@ -108,10 +100,21 @@ def preview(row):
         check(row.get("linear_verified") is True and min(subject, target) > 0,
               "Require positive comparable scene-linear readings")
         plan.update(exposure="hdr_global", trial_stops=round(log2(target) - log2(subject), 4))
+    if "linear_patches" in row:
+        check(row.get("linear_verified") is True and isinstance(row["linear_patches"], list) and row.get("patches") and
+              len(row["linear_patches"]) == len(row["patches"]), "Verify matching linear samples")
+        plan["relative_gain"] = ct.gain_seed(row["linear_patches"])
+    if "trials" in row:
+        check(type(row.get("faces")) is bool, "Declare faces")
+        plan["comparison"] = ct.compare(row["trials"], row["faces"], creative=not row.get("patches"))
     if row.get("patches") is not None:
         directions = offset_plan(row["patches"], light)
-        plan.update(balance="primaries_offset" if set(directions) != {"hold"} else "preserve",
+        plan.update(balance="compare" if set(directions) != {"hold"} else "preserve",
                     channel_direction=directions)
+    if "regions" in row:
+        plan["vectors"] = ct.region_match(row["regions"], row.get("anchor_regions"))
+    if "window" in row:
+        plan["window"] = ct.window(row["window"])
     return plan
 
 
@@ -119,6 +122,8 @@ def exposure_control(row):
     if row.get("correction") == "preserved":
         return "preserve"
     control = row.get("control")
+    if control == "preserve" and row.get("stage") == "rough" and len(row["prime"]) > 1:
+        return control
     check(control in ("hdr_global", "master_offset", "highlights", "local", "cdl_probe"),
           "Specify the exposure control")
     if control == "hdr_global":
@@ -152,6 +157,13 @@ def subject_range(row, frames):
 
 def review(row, clip, clips):
     stage = row["stage"]
+    if stage == "skin":
+        before = clip["passes"]["exposure"].get("skin") if clip["skin"] else None
+        sat = ct.saturation(row.get("saturation"), before, row.get("skin"))
+        window = ct.window(row.get("window"))
+        changed = sat != "preserve" or window["control"] != "preserve"
+        check(changed == (row.get("correction") == "adjusted"), "Check secondary decision")
+        return dict(saturation=sat, window=window)
     light = text(row, "light")
     if row.get("correction") == "preserved":
         check(row.get("control") in (None, "preserve", "hold"), "Conflicting preservation claim")
@@ -161,7 +173,7 @@ def review(row, clip, clips):
         check("direction" in base, "Reset to rough for subject evidence")
         check(light == text(base, "light"), "Reassess lighting group")
         if stage == "balance":
-            return balance(row, light)
+            return balance(row, light, clip["skin"])
         check(text(row, "subject") == text(base, "subject"), "Subject changed")
     subject = text(row, "subject")
     dark, mid, bright = map(level, triple(row.get("levels")))
@@ -192,12 +204,17 @@ def review(row, clip, clips):
             risks.append("protected region drift")
     result = dict(anchor=anchor["id"], subject_delta=round(delta, 3), risks=risks)
     if stage in ("match", "post"):
+        result["vectors"] = ct.region_match(row.get("regions"), ref.get("regions"))
+        if result["vectors"]["review"]:
+            text(row, "vector_review")
         result["waveform_delta"] = [round(x - y, 3) for x, y in
                                     zip(triple(row.get("waveform")), triple(ref.get("waveform")))]
         result["subject_range"] = motion(row, clip["frames"])
         if result["subject_range"] > 8:
             risks.append("changing light")
     else:
+        if stage == "rough":
+            result["prime"] = ct.prime(row)
         result["control"] = exposure_control(row)
     if risks:
         text(row, "protection_review")

@@ -41,7 +41,7 @@ class DirectionTests(unittest.TestCase):
     def test_neutrals(self):
         self.send("A", "rough")
         args = dict(correction="adjusted", control="primaries_offset",
-                    offset_before=[25]*3, offset_after=[24,25,26])
+                    linear_unavailable="No verified linear node", offset_before=[25]*3, offset_after=[24,25,26])
         patches = [dict(surface=s, light="shade", rgb=[58,54,50])
                    for s in ("card", "wall")]
         for bad in ([], patches[:1], patches[:1]*2,
@@ -65,7 +65,7 @@ class DirectionTests(unittest.TestCase):
     def test_wheel_direction_and_residual(self):
         self.send("A", "rough")
         args = dict(correction="adjusted", control="primaries_offset",
-                    offset_before=[25]*3, offset_after=[26,25,24],
+                    linear_unavailable="No verified linear node", offset_before=[25]*3, offset_after=[26,25,24],
                     patches=[dict(surface=s, light="shade", rgb=[58,54,50])
                              for s in ("card", "wall")])
         with self.assertRaisesRegex(ValueError, "direction"):
@@ -76,7 +76,8 @@ class DirectionTests(unittest.TestCase):
 
     def test_motion(self):
         self.send("A", "rough")
-        row = dict(stage="match", waveform=[5,50,93], levels=[6,50,90], motion_checked=True,
+        row = dict(stage="match", regions=dict(subject=[[30,.1]]*2,
+                   background=[[70,.1]]*2,background_id="sea"), waveform=[5,50,93], levels=[6,50,90], motion_checked=True,
                    comparison="wipe", frame=2, subject="cheek", light="shade")
         from color_direction import review
         for bad in ([], [[0,50],[2,50]], [[0,50],[2,50],[11,20]]):
