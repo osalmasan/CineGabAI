@@ -55,13 +55,38 @@ def endpoints(rgb):
     return np.array(result)
 
 
-def readings(path):
+def pixels(path):
     with av.open(str(Path(path).resolve(strict=True))) as video:
         for frame in video.decode(video=0):
             if frame.color_range != 1 or frame.colorspace not in (1, 2) or frame.pts is None:
                 raise ValueError("Require timed video-range Rec.709 proof")
             rgb = frame.reformat(format="rgb48le", src_colorspace="ITU709").to_ndarray()
-            yield (frame.time, frame.width, frame.height), endpoints(rgb)
+            yield (frame.time, frame.width, frame.height), rgb
+
+
+def readings(path):
+    for stamp, rgb in pixels(path):
+        yield stamp, endpoints(rgb)
+
+
+def gamma_probe(spec):
+    """Measure decoded response to a gamma-only change with matching RGB Gain."""
+    paths = spec["gamma_proofs"]
+    if (spec.get("video_range_709_verified") is not True or
+            spec.get("only_gamma_changed") is not True or
+            set(paths) != {"linear", "default"} or
+            Path(paths["linear"]).resolve() == Path(paths["default"]).resolve()):
+        raise ValueError("Verify paired Gamma settings and distinct SDR proofs")
+    total, count = 0., 0
+    for (ta, a), (tb, b) in zip(pixels(paths["default"]), pixels(paths["linear"]), strict=True):
+        if ta != tb or a.shape != b.shape:
+            raise ValueError("Align Gamma frames")
+        total += float(np.abs(np.subtract(a, b, dtype=np.int32)).mean()) / 65535
+        count += 1
+    if not count or count != spec["frames"]:
+        raise ValueError("Incomplete Gamma proof")
+    return dict(clip=spec["clip"], gain=spec["gain"], frames=count,
+                only_gamma_changed=True, mean_delta=round(total/count, 10))
 
 
 def channel_scans(spec):
@@ -92,6 +117,8 @@ def channel_scans(spec):
 
 
 def scan(spec):
+    if "gamma_proofs" in spec:
+        return {"gamma_test": gamma_probe(spec)}
     if "proofs" in spec:
         return {"channel_scans": channel_scans(spec)}
     if spec.get("video_range_709_verified") is not True:

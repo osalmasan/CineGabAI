@@ -9,7 +9,7 @@ Use cinematic-style-learner for new reference studies. Run `./cinegabai looks li
 
 “Apply Tropical” defaults to depth and [automatic isolation](../../docs/learned-styles.md#automatic-subject-isolation) per shot. Require Resolve permission.
 
-Use the motion-checked anchor. Label assumptions without footage. Record look revision, intended offsets and protected colors. Compare balanced, motivated and contrasting options. Keep clean if distracting. Use free local tools and authorized Resolve only. Avoid uploads, external assets and trials.
+Use the motion-checked anchor. Record revision, offsets and protected colors. Use [scope reviews and curve trials](../../docs/grading-intelligence.md) for every look. Keep clean when appropriate. Label assumptions. Use free local tools and authorized Resolve only. Avoid uploads, external assets and trials.
 
 1. Require per-shot technical signoff in the [controller](../../docs/color-controller.md). Verify capture, levels and transforms with resolve-colorist. Read [pipeline](references/pipeline.md) before matching or if uncertain. Hold unknowns. Use bounded display Rec.709 gamma 2.4 only. Exclude log, scene-linear and HDR.
 2. Confirm graph scope, stack layer and shots. Read [acceptance](references/acceptance.md) before tests, writes or approval. Follow resolve-post-production recovery rules. Protect the whole subject with reviewed tracking when needed. Hue weights approximate isolation.

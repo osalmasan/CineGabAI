@@ -65,6 +65,8 @@ def event(folder, i, stage, ids="AB"):
         row["exposure_exception"] = "Native scopes only for this synthetic fixture"
     if stage == "rough":
         row.update(prime=["exposure"])
+    if stage == "look":
+        row.update(curve_goal="preserve",curve_reason="Matched tones already hold")
     if stage == "skin":
         row.update(saturation=dict(control="preserve"), window=dict(control="preserve"))
     if stage == "technical":
@@ -146,6 +148,84 @@ class Color(unittest.TestCase):
             for i in "AB":
                 send(self.r, "record", event(self.r.dir, i, s))
 
+    def test_advice_on_resume_and_clean_look(self):
+        self.advance("look")
+        view = cp.status(self.r)["clips"][0]
+        self.assertEqual(view["scope_review"]["delta"]["control"], "skin")
+        clean = event(self.r.dir, "A", "look")
+        view = send(self.r, "record", clean)["clips"][0]
+        self.assertIsNone(view["curve_plan"])
+        row = event(self.r.dir, "B", "look")
+        row.update(curve_goal="color_by_tone", correction="adjusted")
+        with self.assertRaisesRegex(ValueError, "trial"):
+            send(self.r, "record", row)
+        for key in ("curve_goal","curve_reason"):
+            incomplete = event(self.r.dir,"B","look")
+            del incomplete[key]
+            with self.assertRaisesRegex(ValueError, "curve"):
+                send(self.r, "record", incomplete)
+        send(self.r, "record", event(self.r.dir,"B","look"))
+        view = send(self.r, "record", event(self.r.dir, "A", "post"))["clips"][0]
+        self.assertEqual(view["scope_review"]["delta"]["control"], "match")
+
+    def test_rgb16_trial_and_changed_evidence(self):
+        from fractions import Fraction
+        import av
+        import numpy as np
+
+        self.advance("look")
+        paths = []
+        rgb = np.arange(3072, dtype=np.uint16).reshape(32, 32, 3) + 20000
+        rgb[:, :16, 0] += 2500
+        for name in ("matched", "trial"):
+            if name == "trial":
+                rgb[:, 16:] += 1500
+            path = self.r.dir / (name + ".tif")
+            paths.append(str(path))
+            codec = av.CodecContext.create("tiff", "w")
+            codec.width = codec.height = 32
+            codec.pix_fmt = "rgb48le"
+            codec.time_base = Fraction(1, 1)
+            path.write_bytes(
+                bytes(
+                    codec.encode(av.VideoFrame.from_ndarray(rgb, format="rgb48le"))[0]
+                )
+            )
+        spec = dict(
+            goal="shape_tone",
+            direction="increase",
+            target="sky",
+            protect=["subject"],
+            frame=2,
+            clip="A",
+            anchor="A",
+            rec709_g24=True,
+            anchor_pct=33,
+            regions=dict(subject=[0, 0, 16, 32], sky=[16, 0, 16, 32]),
+            before=dict(tiff=paths[0]),
+            after=dict(tiff=paths[1]),
+        )
+        row = dict(
+            event(self.r.dir, "A", "look"), correction="adjusted", curve_goal="shape_tone", curve_trial=spec,
+            curve_reason="Open the sky", curve_skin="subject", curve_motion=True
+        )
+        with self.assertRaisesRegex(ValueError, "skin"):
+            send(self.r,"record",dict(row,curve_skin="sky"))
+        with self.assertRaisesRegex(ValueError, "motion"):
+            send(self.r,"record",dict(row,curve_motion=False))
+        with self.assertRaisesRegex(ValueError, "separate"):
+            cp.curve_trial(dict(spec, after=spec["before"]))
+        with self.assertRaisesRegex(ValueError, "clip"):
+            send(self.r, "record", dict(row, curve_trial=dict(spec, clip="B")))
+        view = send(self.r, "record", row)["clips"][0]
+        self.assertIn("scope_pair",view["curve_trial"])
+        self.assertGreater(view["curve_trial"]["target_delta"], 2)
+        self.assertEqual(view["curve_trial"]["status"], "inspect_motion")
+        path.write_bytes(b"changed")
+        view = cp.status(self.r)["clips"][0]
+        self.assertIn("reset look", view["blocked_by"])
+        self.assertIsNone(view["curve_trial"])
+
     def test_exposure_requires_evidence_or_explicit_exception(self):
         self.advance("exposure")
         row = event(self.r.dir, "A", "exposure")
@@ -162,6 +242,7 @@ class Color(unittest.TestCase):
         self.advance("exposure")
         path = self.r.dir / "anchor.tif"
         rgb = np.arange(3072, dtype=np.uint16).reshape(32, 32, 3) + 20000
+        rgb[:, :16, 0] += 2500
         codec = av.CodecContext.create("tiff", "w")
         codec.width = codec.height = 32
         codec.pix_fmt = "rgb48le"

@@ -3,6 +3,8 @@ name: cinematic-critic
 description: Use when reviewing a travel proof for emotional impact, story, pacing, sound, visual quality and specific revision priorities.
 ---
 
+After the blind reading, challenge [scope and curve findings](../../docs/grading-intelligence.md) against matched frames, protected subjects and playback. Report unresolved changes.
+
 For cinematic-hyperframes compare clean and treated cuts without the rationale first. Check protected action, continuity, rhythm, visible edges and light pulses. A lower frame difference alone cannot establish creative merit.
 
 For a director proof, use [motion critique](../../docs/scout.md#compare-visual-connections-and-review-motion) when requested. Review flagged frames in context after the uninterrupted viewing. Report unreliable tracking and separate measured motion from inferred intent.

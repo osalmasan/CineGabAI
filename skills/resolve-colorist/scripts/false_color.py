@@ -7,6 +7,7 @@ from pathlib import Path
 
 import av
 import numpy as np
+from scope_readings import summarize
 from PIL import Image
 
 EDGES = (0, 5, 10, 30, 40, 50, 60, 75, 90, 95, 100)
@@ -256,6 +257,7 @@ def assess(rgb, spec, mapped=None):
             )
     return dict(
         regions=stats,
+        scopes=summarize(rgb, y, regions),
         reasons=reasons,
         observations=observations,
         decision="review" if reasons else "preserve",
@@ -274,7 +276,7 @@ def check(spec):
         raise ValueError("Clean control is not bit-exact. Repeat the export")
     mapped, report = analyze(rgb, "guide")
     report.update(
-        assess(rgb, spec, mapped), precision="RGB16", control_verified="control" in spec
+        assess(rgb, spec, mapped), dimensions=list(rgb.shape[:2]), precision="RGB16", control_verified="control" in spec
     )
     if "reference" in spec:
         match = compare(mapped, precision_read(Path(spec["reference"])), guide=True)

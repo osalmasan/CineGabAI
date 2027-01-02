@@ -12,6 +12,8 @@
 
 **New in v1.6.0** · [Identify cameras and verify color profiles](docs/camera-intelligence.md) before grading. Check [Resolve edition support](docs/resolve-editions.md), plan an editable [text scramble](skills/cinematic-typography-director/effects.md#letter-lock) and [verify the exported file](docs/av-review.md#verify-final-playback).
 
+[Scope and curve intelligence](docs/grading-intelligence.md) covers seven native curves. Each shot needs a reason to preserve or adjust it. Confirm Linear Gamma with a paired render before accepting Gain.
+
 ## Getting started
 
 **Start with a Mac and Git.** If `git --version` fails, run `xcode-select --install` and complete Apple's setup. The launcher needs Python 3.12. Bring [Python 3.12](https://www.python.org/downloads/macos/), [uv](https://docs.astral.sh/uv/getting-started/installation/) or [Homebrew](https://brew.sh/). When Python is missing, the launcher can offer to install uv through Homebrew and download Python through uv.

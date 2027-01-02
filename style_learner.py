@@ -91,7 +91,48 @@ def pack(values):
     return [round(float(x), 6) if np.isfinite(x) else None for x in values]
 
 
-def measure(path, before=None):
+def curve_evidence(rgb, before=None):
+    """Condition on source pixels so edits cannot shift samples between bins."""
+    source = rgb if before is None else before
+    active = source.max(axis=2) > .025
+    crop = np.ix_(active.any(axis=1), active.any(axis=0))
+
+    def sample(frame):
+        pixels = frame[crop].reshape(-1, 3)
+        return pixels[::max(1, len(pixels)//20000)].astype(float)
+
+    a = sample(source)
+    b = a if before is None else sample(rgb)
+    y, sat = a @ LUMA, np.ptp(a, axis=1)
+    level, color = b @ LUMA, np.ptp(b, axis=1)
+    bands = np.minimum(4, (y*5).astype(int))
+    strengths = np.searchsorted([.05, .1, .2, .4], sat, side='right')
+    hues = np.where(sat > .06, hue_weights(a).argmax(axis=1), -1)
+
+    def medians(selector, values, count=5):
+        return [np.median(group) if len(group) >= 32 else np.nan
+                for i in range(count) for group in [values[selector == i]]]
+
+    result = {}
+    if before is not None:
+        def angle(pixels):
+            r, g, b = pixels.T
+            return np.arctan2(np.sqrt(3)*(g-b), 2*r-g-b)
+        rotation = (np.degrees(angle(b)-angle(a))+180) % 360-180
+        # Large rotations near the wrap are ambiguous for a small curve trial.
+        reliable = (color > .06) & (abs(rotation) < 90)
+        result['hue_vs_hue_deg'] = medians(np.where(reliable, hues, -1), rotation, 6)
+        level -= y
+        color -= sat
+    result.update(custom=medians(bands, level), lum_vs_sat=medians(bands, color),
+                  hue_vs_sat=medians(hues, color, 6), hue_vs_lum=medians(hues, level, 6),
+                  sat_vs_lum=medians(strengths, level))
+    if before is not None:
+        result['sat_vs_sat'] = medians(strengths, color)
+    return result
+
+
+def measure(path, before=None, curves=None):
     duration, frames = read_frames(path)
     if before:
         length, controls = read_frames(before)
@@ -111,6 +152,8 @@ def measure(path, before=None):
                     (control @ LUMA).ravel(), (rgb @ LUMA).ravel())[0, 1] < .90:
                 raise ValueError('Check picture alignment in before/after pair')
             deltas.append(row-base)
+        if curves is not None:
+            curves.append(curve_evidence(rgb, control if before else None))
         rows.append(row)
         valid.append(rgb)
     if not rows:
@@ -122,9 +165,12 @@ def study(args):
     if args.before and len(args.before) != len(args.references):
         raise ValueError('Supply one before for each reference')
     rows, changes, seen = [], [], set()
+    studies = []
     count = 0
     for i, path in enumerate(args.references):
-        row, change, frames = measure(path, args.before[i] if args.before else None)
+        evidence = []
+        row, change, frames = measure(path, args.before[i] if args.before else None, evidence)
+        studies.append({key: aggregate([e[key] for e in evidence]) for key in evidence[0]})
         digest = hashlib.sha256()
         for rgb in frames:
             digest.update(rgb.tobytes())
@@ -139,6 +185,7 @@ def study(args):
     spread = np.ptp(np.array(changes or rows)[:, 2])
     return dict(schema='style-v1', mode='paired' if changes else 'appearance',
                 references=len(rows), samples=count, median_luma_range=round(float(spread), 5),
+                curves={key: pack(aggregate([s[key] for s in studies])) for key in studies[0]},
                 tone=pack(center[:5]), tint=pack(center[5:14]), density=pack(center[14:21]),
                 palette=dict(zip(HUES, pack(center[21:]))),
                 change=pack(aggregate(changes)[:21]) if changes else None)
@@ -210,8 +257,9 @@ def command(run, args):
     check_key(key)
     if args.action == 'style-study':
         result = study(args)
+        from grading_intelligence import hypotheses
         run.creative.reference(key, result)
-        return result
+        return dict(result, curve_hypotheses=hypotheses(result))
     record = run.creative.read()['looks'].get(key)
     if not record or record['metrics'].get('schema') != 'style-v1':
         raise ValueError('Unknown study')

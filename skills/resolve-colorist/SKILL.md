@@ -20,6 +20,10 @@ Default to [scene-referred DaVinci Wide Gamut / Intermediate](references/pipelin
 [Record scope readings](references/grade.md#required-scope-readings) by default before and after each pass. Require numeric waveform levels for exposure, RGB parade values on credible neutrals for white balance and vectorscope hue and chroma for skin. Mark missing evidence unverified. Use [single-pass validation](references/pipeline.md#single-pass-validation) for saved stages and content-verified rechecks for revisions. Keep immediate scope checks between live changes.
 
 
+Read [scope_review and curve trials](../../docs/grading-intelligence.md) at every checkpoint. Record curve_goal and curve_reason per shot. Choose preserve when warranted. Require paired scopes, protected skin and a motion check for applied curves. Hold Linear Gain without an isolated Gamma response.
+
+Use [scope interpretation and curve trials](references/scopes-curves.md) to cross-check lighting intent, select a curve and verify protected regions.
+
 Read the existing resolve-post-production skill and its relevant references before Resolve grade work. If unavailable, limit work to a proposed look and shot notes. Keep its recovery, scope and node checks. A timeline duplicate alone may share grades.
 
 For node design, inspection or grade changes, follow [Manage Color page nodes](references/nodes.md). Report the graph path and affected shots before proposing a target.

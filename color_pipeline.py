@@ -12,6 +12,8 @@ import tempfile
 import color_direction as direction
 import color_trials
 
+import grading_intelligence as gi
+
 STAGES = (
     "camera",
     "cst",
@@ -311,6 +313,9 @@ def exposure_check(spec):
             result["reasons"].append("subject_continuity")
             if result["decision"] == "preserve":
                 result["decision"] = "review"
+    if "summary" in result:
+        result["summary"] = dict(decision=result["decision"], reasons=result["reasons"],
+                                 samples=len(readings), source="render_estimate")
     return result
 
 
@@ -357,7 +362,111 @@ def measure_frame(spec):
         all(file_hash(path) == digest for path, digest in hashes.items()),
         "Exposure evidence changed while reading",
     )
-    return dict(json.loads(proc.stdout), files=hashes)
+    result = json.loads(proc.stdout)
+    return dict(result, files=hashes, summary=gi.describe_render(result))
+
+
+def curve_trial(spec):
+    """Two exports share a single description of clip, timing, lighting and regions."""
+    require(isinstance(spec, dict), "Supply a curve trial object")
+    for key in ("clip", "anchor"):
+        label(spec, key)
+    require(
+        type(spec.get("frame")) is int and spec["frame"] >= 0, "Invalid trial frame"
+    )
+    require("samples" not in spec, "Compare one paired frame per trial")
+    require(spec.get("target") != "frame", "Mark an isolated curve target")
+    keys = (
+        "clip",
+        "frame",
+        "anchor",
+        "regions",
+        "rec709_g24",
+        "anchor_pct",
+        "offset_pct",
+        "silhouette",
+    )
+    common = {k: spec[k] for k in keys if k in spec}
+    exports = []
+    for side in ("before", "after"):
+        files = spec.get(side)
+        require(
+            isinstance(files, dict)
+            and "tiff" in files
+            and set(files) <= {"tiff", "control", "reference"},
+            "Supply TIFF exports per side",
+        )
+        exports.append({**common, **files})
+    require(
+        Path(label(exports[0], "tiff")).resolve()
+        != Path(label(exports[1], "tiff")).resolve(),
+        "Use separate trial exports",
+    )
+    a, b = map(measure_frame, exports)
+    require(a["dimensions"] == b["dimensions"], "Match trial dimensions")
+    require(not a["files"].keys() & b["files"].keys(), "Use separate trial exports")
+    result = gi.compare(spec, a, b)
+    result["scope_pair"] = {
+        side: dict(waveform=r["scopes"]["waveform_y_pct"],
+                   regions={name: {k: v[k] for k in (
+                       "parade_rgb_pct", "angle_deg", "mean_vector_radius", "samples")}
+                            for name, v in r["scopes"]["regions"].items()})
+        for side, r in (("before", a), ("after", b))
+    }
+    result.update(
+        files={**a["files"], **b["files"]}, before=a["summary"], after=b["summary"]
+    )
+    return result
+
+
+def record_curve(data, clip):
+    trial = data.get("curve_trial")
+    goal = label(data, "curve_goal")
+    label(data, "curve_reason")
+    require((goal != "preserve") == ("curve_trial" in data),
+            "Supply a paired trial for a curve or explicitly preserve")
+    if "curve_trial" in data:
+        require(
+            isinstance(trial, dict)
+            and trial.get("clip") == clip["id"]
+            and trial.get("anchor") == clip["anchor"]
+            and type(trial.get("frame")) is int
+            and 0 <= trial["frame"] < clip["frames"],
+            "Match trial clip, frame and anchor",
+        )
+        require(
+            "curve_goal" not in data or goal == trial.get("goal"),
+            "Conflicting curve goals",
+        )
+        goal = trial.get("goal")
+        require(data.get("correction") == "adjusted" and data.get("curve_motion") is True,
+                "Check adjusted curve in motion")
+        if clip["skin"]:
+            skin = label(data, "curve_skin")
+            require(isinstance(trial.get("protect"), list) and skin in trial["protect"]
+                    and skin != "frame", "Mark protected skin in the trial")
+        result = curve_trial(trial)
+        require(result["status"] != "hold", "Recheck native curve trial evidence")
+        require(not {"target_direction","target_unverified"}.intersection(result["checks"]),
+                "Verify intended curve movement")
+        if clip["skin"]:
+            for side in result["scope_pair"].values():
+                patch = side["regions"][skin]
+                require(patch["angle_deg"] is not None and patch["samples"] >= 32,
+                        "Resample protected skin")
+            require(not any(reason.startswith(skin + ":") for reason in result["checks"]),
+                    "Rework curve to protect skin")
+        if result["status"] == "review":
+            label(data, "curve_review")
+        data["curve_result"] = result
+    data["curve_plan"] = gi.plan(goal)
+
+
+def latest(clip, key):
+    for stage in reversed(STAGES):
+        row = clip["passes"].get(stage, {})
+        if key in row:
+            return row[key]
 
 
 def verify_exposure(row, clip):
@@ -402,11 +511,12 @@ def stale(state):
     cache = {}
     bad = {}
     for c in state["clips"].values():
-        for stage in ("exposure", "match", "post"):
+        for stage in ("exposure", "match", "look", "post"):
             if stage not in c["passes"]:
                 continue
             record = c["passes"][stage]
             files = dict(record.get("exposure_result", {}).get("files", {}))
+            files.update(record.get("curve_result", {}).get("files", {}))
             if stage in ("match", "post"):
                 files[record["report"]] = record["sha256"]
             for filename, digest in files.items():
@@ -487,6 +597,10 @@ def dashboard(state):
                     for stage, r in c["passes"].items()
                     if "exposure_result" in r
                 },
+                scope_review=latest(c,"scope_review") if c["id"] not in bad else None,
+                curve_goal=latest(c,"curve_goal") if c["id"] not in bad else None,
+                curve_plan=latest(c,"curve_plan") if c["id"] not in bad else None,
+                curve_trial=latest(c,"curve_result") if c["id"] not in bad else None,
                 blocked_by=why,
             )
         )
@@ -618,6 +732,10 @@ def reset(c, stage, clips, shared):
 
 def record(state, data):
     require("exposure_result" not in data, "Exposure results must be measured")
+    require(not {"scope_review", "curve_plan", "curve_result"} & data.keys(),
+            "Review results must be computed")
+    require(data.get("stage") == "look" or not {"curve_goal","curve_trial"} & data.keys(),
+            "Record creative curve trials at look")
     clips = state["clips"]
     c = clips[label(data, "clip")]
     stage = label(data, "stage")
@@ -676,7 +794,7 @@ def record(state, data):
         require(stage == "look", "Creative comparison belongs at look")
         trials = data["creative_trials"]
         data["direction"] = color_trials.compare(
-            trials, c["skin"], creative=True, scans=data.get("channel_scans"),
+            trials, c["skin"], creative=True, linear=data.get("linear"), scans=data.get("channel_scans"),
             clip=c["id"], frames=c["frames"])
         choice = label(data, "creative_choice")
         require(choice in trials and choice not in data["direction"]["blocked"],
@@ -684,7 +802,7 @@ def record(state, data):
         require(type(trials[choice]["frame"]) is int and 0 <= trials[choice]["frame"] < c["frames"],
                 "Invalid creative trial frame")
         if choice == "linear_gain":
-            color_trials.linear_gain(data.get("linear"))
+            color_trials.linear_gain(data.get("linear"), c["id"], c["frames"])
         if choice != "preserve":
             require(data.get("correction") == "adjusted", "Record creative adjustment")
         balance = c["passes"]["balance"].get("direction", {})
@@ -694,6 +812,13 @@ def record(state, data):
         data["direction"] = direction.review(data, c, clips)
     if stage in ("exposure", "post"):
         verify_exposure(data, c)
+    if stage in MEASURED:
+        if "lighting_intent" in data:
+            label(data, "lighting_intent")
+        prior = next((c["passes"][s] for s in reversed(MEASURED) if s in c["passes"]), None)
+        data["scope_review"] = gi.interpret(data, prior)
+    if stage == "look":
+        record_curve(data, c)
     if stage == "qc":
         require(
             all(data.get(k) is True for k in ("motion", "detail", "continuity")),
@@ -807,6 +932,11 @@ def update(run, action, data, version, revision=None):
 
 
 def command(run, args):
+    if args.operation == "curves":
+        return gi.RECIPES
+    if args.operation == "trial":
+        require(args.file is not None, "Supply curve trial JSON")
+        return curve_trial(json.loads(args.file.read_text()))
     if args.operation == "compare":
         require(args.file is not None, "Supply comparison JSON")
         state = locked(run)

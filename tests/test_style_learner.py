@@ -36,6 +36,12 @@ class StyleTest(unittest.TestCase):
     def test_study_preview_approval(self):
         study = self.cli('style-study', 'dusk', self.b, '--before', self.a, '--rec709')
         self.assertEqual(study['mode'], 'paired')
+        self.assertIn('color_by_tone', [i['goal'] for i in study['curve_hypotheses']])
+        curves = study['curves']
+        self.assertEqual(curves['hue_vs_hue_deg'], [None]*6)
+        self.assertAlmostEqual(curves['lum_vs_sat'][2], 12/255, places=5)
+        self.assertGreater(curves['custom'][2], 0)
+        self.assertIsNone(curves['sat_vs_lum'][-1])
         self.assertNotIn(str(self.home), (self.run_dir/'creative-profile.json').read_text())
         self.assertFalse(self.cli('profile')['references'])
         self.cli('style-preview', 'dusk', self.a, '--rec709', project='second', ok=False)
@@ -53,6 +59,15 @@ class StyleTest(unittest.TestCase):
         self.cli('style-preview', 'dusk', self.a, '--rec709', project='second')
         self.cli('style-study', 'dusk', self.a, self.b, '--rec709')
         self.assertFalse(self.cli('profile')['references'])
+
+    def test_curve_crosses_red_without_full_rotation(self):
+        from style_learner import curve_evidence
+        a = np.tile([.85, .15, .20], (20, 20, 1))
+        b = np.tile([.85, .20, .15], (20, 20, 1))
+        angles = curve_evidence(b, a)['hue_vs_hue_deg']
+        self.assertTrue(0 < angles[0] < 10)
+        self.assertTrue(np.isnan(angles[1:]).all())
+        self.assertNotIn('hue_vs_hue_deg', curve_evidence(b))
 
     def test_reject_unusable(self):
         self.cli('style-study', 'dusk', self.a, ok=False)

@@ -45,7 +45,7 @@ def balance(row, light, faces, frames):
     check(text(row, "neutral_light") == light, "Check neutral under subject light")
     if row.get("correction") == "preserved":
         if "trials" in row:
-            result = ct.compare(row["trials"], faces, scans=row.get("channel_scans"),
+            result = ct.compare(row["trials"], faces, linear=row.get("linear"), scans=row.get("channel_scans"),
                                 clip=row["clip"], frames=frames)
             check(row["trials"]["preserve"]["frame"] == row["frame"], "Wrong trial frame")
             return dict(result, control="preserve")
@@ -60,7 +60,7 @@ def balance(row, light, faces, frames):
     control = row.get("control")
     result = {}
     if control == "linear_gain":
-        moves = ct.linear_gain(row.get("linear"))
+        moves = ct.linear_gain(row.get("linear"), row["clip"], frames)
     if control == "primaries_offset":
         before, after = (triple(row.get(k)) for k in ("offset_before", "offset_after"))
         moves = [b - a for a, b in zip(before, after)]
@@ -78,7 +78,7 @@ def balance(row, light, faces, frames):
             check(not ct.channel_risks(scans.get(control), control, row["clip"], row["base"], frames),
                   "Offset increases channel clipping")
         else:
-            result = ct.compare(row.get("trials"), faces, scans=row.get("channel_scans"),
+            result = ct.compare(row.get("trials"), faces, linear=row.get("linear"), scans=row.get("channel_scans"),
                                 clip=row["clip"], frames=frames)
             selected = row["trials"][control]
             check(selected["frame"] == row["frame"] and selected["rgb"] == rgb and
@@ -114,7 +114,7 @@ def preview(row):
     if "trials" in row:
         check(type(row.get("faces")) is bool, "Declare faces")
         plan["comparison"] = ct.compare(row["trials"], row["faces"], creative=not row.get("patches"),
-                                        scans=row.get("channel_scans"), clip=row.get("clip"),
+                                        linear=row.get("linear"), scans=row.get("channel_scans"), clip=row.get("clip"),
                                         frames=row.get("frames"))
     if row.get("patches") is not None:
         directions = offset_plan(row["patches"], light)

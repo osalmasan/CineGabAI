@@ -45,7 +45,7 @@ def gain_seed(samples):
     return [round(median(c), 6) for c in zip(*ratios)]
 
 
-def linear_gain(g):
+def linear_gain(g, clip=None, frames=None):
     obj(g)
     for k in ("input_transform", "gamut", "output_transform"):
         text(g, k)
@@ -58,6 +58,14 @@ def linear_gain(g):
     check(min(a + b) > 0, "Invalid Gain readback")
     move = [round(scalar(y / x) - 1, 6) for x, y in zip(a, b)]
     check(max(move) > min(move), "Need a chromatic Gain change")
+    test = g.get("gamma_test")
+    check(isinstance(test, dict) and test.get("only_gamma_changed") is True
+          and test.get("gain") == b and type(test.get("frames")) is int
+          and test["frames"] > 0 and (frames is None or test["frames"] == frames)
+          and (clip is None or test.get("clip") == clip),
+          "Require matching Gamma control and verified settings")
+    check(1 / 1023 < scalar(test.get("mean_delta")) <= 1,
+          "Gamma response indistinguishable from control")
     return move
 
 
@@ -141,7 +149,7 @@ def channel_risks(scan, method, clip, base, frames):
     return risks
 
 
-def compare(trials, faces, creative=False, *, scans=None, clip=None, frames=None):
+def compare(trials, faces, creative=False, *, scans=None, clip=None, frames=None, linear=None):
     """Rank technical evidence conservatively. Creative comparisons never certify WB."""
     names = ("preserve", "primaries_offset", "linear_gain")
     check(set(obj(trials)) == set(names), "Compare two independent trials with clean control")
@@ -163,6 +171,11 @@ def compare(trials, faces, creative=False, *, scans=None, clip=None, frames=None
               "Use identical Prime and frame")
         risks = [] if name == "preserve" else channel_risks(
             scans[name], name, clip, base["base"], frames)
+        if name == "linear_gain":
+            try:
+                linear_gain(linear, clip, frames)
+            except ValueError:
+                risks.append("unverified_gamma")
         if abs(level(t.get("subject")) - level(base.get("subject"))) > 2:
             risks.append("exposure")
         for k in ("black", "clipped"):

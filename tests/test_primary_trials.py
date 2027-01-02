@@ -16,7 +16,8 @@ def scans():
 
 
 def gain():
-    return dict(node_gamma="Linear", gamut="DWG", input_transform="input CST",
+    return dict(gamma_test=dict(clip="A",frames=12,mean_delta=.01,only_gamma_changed=True,
+                                gain=[.93,1,1.08]),node_gamma="Linear", gamut="DWG", input_transform="input CST",
                 output_transform="output CST", verified=True, project_unchanged=True,
                 master_before=1, master_after=1, lum_mix=100,
                 gain_before=[1,1,1], gain_after=[.93,1,1.08])
@@ -30,6 +31,11 @@ def regions():
 class PrimaryTests(unittest.TestCase):
     def test_gain(self):
         self.assertEqual(ct.linear_gain(gain()), [-.07,0,.08])
+        for bad in (None,dict(gain()["gamma_test"],mean_delta=0),
+                    dict(gain()["gamma_test"],only_gamma_changed=False),
+                    dict(gain()["gamma_test"],gain=[1]*3)):
+            with self.assertRaisesRegex(ValueError, "Gamma"):
+                ct.linear_gain(dict(gain(),gamma_test=bad))
         for bad in [dict(node_gamma="log"),dict(project_unchanged=False),
                     dict(gain_after=[1,1,1]),dict(lum_mix=None),dict(master_after=2)]:
             with self.assertRaises(ValueError):
@@ -65,7 +71,8 @@ class PrimaryTests(unittest.TestCase):
                     linear_gain=proof([50]*3))
         evidence=scans()
         def choose():
-            return ct.compare(trials,True,scans=evidence,clip="A",frames=12)
+            return ct.compare(trials,True,scans=evidence,clip="A",frames=12,linear=gain())
+        self.assertEqual(ct.compare(trials,True,scans=evidence)["choice"],"primaries_offset")
         self.assertEqual(choose()["choice"],"linear_gain")
         evidence["linear_gain"]["low"]=[.0011,0,0,0]
         self.assertEqual(choose()["choice"],"primaries_offset")
@@ -151,6 +158,23 @@ class OfflineTests(unittest.TestCase):
             pp.measure(a,dict(boxes,subject=[47,0,5,5]))
         with self.assertRaises(ValueError):
             pp.measure(a,dict(boxes,background=boxes["subject"]))
+
+    def test_gamma_probe(self):
+        from pathlib import Path
+        import sys
+        from unittest.mock import patch
+        import numpy as np
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills/resolve-colorist/scripts"))
+        import primary_probe as pp
+        spec=dict(clip="A",frames=1,gain=[.8,1,1.02],video_range_709_verified=True,
+                  gamma_proofs=dict(default="x",linear="y"),only_gamma_changed=True)
+        frame=np.zeros((4,4,3),dtype=np.uint16)
+        with patch.object(pp,"pixels",side_effect=lambda k:iter([(0,frame)])):
+            self.assertEqual(pp.scan(spec)["gamma_test"]["mean_delta"],0)
+        with patch.object(pp,"pixels",side_effect=lambda k:iter([(0,frame if k=="x" else frame+512)])):
+            self.assertGreater(pp.scan(spec)["gamma_test"]["mean_delta"],.001)
+            with self.assertRaises(ValueError):
+                pp.scan(dict(spec,frames=2))
 
     def test_streaming_channel_peaks(self):
         from pathlib import Path

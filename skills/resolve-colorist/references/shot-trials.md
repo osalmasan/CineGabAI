@@ -20,6 +20,16 @@ Use a separate Balance node for Linear Gain. Change only its gamma to Linear. Ke
 {"linear":{"node_gamma":"Linear","gamut":"DWG","input_transform":"verified input CST","output_transform":"verified display CST","verified":true,"project_unchanged":true,"master_before":1,"master_after":1,"lum_mix":100,"gain_before":[1,1,1],"gain_after":[0.97,1,1.03]}}
 ```
 
+### Verify Gamma processing
+
+Render two distinct, aligned video-range SDR proofs of this shot with the same non-unity RGB Gain, master, Lum Mix, grade and transforms. Confirm the default setting on one and Gamma → Linear on the other, then verify that only gamma differs. Keep caches and proxies consistent. Run `travel_python skills/resolve-colorist/scripts/primary_probe.py gamma.json` with the actual values.
+
+```json
+{"clip":"A","frames":120,"gain":[0.97,1,1.03],"video_range_709_verified":true,"only_gamma_changed":true,"gamma_proofs":{"default":"default.mov","linear":"linear.mov"}}
+```
+
+Merge the returned `gamma_test` into `linear` for preview and recording. The mean absolute difference across decoded RGB samples must exceed 1/1023 of full scale. This conservative screening threshold can reject subtle moves. A difference alone cannot prove the menu setting. Verify both nodes visually. Hold if either setting or response is ambiguous. A stronger diagnostic never authorizes a different production setting.
+
 Supply trials with keys preserve, primaries_offset and linear_gain. Each value follows this example. Use the same Prime identifier and clip-relative frame. Measure the same independent neutral, subject level and endpoint fractions. Verify shadow and highlight texture, light direction, sky, foliage and every face. Include skin angle and chroma and skin_ok for portraits. For preview declare faces true or false.
 
 ```json

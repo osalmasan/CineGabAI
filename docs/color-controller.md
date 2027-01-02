@@ -2,6 +2,8 @@
 
 Use the controller for standalone grading and the finish phase of an edit. It records observations and decisions outside Git. It never opens an editor, measures native scopes, approves a live operation or changes a grade. A plan-only journal stops before finishing.
 
+Use [scope and curve intelligence](grading-intelligence.md) on every grade. Check the latest scope review before continuing, including when preserving a clean shot.
+
 ## Resume before grading
 
 Run `./cinegabai coast color status` using your actual slug. A new standalone grade uses a fresh slug without an existing film journal. An edit uses its current journal at finish. Read the returned revision and version before every change. For example, `standalone:0` means a new standalone grade and `0:0` means a new grade in revision zero. Every successful write increments version. A stale writer must reload and reconcile. Keep inputs and reports in a private project directory.
@@ -51,6 +53,8 @@ Save a frame description as `frame.json`. Use your actual clip ID, clip-relative
 ```
 
 Run `./cinegabai coast color check frame.json`. This reads files locally without changing the journal. Use the offline analysis environment from [setup](setup.md). Coordinates are integer top-left x, y, width and height. Use comparable subject patches under matching light. Add named rectangles for face, neck, arms or scenery as needed. Supply a measured subject median in encoded percent as `anchor_pct` and an intentional lighting difference in percentage points as `offset_pct`. The comparison uses the subject median minus that adjusted target. Sample both ends, motion, occlusions and changes of light. Retain the representative frame and summarize the additional samples in the review.
+
+Read the [supplemental scopes](../skills/resolve-colorist/references/scopes-curves.md) for each sample. These render estimates leave the exposure decision unchanged.
 
 The result separates raw region counts, informational `observations` and actionable `reasons`. The monitoring palette and the zero-miss native comparison stay the same. These triage thresholds are conservative editorial defaults for SDR. They do not establish correct exposure or prove clipping.
 

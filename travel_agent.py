@@ -21,7 +21,7 @@ PHASES = {
     'shape': ('cinematic-story-editor visual-continuity-director', 'Choose and explain the story, source ranges, geography and continuity risks.'),
     'spot': ('music-supervisor cinematic-composer rhythm-editor', 'Map licensed music or an original score, phrase anchors, voice windows and protected frames.'),
     'edit': ('resolve-timeline-editor cinematic-effects-director cinematic-fusion-director', 'Build an isolated version. Use Run.workflow per docs/adaptive-workflow.md for revisions. Prefer tracked Power Windows for local corrections and Polygons for simple cutouts. For precise isolation run docs/adaptive-isolation.md. Follow the Resolve edition packet for failed tracking. Compare clean and motivated changes. Verify cuts and timing. For tracked composites record edit with --tracked and prepare tracking sidecars per the tracking reference. Keep transitions editable with Edit tools or source-linked Fusion nodes. Rendered inserts require explicit approval.'),
-    'finish': ('resolve-colorist cinematic-look-director cinematic-style-learner travel-motion-designer cinematic-sound-designer', 'On locked picture follow pipeline.md. Detect camera profiles, verify CSTs, balance, expose and match to a lighting anchor before styling. Require pipeline.py check --batch look against the matched control after each LUT, look or trim. Recheck exposure, shadows, highlights, neutral RGB, skin and shot matching across all cuts and returning scenes. Hold unresolved flags. Record timecodes and a playback verdict across cuts. Check titles and sound. Make a proof.'),
+    'finish': ('resolve-colorist cinematic-look-director cinematic-style-learner travel-motion-designer cinematic-sound-designer', 'On locked picture follow pipeline.md. Detect camera profiles, verify CSTs, balance, expose and match to a lighting anchor before styling. Read scope_review at each checkpoint. Use color curves and color trial for creative curve decisions. Require pipeline.py check --batch look against the matched control after each LUT, look or trim. Recheck exposure, shadows, highlights, neutral RGB, skin and shot matching across all cuts and returning scenes. Hold unresolved flags. Record timecodes and a playback verdict across cuts. Check titles and sound. Make a proof.'),
     'review': ('cinematic-critic', 'Scan all proofs. For stereo, use screen, reading, critic and verdict in order per docs/av-review.md. Require independent monitored playback. Cite timecodes, defects and evidence. Revise, pass or stop.'),
     'deliver': ('delivery-supervisor', 'Verify final files with playback.py and watch in real time with sound where present. Record deliver with --output for each proof in order and --monitored. Report recovery path, remaining limitations and restore the user view.'),
 }
@@ -567,7 +567,7 @@ def main():
     step.add_argument('note')
     step.add_argument('decision',nargs='?',default='')
     color=sub.add_parser('color', help='Offline grading evidence and resume dashboard')
-    color.add_argument('operation',choices=(*color_pipeline.ACTIONS, "check", "compare"))
+    color.add_argument('operation',choices=(*color_pipeline.ACTIONS, "check", "compare", "curves", "trial"))
     color.add_argument('file',type=Path,nargs='?')
     color.add_argument('--at',help='REVISION:VERSION from color status')
     study = sub.add_parser('style-study', help='Study cleared SDR references for one lighting condition')
